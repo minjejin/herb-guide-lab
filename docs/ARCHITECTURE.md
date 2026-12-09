@@ -5,7 +5,7 @@
 | 항목 | 내용 |
 |---|---|
 | 문서 | `basil-decision-ai/docs/ARCHITECTURE.md` |
-| 버전·상태 | **v1.0 설계 확정안.** 구현 기준 문서다. 여기 적힌 기능은 아직 구현·검증되지 않았다(IMPLEMENTED 아님). 구현·검증 상태는 `docs/STATUS.md`에 따로 적는다. |
+| 버전·상태 | **v1.0.1 설계 확정안**(v1.0 대비 변경: 7.4 서버 측 대체 모델 기본 켬. 구현 계획에 따른 조정은 `docs/IMPLEMENTATION_PLAN.md` 7장). 구현 기준 문서다. 여기 적힌 기능은 아직 구현·검증되지 않았다(IMPLEMENTED 아님). 구현·검증 상태는 `docs/STATUS.md`에 따로 적는다. |
 | 작성 기준일 | 2026-12-09 |
 | 원천 문서 | `docs/source/01_시나리오.md`(이하 [01]), `docs/source/02_AI_활용_구체화.md`([02]), `docs/source/03_관제_UI_화면구성.md`([03]) |
 | 종합 대상 | 설계 제안 3건(control: 폐루프 제어·의사결정 과학, research: 연구 타당성, governance: 안전·거버넌스·구현 가능성)과 비판적 검토 의견 1건. 반영 내역은 13장에 있다. |
@@ -1492,12 +1492,12 @@ LLM은 아래 13개 작업에서만 호출된다. 모든 작업은 구조화 출
 
 - **키:** `resolve_api_key()`는 `SMARTFARM_ANTHROPIC_API_KEY`를 먼저, 없으면 `ANTHROPIC_API_KEY`를 읽는다. 둘 다 없으면 `None`. 키 값은 로그·예외 메시지·감사·provenance에 남기지 않는다(`repr` 마스킹, 테스트로 확인).
 - **모드:** `LLMMode = AUTO | MOCK | CLAUDE`. AUTO는 키가 있고 `anthropic`을 import할 수 있으면 CLAUDE, 아니면 MOCK이다. 모드는 실행 시작 때 한 번 정해 provenance에 기록한다. CLAUDE 모드에서 호출이 실패하면 `LLMFailure` → H10이며, 모의 클라이언트로 몰래 바꾸지 않는다.
-- **호출:** 동기 `anthropic.Anthropic(api_key=key, max_retries=2, timeout=120)`. 모델은 `claude-opus-5-5`. 기본 호출은 `client.messages.parse(model="claude-opus-5-5", max_tokens=16000, system=SYSTEM_PROMPTS[task], messages=[{"role": "user", "content": render_input(task, payload)}], output_format=<pydantic 스키마>, output_config={"effort": cfg.llm.effort})`이고 `response.parsed_output`을 읽는다(설치 SDK 2.16.0에서 `parse`가 `output_format`·`output_config`를 함께 받는 것을 확인함). effort는 명시한다(기본 `medium`, 예시). 이 모델은 thinking이 항상 adaptive로 켜져 있으므로 `thinking`은 생략하거나 `{"type": "adaptive"}`만 보낸다(`disabled`·`budget_tokens`는 400). `temperature`·`top_p`는 보내지 않는다. `max_tokens`는 thinking과 응답을 함께 담도록 16,000(예시)으로 둔다. Citations 기능은 구조화 출력과 함께 쓸 수 없으므로 쓰지 않고, 인용은 스키마의 `quote` 필드 + `verify_quote` 결정론 대조로 검증한다.
+- **호출:** 동기 `anthropic.Anthropic(api_key=key, max_retries=2, timeout=120)`. 모델은 `claude-opus-5-5`. 기본 호출은 `client.beta.messages.parse(model="claude-opus-5-5", max_tokens=16000, system=SYSTEM_PROMPTS[task], messages=[{"role": "user", "content": render_input(task, payload)}], output_format=<pydantic 스키마>, output_config={"effort": cfg.llm.effort}, betas=["server-side-fallback-2026-07-01"], fallbacks="default")`이고 `response.parsed_output`을 읽는다(2026-12-09, 설치 SDK 2.16.0에서 `beta.messages.parse`가 `output_format`·`output_config`·`fallbacks`를 함께 받고 실제 호출이 성공하는 것을 확인함). `cfg.llm.server_fallback=False`이면 `betas`·`fallbacks` 없이 `client.messages.parse`로 호출한다. effort는 명시한다(기본 `medium`, 예시). 이 모델은 thinking이 항상 adaptive로 켜져 있으므로 `thinking`은 생략하거나 `{"type": "adaptive"}`만 보낸다(`disabled`·`budget_tokens`는 400). `temperature`·`top_p`는 보내지 않는다. `max_tokens`는 thinking과 응답을 함께 담도록 16,000(예시)으로 둔다. Citations 기능은 구조화 출력과 함께 쓸 수 없으므로 쓰지 않고, 인용은 스키마의 `quote` 필드 + `verify_quote` 결정론 대조로 검증한다.
 - **응답 처리:** 내용 블록은 위치가 아니라 `type`으로 읽는다(thinking 블록은 건너뛰고 첫 text 블록의 JSON을 스키마로 검증). `stop_reason`을 내용보다 먼저 확인한다.
   - `"refusal"` → `LLMFailure(kind="REFUSAL", category=stop_details.category if stop_details else None)`. 같은 프롬프트로 재시도하지 않는다.
   - `"max_tokens"` → `LLMFailure(kind="TRUNCATED")`.
   - 스키마 검증 실패 → 검증 오류 요약을 붙여 1회 재요청, 그래도 실패하면 `LLMFailure(kind="SCHEMA")`.
-- **서버 측 대체 모델(선택, 기본 꺼짐):** `cfg.llm.server_fallback=True`이면 `client.beta.messages.create(..., betas=["server-side-fallback-2026-07-01"], fallbacks="default", output_config={"format": {"type": "json_schema", "schema": <스키마>}, "effort": ...})`로 호출하고 첫 text 블록 JSON을 pydantic으로 검증한다. 대체 모델을 쓰지 않으면 refusal은 H10이다. 실제 응답 모델(`response.model`)과 대체 실행 여부(`usage.iterations`의 `fallback_message`)를 provenance에 기록한다. 연구 재현성을 위해 대체 모델이 답한 초안은 화면에 표시한다.
+- **서버 측 대체 모델(기본 켬, v1.0.1 변경):** `cfg.llm.server_fallback=True`(기본)이면 안전 분류기가 거절한 요청을 API가 대체 모델로 이어 답한다(`fallbacks="default"`). 실제 응답 모델(`response.model`)과 대체 실행 여부(`usage.iterations`의 `fallback_message`, 콘텐츠의 `fallback` 블록)를 provenance(`served_model`, `fallback_used`)에 기록하고, 대체 모델이 답한 초안은 승인 화면 데이터에 `fallback_used=True`로 표시한다. 대체 사슬 전체가 거절하면(`stop_reason="refusal"`) H10이다. 끄면(`False`) refusal은 바로 H10이다. 실제 API 검증(7.8)에서는 대체 없이 `claude-opus-5-5`가 답한 작업만 `REAL_TESTED(claude-opus-5-5)`로 적고, 대체 모델이 답한 작업은 따로 표시한다. refusal·대체 응답 처리는 가짜 응답 객체로 단위 테스트한다.
 - **스키마 제약:** 구조화 출력 스키마는 객체·배열·문자열·수·불리언·enum과 `additionalProperties: false`로 제한하고, 길이·범위 같은 세부 제약은 pydantic 사후 검증으로 한다.
 - **사용량:** 입력·출력 토큰 수와 지연 시간을 provenance에 남긴다.
 
@@ -2312,7 +2312,7 @@ P_room  = P_light + P_hvac + P_base                (P_base 0.5 kW, ASSUMED)
 | 재평가 | SURPRISE \|z\| > 2.5, BIASED \|평균 z\| > 0.5, 보정 판단 최소 n = 10, LOO 포함률 H08 < 0.6, 실현 불가 권고 p_feasible_max < 0.2 × 2차수, FINALIZE: 2개 차수 MEETS + 모델 p_feasible ≥ 0.8 + 최대 cEI < 현 최적 2% + 관능 확인 |
 | VOC | 게이트 통과: 짝 시료 30쌍·2차수·판별 정확도 0.8, 강등 0.7 |
 | 거버넌스 | 승인 마감(종류별 5.2 표), 해시 체인 꺼짐, 2인 승인 꺼짐(REPORT만 선택) |
-| LLM | effort `medium`, max_tokens 16,000, 스키마 재요청 1회, 수치 접지 상대오차 1%, 문장 제거 30% 초과 시 실패, 서버 측 대체 모델 꺼짐 |
+| LLM | effort `medium`, max_tokens 16,000, 스키마 재요청 1회, 수치 접지 상대오차 1%, 문장 제거 30% 초과 시 실패, 서버 측 대체 모델 켬(v1.0.1) |
 | 비용 | GC-MS 단가·전력 단가는 입력값. 미입력 시 ASSUMED 예시값(아래 12.5)으로 계산하고 비용을 ESTIMATED로 표시 |
 
 ### 12.4 시뮬레이터 계수
@@ -2382,7 +2382,7 @@ P_room  = P_light + P_hvac + P_base                (P_base 0.5 kW, ASSUMED)
 | 18 | 근거·날조 방지 | 6.3 LIT-SYNTH, 7.6 | 미해결 근거 H01, 수치 접지, quote 대조, 실제 참고문헌에는 원천 문서 값만, 합성 근거 별도 ID |
 | 19 | LLM 경계 | 7.1~7.3 | 13개 초안 작업만, 금지 필드, 인과 표현 강제, 원문 지시 = 데이터 |
 | 20 | 모의 모드 | 7.4~7.5, 11.4~11.5 | MockLLMClient 같은 스키마, 몰래 대체 금지, provenance, FaultyMock, STATUS 구분 |
-| 21 | API | 7.4 | `claude-opus-5-5`, `messages.parse(output_format=…)` → `parsed_output`, effort 명시, refusal 처리, 키 순서·비노출, Citations 미사용 |
+| 21 | API | 7.4 | `claude-opus-5-5`, `beta.messages.parse(output_format=…, fallbacks="default")` → `parsed_output`(v1.0.1: 서버 측 대체 기본 켬), effort 명시, refusal 처리, 키 순서·비노출, Citations 미사용 |
 | 22 | 제어 어댑터 | 4.7, 8.1 `control/`, 8.2 `readback` | 시뮬레이터·내보내기만, 실제 장비 항상 거부, 적용 후 readback |
 | 23 | 시뮬레이터 격리·현실성 | 9장, 8.3 D1·D5 | 별도 패키지 + import 금지 테스트, 계수 출처/ASSUMED, V0~V3, 기존 제어기·센서·양액·GC-MS·BME688·위치 효과 |
 | 24 | 효과 3 검증 | 11.6 | 격자·OFAT 비교, 변형 4 × 시드 20, 불리한 결과 보고, 검증할 가설 표기 |
