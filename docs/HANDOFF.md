@@ -26,7 +26,7 @@
 
 **M0에 들어가는 v1.2 변경(명세 0.3.12, 계획서 4.1).**
 - 아키텍처 검사 D12(`stages`·`guide`·`reporting`·`orchestrator/evidence_audit.py`는 `agents`·`llm` import 금지, `LLMClient.structured` 호출은 `orchestrator/llm_slots.py`에만)와 D6 확장(템플릿 엔진 금지).
-- M0 고정 계약 변경: `StageResult.approval_needed`(승인 요청은 오케스트레이터가 연다), `ApprovalRecord`의 `session_id`·`bundle_hash`·`summary_hash`·`flag_acks`·`source_acks`·`self_authored`, `AuditEvent`의 `stage`·`slot_id`·`session_id`·`graph_hash`·`trace_hash`, H01 확장, `SearchDimension.origin`·`SearchSpace`, `EvidenceCell`의 `study_key` 등, `DataRights.allow_external_llm`, `DraftLink`·`StageTrace`·`ReviewSession`, `FORBIDDEN_FIELD_NAMES` 확장, `CritiqueFlag` 저장 타입과 LLM 스키마 분리, `LlmConfig.effort_by_task`와 provenance `slot_id`.
+- M0 고정 계약 변경: `StageResult.approval_needed`(승인 요청은 오케스트레이터가 연다), `ApprovalRecord`의 `session_id`·`bundle_hash`·`summary_hash`·`flag_acks`·`source_acks`·`self_authored`, `AuditEvent`의 `stage`·`slot_id`·`session_id`·`graph_hash`·`trace_hash`, H01 확장, `SearchDimension.origin`·`added_in_round`·`category_origins`, `SearchSpace`, `EvidenceCell`의 `study_key` 등, `DataRights.allow_external_llm`, `DraftLink`·`StageTrace`·`ReviewSession`, `FORBIDDEN_FIELD_NAMES` 확장, `CritiqueFlag` 저장 타입과 LLM 스키마 분리, `LlmConfig.effort_by_task`와 provenance `slot_id`.
 - 바꾸지 않는 것: `CropProfile`, `ApprovalKind` 12종, `Artifact.created_by`·`AuditEvent.actor` 값.
 
 마일스톤마다 구현 → 검토 → 전체 테스트 → `python tools/check_concept_terms.py` → 커밋·PR.
