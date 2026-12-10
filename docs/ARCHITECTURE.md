@@ -5,8 +5,8 @@
 | 항목 | 내용 |
 |---|---|
 | 문서 | `docs/ARCHITECTURE.md` (저장소 `herb-guide-lab`) |
-| 버전·상태 | **v1.3 설계안**(v1.3: 0.4절 에이전트 3개 구성(에이전트2 판단 신설, 이전 Agent 2 → 에이전트3)과 실제 LED ON/OFF 작동 AG19~AG27. v1.2: 0.3절 에이전트 구성 결정 AG1~AG18 — 혼합안 채택, LLM 작업 13개·슬롯 17개, 근거 영향 검사, 0차 요인 제안, 승인 세션. v1.1.1: 0.2 B21 주 목적 = 목표 향 근접. v1.1 변경: 0.1절 컨셉 전환 — 위탁 연구 → 허브 생장 가이드 연구실 자동화. v1.0.1 변경: 7.4 서버 측 대체 모델 기본 켬. 구현 계획에 따른 조정은 `docs/IMPLEMENTATION_PLAN.md` 7장). 구현 기준 문서다. 여기 적힌 기능은 아직 구현·검증되지 않았다(IMPLEMENTED 아님). 구현·검증 상태는 `docs/STATUS.md`에 따로 적는다. |
-| 작성 기준일 | 2026-12-09 (v1.1·v1.2: 2026-12-10) |
+| 버전·상태 | **v1.4 설계안**(v1.4: 0.5절 에이전트1 문헌 선별 기준 AG28~AG35 — 질문표 답 + 결정론 규칙표, 범용 답 레코드, 독립 실험·연구 그룹 단위. v1.3: 0.4절 에이전트 3개 구성(에이전트2 판단 신설, 이전 Agent 2 → 에이전트3)과 실제 LED ON/OFF 작동 AG19~AG27. v1.2: 0.3절 에이전트 구성 결정 AG1~AG18 — 혼합안 채택, LLM 작업 13개·슬롯 17개, 근거 영향 검사, 0차 요인 제안, 승인 세션. v1.1.1: 0.2 B21 주 목적 = 목표 향 근접. v1.1 변경: 0.1절 컨셉 전환 — 위탁 연구 → 허브 생장 가이드 연구실 자동화. v1.0.1 변경: 7.4 서버 측 대체 모델 기본 켬. 구현 계획에 따른 조정은 `docs/IMPLEMENTATION_PLAN.md` 7장). 구현 기준 문서다. 여기 적힌 기능은 아직 구현·검증되지 않았다(IMPLEMENTED 아님). 구현·검증 상태는 `docs/STATUS.md`에 따로 적는다. |
+| 작성 기준일 | 2026-12-09 (v1.1~v1.4: 2026-12-10) |
 | 원천 문서 | `docs/source/01_시나리오.md`(이하 [01]), `docs/source/02_AI_활용_구체화.md`([02]), `docs/source/03_관제_UI_화면구성.md`([03]), `docs/source/04_컨셉_전환.md`·`04_시나리오_그림.png`([04], 2026-12-10 컨셉 전환. [01]의 위탁 연구·고객 시설 전제보다 우선한다) |
 | 종합 대상 | 설계 제안 3건(control: 폐루프 제어·의사결정 과학, research: 연구 타당성, governance: 안전·거버넌스·구현 가능성)과 비판적 검토 의견 1건. 반영 내역은 13장에 있다. v1.2는 에이전트 구성 3가지 방안 비교(`docs/decisions/agent_composition_options.md`)와 그 결정(0.3)을 반영했다(13.12). |
 | 골격 | 사용자가 정한 전체 의사결정 흐름 8단계: 01 목표 확인 → 02 현재 상태 인식 → 03 상태 평가 → 04 원인 추론 → 05 대응 방안 생성 → 06 대응 방안 비교 및 검증 → 07 최종 의사결정 및 실행 → 08 결과 관찰 및 재평가 |
@@ -47,7 +47,7 @@
 
 > **연구실이 자체 시험 시설에서 허브류를 자동화된 반복 실험으로 연구해 "최적 생장 가이드"를 만들고, 농장주에게 (농장 시설에 맞춰) 제공한다.**
 
-이 절은 v1.1 변경의 **단일 기준**이다. 다른 절과 충돌하면 이 절이 우선한다. 단, 에이전트 구성·LLM 호출 위치·승인 묶음 구성·비평·근거 영향 검사·요인 제안·결과 문서 수치 처리는 0.3이 우선하고, 에이전트 이름과 수·에이전트2 판단·실제 장비 작동 범위·논문 검수·에이전트3 판단 형식은 0.4가 우선한다.
+이 절은 v1.1 변경의 **단일 기준**이다. 다른 절과 충돌하면 이 절이 우선한다. 단, 에이전트 구성·LLM 호출 위치·승인 묶음 구성·비평·근거 영향 검사·요인 제안·결과 문서 수치 처리는 0.3이 우선하고, 에이전트 이름과 수·에이전트2 판단·실제 장비 작동 범위·논문 검수·에이전트3 판단 형식은 0.4가 우선하고, 에이전트1의 문헌 판단 방식·근거 셀 계약·출처를 세는 단위·묶음과 확실성·근거 거리는 0.5가 우선한다.
 
 **그대로인 것.** 8단계 계약, 루프 구조(L1·L1-D·L3·L4)와 처리 동결, GC-MS 정답 위계와 BME688 PoC, 단일 목적 + 확률 제약, 실현 가능성 우선 판정, 통계·GP·제약 BO, 위험 등급·가드레일·보류·승인·예측 원장·데이터 잠금·감사, LLM 경계(초안만, 근거 접지), 시뮬레이터 격리, 시나리오 A~H의 판단 내용, 문제 의식(품질 목표가 연구 업무량을 키우고 연구 인력은 부족하다)과 근거 문헌.
 
@@ -236,7 +236,7 @@ class FarmAdaptation(BaseModel):
 - 보류 코드 H01~H14. 새 코드는 만들지 않는다. H01은 AG8에서 조건과 적용 단계를 넓히고, H07은 발동 조건에 "핵심 성분 누락"(0.3.6)이 더해진다.
 - 예측 원장, 데이터 잠금, 처리 동결, 결정론 엔진(GP 3개 + 제약 BO + 정지 규칙).
 - "LLM에는 도구가 없다"(7.1), 7.2 경계 원칙 1~5.
-- `CropProfile` 계약, `ApprovalKind` 값, `Artifact.created_by`·`AuditEvent.actor` 값.
+- `CropProfile` 계약, `ApprovalKind` 값, `Artifact.created_by`·`AuditEvent.actor` 값. 단, v1.4에서 `CropProfile`에 질문 카탈로그 참조 `criteria_catalog_id`가 더해졌다(0.5.4).
 
 #### 0.3.1 결정 요약
 
@@ -248,15 +248,15 @@ class FarmAdaptation(BaseModel):
 | AG4 | 비평 재배치 | Agent 2(현 에이전트3) `critique`를 폐지하고 둘로 나눈다. (1) **결정론 비평 규칙 `CR-*`**(06, 0.3.7). (2) **에이전트1 `critique_evidence`**: S06에서는 처리 단위로 `EVIDENCE_CONFLICT`만 단다. S12에서는 Agent 2(현 에이전트3)의 가설·해석문 문장 단위로 `SCOPE_OVERREACH`·`EVIDENCE_CONFLICT`를 단다. 순위·차단 권한은 없다. 저장 타입 `CritiqueFlag`(출처·규칙 ID·플래그 ID는 코드가 채운다)와 LLM 출력 스키마 `Agent1FlagDraft`(값 2종)를 분리한다. `AGENT1` 플래그는 연구원이 하나씩 처리해야 승인 결정을 낼 수 있다(`ApprovalRecord.flag_acks`). 연구원이 NEXT_ROUND에서 처리를 고치면 `CR-*`만 수정본에 다시 돌린다. 그 처리에는 "AI 비평 전 수정" 표시를 붙인다 |
 | AG5 | 후보 설명 결정론화 | Agent 2(현 에이전트3) `draft_rationales`와 `RationaleDraft`를 폐지한다. `TreatmentProposal`의 설명은 결정론 템플릿으로 만든다(역할, 획득값 순위, 80% 구간, 근거 ID, `created_by=DETERMINISTIC`). 문헌 근거 문장은 에이전트1 `draft_plan_rationale`(S07)이 NEXT_ROUND 승인 뒤 승인된 처리에만 쓴다. 그 결과는 DESIGN 묶음에 들어간다 |
 | AG6 | 결과 문서 수치 | 결과 문서(`draft_report`·`draft_guide_text`)는 **양을 나타내는 숫자와 판정 어휘를 쓰지 않는다.** 대신 슬롯 참조 `{{q:ID}}`(양), `{{v:ID}}`(판정), `{{c:ID}}`(성분명)만 쓴다. 결정론 `reporting/render.py`의 `render_document`가 정규식 치환만으로 값, 단위, 값 구분 표시("예시"·"추정"·"현장 검증 필요")와 표를 붙인다. 템플릿 엔진은 금지한다(D6 확장). 검증(7.6)에 `resolve_slots`를 추가한다(0.3.8). 연구원이 직접 쓴 문서는 문장을 버리지 않고, 오류가 있으면 제출을 막는다 |
-| AG7 | 근거 공백 조사(0차) | 결정론 `evidence_gaps`가 기본 요인과 핵심 성분 후보 풀 가운데 근거 **출처**가 k개 미만(예시 k = 2)인 차원을 찾는다. 공백이 있으면 S01·S02를 공백 대상으로 한 번 더 돌린다(최대 1회, 예시, 새 작업 종류 없음). 공백 조사의 선별 결과는 이미 승인된 SCREENING을 고치지 않는다. 대신 **SCREENING 보충판**(추가분만 담은 새 산출물, `supplement_of`)으로 따로 승인받는다. 공백 추출 셀은 본 추출 셀과 함께 EVIDENCE_TABLE 한 묶음에 들어간다(0.3.4) |
-| AG8 | 근거 영향 검사 | 데이터가 없을 때 문헌 수치가 결정에 들어가는 길목마다 결정론 검사 `evidence_influence`를 둔다. 근거 셀을 출처(`study_key`)별로 묶어 하나씩 빼고 다시 계산한다. 결정이 바뀌면 그 출처를 `decision_critical`로 표시한다. 검사 지점은 EI-1(EVIDENCE_TABLE), EI-2(TARGET), EI-3(문헌 사전 모델을 쓰는 NEXT_ROUND), EI-4(ADD_FACTOR NEXT_ROUND)다. `decision_critical` 출처는 연구원이 그 묶음에서 확인하거나 제외해야 한다. 확인 전에는 H01이 승인 결정 제출만 막는다. 검사는 단계 함수를 "시험 호출"로 부르고 결과를 비교만 한다(새 수치 로직, 난수 소비, ID 생성 없음, 0.3.5) |
+| AG7 | 근거 공백 조사(0차) | 결정론 `evidence_gaps`가 기본 요인과 핵심 성분 후보 풀 가운데 근거 **출처**가 k개 미만(예시 k = 2)인 차원을 찾는다. v1.4부터 출처는 근거 거리 0인 실험의 서로 다른 연구 그룹 수로 센다(0.5 AG32). 공백이 있으면 S01·S02를 공백 대상으로 한 번 더 돌린다(최대 1회, 예시, 새 작업 종류 없음). 공백 조사의 선별 결과는 이미 승인된 SCREENING을 고치지 않는다. 대신 **SCREENING 보충판**(추가분만 담은 새 산출물, `supplement_of`)으로 따로 승인받는다. 공백 추출 셀은 본 추출 셀과 함께 EVIDENCE_TABLE 한 묶음에 들어간다(0.3.4) |
+| AG8 | 근거 영향 검사 | 데이터가 없을 때 문헌 수치가 결정에 들어가는 길목마다 결정론 검사 `evidence_influence`를 둔다. 근거 셀을 출처(`study_key`)별로 묶어 하나씩 빼고 다시 계산한다(v1.4부터 실험 하나씩 빼기와 연구 그룹 하나씩 빼기를 모두 한다, 0.5 AG32). 결정이 바뀌면 그 출처를 `decision_critical`로 표시한다. 검사 지점은 EI-1(EVIDENCE_TABLE), EI-2(TARGET), EI-3(문헌 사전 모델을 쓰는 NEXT_ROUND), EI-4(ADD_FACTOR NEXT_ROUND)다. `decision_critical` 출처는 연구원이 그 묶음에서 확인하거나 제외해야 한다. 확인 전에는 H01이 승인 결정 제출만 막는다. 검사는 단계 함수를 "시험 호출"로 부르고 결과를 비교만 한다(새 수치 로직, 난수 소비, ID 생성 없음, 0.3.5) |
 | AG9 | 0차 요인 제안(질문 2-가) | 에이전트1 `propose_factors`를 **0차에도** 호출한다(S03, n차 ADD_FACTOR는 S13). 두 슬롯은 같은 스키마 `FactorProposal`을 쓰고 **수치 필드가 없다.** 제안 대상은 기본 요인이 아닌 LAB 선반·탱크 그룹 변수의 고정 해제, 또는 작물 프로파일에 없는 수확 전 처리뿐이다. 결정론 필터 (a)~(e)를 통과한 제안만 TARGET 화면에 "채택 가능"으로 보인다. **채택은 연구원이 직접 고르는 경우에만 일어나고 기본값은 미채택이다.** 제안이 기본 요인을 자동으로 밀어내지 않는다. 탐색 공간은 버전 산출물 `SearchSpace`가 된다(0.3.6) |
 | AG10 | 입력 규칙 | 7.2에 원칙 6을 추가한다. 슬롯마다 허용 입력 종류를 `LLM_SLOTS`에 적고, 계보 검사 테스트로 강제한다. 종류는 6가지다. `RAW_SOURCE`는 문헌 코퍼스 원문·메타데이터와 미등록 성분명이다. `DETERMINISTIC`은 결정론 산출물이다. 승인 전이어도 되지만 데이터 잠금 ID나 저장된 `Artifact.content_hash`가 있어야 한다. `DETERMINISTIC_FROM_PROPOSAL`은 아직 승인되지 않은 제안 슬롯 출력이 입력에 든 결정론 산출물이다. `DETERMINISTIC_FROM_DRAFT`는 `evidence_gaps` 결과이며 S01 공백 조사에서만 허용한다. `APPROVED`는 승인된 산출물이다. `VALIDATED_DRAFT`는 검증을 통과한 LLM 초안이며 S12에서만 허용한다. LLM 초안은 지시가 아니라 `<data>` 안의 데이터로만 넘긴다. 농장주가 제공한 데이터는 `DataRights.allow_external_llm`이 참일 때만 슬롯 입력에 넣는다 |
 | AG11 | 슬롯 등급 | **`REQUIRED`**(S01·S02 본 조사, S14·S15·S16): H10이면 연구원이 직접 작성할 때까지 해당 승인만 기다린다. **`REQUIRED_WITH_FALLBACK`**(S04): H10이면 결정론 대체 규칙 RF-KC1로 진행한다(0.3.6). **`OPTIONAL`**(그 밖, 공백 조사의 S01·S02 포함): H10이면 "초안 없음"으로 승인 묶음을 만들고 흐름은 계속된다. S03·S13이 H10이면 AI 제안 없이 진행한다. 연구원이 직접 쓴 `FactorProposal`은 같은 필터를 거쳐 받는다. 결정론 대체본은 `created_by=DETERMINISTIC`과 `fallback_rule_id`로 표시한다. 이것은 서버 측 대체 모델 `fallback_used`와 다른 개념이고, `MockLLMClient`로는 대체하지 않는다 |
 | AG12 | 되먹임 처리 순서 | 08에서 L3 경로(F2~F5)가 동시에 생기면 `FeedbackRouter`가 결정론 **처리 순서**를 정한다. 순서는 F4 → (F3·F5) → F2다. F4는 먼저 처리한다(보정안 → DATA_LOCK 재승인 → 재채점 → 08 재평가). F3과 F5는 같은 차수에서 함께 처리한다. F2는 다른 경로가 없을 때만 쓴다. 경로 목록과 처리 상태는 `Reevaluation.routes`에 모두 남긴다. F1(L1)·F8(L4)은 루프가 달라 비교 대상이 아니다(0.3.3) |
 | AG13 | 단계 표시와 추적(B-lite) | B에서 도구 없이 세 가지만 가져온다. (1) 슬롯 표의 **소속 단계** 열(8단계 번호): 화면과 `AuditEvent.stage`에 쓴다. (2) **`StageTrace`**: 승인 묶음마다 어떤 결정론 함수, 슬롯, 근거가 각 산출물을 만들었는지 적은 추가 전용 기록이다. `runs/<run_id>/traces/<approval_id>.jsonl`에 두고 `trace_hash`만 감사 로그에 남긴다. 해시 범위(`content_hash`·`bundle_hash`)에서는 뺀다. (3) **작업별 effort와 평가 세트**: `ExampleConfig.llm.effort_by_task`, `LLMClient.structured(effort=...)`, `tests/eval/<task>/` 고정 입력. "8개 단계 에이전트"라는 이름은 쓰지 않는다. L1·L1-D와 L3의 03·08 판단에는 LLM이 없다. L4 종료 뒤의 S17은 승인 없는 초안이다 |
 | AG14 | 승인 세션(질문 1-가) | 결정론 `governance/sessions.py`가 승인 요청을 **`ReviewSession`** 으로 묶는다. 같은 진입점 실행 안에서 앞 승인이 결정된 뒤 결정론·LLM 처리만으로 다음 요청이 열리면 같은 세션이다. 승인 기록은 종류별로 따로 남는다. 12종, 해시, diff, 사유, `review_seconds`가 모두 그대로다. 세션 안에서도 G-SEQ 순서를 지키고, 승인을 합치거나 생략하지 않는다. 일괄 결정 API는 없다. 승인 묶음마다 결정론 **검토 요약지** `ReviewSummary`를 붙이며, LLM 문장은 인용 상자로만 들어간다(0.3.9) |
-| AG15 | LLM 영향 경로의 정직한 서술 | "LLM은 결정을 바꿀 수 없다"고 쓰지 않는다. **LLM은 승인된 제안 슬롯 출력을 거쳐 결정에 영향을 준다.** 경로는 S02 추출 수치(근거 범위·사전 모델), S03·S13 요인 제안(탐색 공간), S04 핵심 성분(목표 정의), S08 성분명 매핑(데이터), S01 선별(근거 집합)이다. v1.3에서 S18 환경 조절 판단(승인된 운영 조절 수치, 연구원이 고른 처리 조건 수정안)이 더해졌다(0.4). 그래서 실제 API 검증(7.8)에 **"추출 → 결정" 종단 시험**을 넣는다. 원문은 저장소에 커밋하지 않는다. 연구원(HUMAN)이 표시한 정답 셀로 추출 정밀도·재현율과 결정 변화(탐색 범위, 실현 가능성 판정, 사전 모델 최선 처리)를 잰다. 이 시험은 게이트가 아니라 측정이며, 원문이 없으면 `NOT_RUN(원문 없음)`으로 적는다 |
+| AG15 | LLM 영향 경로의 정직한 서술 | "LLM은 결정을 바꿀 수 없다"고 쓰지 않는다. **LLM은 승인된 제안 슬롯 출력을 거쳐 결정에 영향을 준다.** 경로는 S02 추출 수치(근거 범위·사전 모델), S03·S13 요인 제안(탐색 공간), S04 핵심 성분(목표 정의), S08 성분명 매핑(데이터), S01 선별(근거 집합)이다. v1.3에서 S18 환경 조절 판단(승인된 운영 조절 수치, 연구원이 고른 처리 조건 수정안)이 더해졌다(0.4). v1.4부터 S01·S02의 출력은 질문표 답(`CriterionAnswer`)이고, 결정론 규칙표를 거쳐서만 근거 집합·근거 범위·사전 모델에 닿는다(0.5). 그래서 실제 API 검증(7.8)에 **"추출 → 결정" 종단 시험**을 넣는다. 원문은 저장소에 커밋하지 않는다. 연구원(HUMAN)이 표시한 정답 셀(v1.4부터 정답 답 레코드, 0.5)로 추출 정밀도·재현율과 결정 변화(탐색 범위, 실현 가능성 판정, 사전 모델 최선 처리)를 잰다. 이 시험은 게이트가 아니라 측정이며, 원문이 없으면 `NOT_RUN(원문 없음)`으로 적는다 |
 | AG16 | L5 요약 | L5 지식 축적의 "유사 프로젝트 요약(LLM, 선택)"을 없앤다. 유사 프로젝트는 결정론 검색 결과(`KnowledgeStore.search_similar`, 데이터 권리 필터)만 화면 11에 보인다. F9는 결정론 결과와 승인된 산출물만 저장하고, 승인되지 않은 LLM 초안(S17 포함)은 저장하지 않는다 |
 | AG17 | 미룬 것과 재검토 조건(질문 3-동의) | **B의 LLM 도구**와 **C의 LLM 플래너·직무 에이전트**는 이번 범위에서 만들지 않고 "다음 단계 제안"으로 남긴다. 재검토 조건과 전제는 0.3.11 표에 둔다(수치는 모두 예시). 조건을 판정할 측정 항목(AG18)은 처음부터 기록한다 |
 | AG18 | 측정 항목 | `docs/STATUS.md`와 `RunSummary`에 다음을 남긴다. 실제 연구원(HUMAN) 실행만 집계하며, 모의 실행은 "측정 불가"로 적는다. (1) 작업별 H10 사유 분포: 스키마, 수치 접지, 근거 ID, 인용, 표시 누락, `resolve_slots` 사유, `FLAG_FLOOD`, 금지 필드, 거절, 시간 초과. (2) 검증에서 버린 문장 수와 사유. (3) 초안 문장 유지율(승인본에 남은 비율). (4) 연구원 수정 diff 크기. (5) 승인별 `review_seconds`와 세션별 `wall_seconds`, 세션 수. (6) `AGENT1` 플래그 수와 기각 비율, `decision_critical` 출처 확인·제외 수. (7) S03 제안 수, 필터 통과 수, 채택 수. (8) S04 대체 규칙 사용 수, 연구원 직접 작성(`self_authored`) 수. (9) "추가 조사·분석 판단"에 쓴 연구원 시간: 화면이 생기기 전까지는 CLI로 `runs/<run_id>/effort_log.jsonl`에 기록한다 |
@@ -265,8 +265,8 @@ class FarmAdaptation(BaseModel):
 
 | 슬롯 | 작업 | 에이전트 | 종류 | 소속 단계·루프 | 허용 입력(AG10) | 결과가 들어가는 승인 | 등급(AG11) |
 |---|---|---|---|---|---|---|---|
-| S01 | `screen` | 1 | 제안 | 02 · L3 0차 (본 조사 + 공백 조사 1회) | RAW_SOURCE, DETERMINISTIC(선정 기준), DETERMINISTIC_FROM_DRAFT(공백 대상, 공백 조사만) | SCREENING(본), SCREENING 보충판(공백) | 본 REQUIRED, 공백 OPTIONAL |
-| S02 | `extract` | 1 | 제안 | 02 · L3 0차 (본 조사 + 공백 조사 1회) | RAW_SOURCE, APPROVED(선별 결과 또는 보충판) | EVIDENCE_TABLE | 본 REQUIRED, 공백 OPTIONAL |
+| S01 | `screen` | 1 | 제안 | 02 · L3 0차 (본 조사 + 공백 조사 1회) | RAW_SOURCE, DETERMINISTIC(질문 카탈로그 S1~S9, 0.5), DETERMINISTIC_FROM_DRAFT(공백 대상, 공백 조사만) | SCREENING(본), SCREENING 보충판(공백) | 본 REQUIRED, 공백 OPTIONAL |
+| S02 | `extract` | 1 | 제안 | 02 · L3 0차 (본 조사 + 공백 조사 1회) | RAW_SOURCE, APPROVED(선별 결과 또는 보충판), DETERMINISTIC(질문 카탈로그, 0.5) | EVIDENCE_TABLE | 본 REQUIRED, 공백 OPTIONAL |
 | S03 | `propose_factors` | 1 | 제안 | 01 · L3 0차 | APPROVED(근거 표·등록), DETERMINISTIC(기본 요인 목록·시설 정의) | TARGET(연구원 채택을 거쳐) | OPTIONAL |
 | S04 | `propose_key_compounds` | 1 | 제안 | 01 · L3 0차 | APPROVED(근거 표·등록), DETERMINISTIC(기준 시료 프로파일) | TARGET | REQUIRED_WITH_FALLBACK |
 | S05 | `draft_feasibility` | 1 | 서술 | 01 · L3 0차 | DETERMINISTIC_FROM_PROPOSAL(판정·EI-2 결과), APPROVED(근거 표) | TARGET | OPTIONAL |
@@ -315,15 +315,17 @@ class FarmAdaptation(BaseModel):
 
 #### 0.3.4 근거 출처와 공백 조사 (AG7·AG8·AG9 공통)
 
-**출처(`study_key`).** `EvidenceCell`에 `record_id`, `study_key`, `medium`(배지), `analysis_method`를 더한다. `study_key`는 코드가 결정론으로 만들고, LLM 출력에는 넣지 않는다(금지 필드). 만드는 규칙은 다음과 같다.
+**출처(`study_key`).** v1.2는 `EvidenceCell`에 `record_id`, `study_key`, `medium`(배지), `analysis_method`를 더했다. v1.4에서 이 확장은 0.5.4의 `CriterionAnswer`·`ExperimentRecord`로 대체되었다. `study_key`는 원천 출판물 키(`ExperimentRecord.publication_key`)로 남고, 세는 단위로는 쓰지 않는다(0.5 AG32). `medium`은 S8 답, `analysis_method`는 O2·O3 답에서 규칙표가 채운다. `study_key`는 코드가 결정론으로 만들고, LLM 출력에는 넣지 않는다(금지 필드). 만드는 규칙은 다음과 같다.
 - VERIFIED·UNVERIFIED 셀은 정규화한 DOI를 쓴다. DOI가 없으면 서지 ID를 쓴다.
 - SOURCE_DOC_CITED 셀은 원천 문서가 인용한 원 참고문헌 ID를 쓴다.
 - SOURCE_DOC_CITED 셀 가운데 원 참고문헌을 인용하지 않은 진술은 원천 문서 자체(`SRC:<문서 ID>`)를 출처로 본다.
 - SYNTHETIC 셀(LIT-SYNTH)은 자기 합성 ID를 쓴다.
-- 같은 연구가 여러 편으로 나온 경우에는 연구원이 EVIDENCE_TABLE 승인 때 `study_key`를 합칠 수 있다.
-- `medium`·`analysis_method`는 S02가 추출하고 연구원이 EVIDENCE_TABLE에서 확인한다.
+- 같은 데이터가 여러 편으로 나온 경우(학위논문, 학회 초록 등)는 `study_key`를 합치지 않는다. 규칙표가 E3 답으로 중복을 연결하고(`ExperimentRecord.duplicate_of`), 연구원이 EVIDENCE_TABLE에서 확인한다(0.5 AG31).
+- 실험마다 연구 그룹 ID(`ExperimentRecord.group_id`, 저자·기관·시설)를 규칙표가 붙인다. 자동 판정이 애매하면 연구원이 EVIDENCE_TABLE에서 병합한다(0.5 AG31).
 
-**출처 수 세기.** 공백 조사의 k와 요인 제안 필터 (b)에서는 VERIFIED와 SOURCE_DOC_CITED 출처만 센다. UNVERIFIED, 원 참고문헌 없는 원천 문서 진술(`SRC:`), SYNTHETIC은 세지 않는다. 그래서 합성 근거만으로는 새 요인이 통과하지 못한다. 예외로 `evidence.synthetic_counts_as_source`가 참인 실행(합성 작물 HERB-X 시나리오만, 기본 거짓)에서는 SYNTHETIC을 세고, 그 결과에 "합성 근거로 통과(데모 전용)" 표시를 단다. 근거 영향 검사(AG8)에서는 모든 셀을 출처 단위로 묶어 빼 본다. 이때 SYNTHETIC 셀은 셀마다 하나의 묶음으로 친다.
+**세는 단위(v1.4, 0.5 AG32).** 공백 조사의 k와 요인 제안 필터 (b)는 **서로 다른 연구 그룹 수**로 센다. 근거 거리 0인 실험만 센다. 그 가운데 VERIFIED와 SOURCE_DOC_CITED 근거의 실험만 센다. UNVERIFIED, 원 참고문헌 없는 원천 문서 진술(`SRC:`), SYNTHETIC은 세지 않는다. 그래서 합성 근거만으로는 새 요인이 통과하지 못한다. 예외로 `evidence.synthetic_counts_as_source`가 참인 실행(합성 작물 HERB-X 시나리오만, 기본 거짓)에서는 SYNTHETIC 실험의 합성 연구 그룹도 세고, 그 결과에 "합성 근거로 통과(데모 전용)" 표시를 단다. 묶음 확실성의 "독립 실험 수"는 중복 제거 뒤 실험 수다. 근거 영향 검사(AG8)는 실험 하나씩 빼기와 연구 그룹 하나씩 빼기를 모두 한다. SYNTHETIC 셀은 그 합성 실험·합성 연구 그룹 단위로 뺀다.
+
+**질문표 답이 없는 셀(잠정).** SOURCE_DOC_CITED 셀과 SYNTHETIC 셀에는 원문이 없어 질문표 답이 없다. 연구 그룹은 원 참고문헌 서지(SOURCE_DOC_CITED) 또는 시드·픽스처가 정한 합성 그룹 ID(SYNTHETIC)로 정한다. 근거 거리와 화학형은 시드 데이터에 값이 있으면 그 값을 쓰고, 없으면 향 결과를 거리 1(화학형 불명확)로 둔다. 확실성은 답이 없는 요소를 "불명확"으로 계산한다. 세부는 12.6 미결 질문이다.
 
 **공백 조사 순서.**
 1. 본 조사의 S01이 끝나면 [SCREENING]을 받는다. 승인된 뒤 S02를 돌린다.
@@ -346,7 +348,7 @@ G-SEQ는 모든 SCREENING 요청이 결정된 뒤에만 EVIDENCE_TABLE을 요청
 
 추가 규칙은 다음과 같다.
 - **범주형 요인.** 범주형 기본 요인(수확 전 처리)은 EI-1에서 범주 값별 근거 유무만 비교한다.
-- **확인 단위와 기록.** 확인 단위는 출처(`study_key`)다. 연구원은 출처마다 `CONFIRMED` 또는 `EXCLUDED`(사유 필수)를 고르고, 결과는 `ApprovalRecord.source_acks`에 `SourceAck{study_key, decision: CONFIRMED | EXCLUDED, reason, cells_hash}`로 남는다. 이미 확인한 출처는 셀 내용 해시가 같으면 뒤 묶음에서 다시 묻지 않는다.
+- **확인 단위와 기록.** v1.4부터 확인 단위는 실험과 연구 그룹이다(0.5 AG32). 연구원은 `decision_critical` 단위마다 `CONFIRMED` 또는 `EXCLUDED`(사유 필수)를 고르고, 결과는 `ApprovalRecord.source_acks`에 `SourceAck{unit: EXPERIMENT | GROUP, unit_id, decision: CONFIRMED | EXCLUDED, reason, cells_hash}`로 남는다(잠정. v1.2의 `study_key` 키를 대체하며 M0에서 확정한다). 이미 확인한 단위는 셀 내용 해시가 같으면 뒤 묶음에서 다시 묻지 않는다. 이 절에서 "출처"는 v1.4부터 이 확인 단위를 뜻한다.
 - **H01 확장.** H01 조건에 "그 묶음의 `decision_critical` 출처가 확인되지 않음"을 더하고, 적용 단계를 01·02·04·05·06·07로 넓힌다. 이 경우의 H01은 산출물을 HELD로 만들지 않는다. 요청을 PENDING으로 두고 승인 결정(APPROVED, APPROVED_WITH_EDITS) 제출만 막는다. 거부는 막지 않는다.
 - **제외 처리.** `EXCLUDED`가 하나라도 있으면 근거 표 새 버전을 만든다. 이전 판은 SUPERSEDED가 되고, 의존 산출물은 3.7 규칙대로 STALE이 된다. 새 판은 같은 세션에서 EVIDENCE_TABLE 요청으로 열리며, diff에는 제외 출처만 담긴다. 그 지점부터 다시 계산하고, STALE이 된 승인은 같은 세션에서 다시 받는다.
 - **검증 근거 배너.** VERIFIED 셀만으로 다시 계산한 결과로는 출처별 `decision_critical`을 만들지 않는다. 대신 묶음 배너 `depends_on_unverified`(결정이 바뀌는지와 바뀐 항목)를 요약지에 싣는다. VERIFIED 셀이 0개이면 비교하지 않고 "검증된 근거 0건: 모든 결정이 미검증 근거에 기댐" 배너만 단다. 오프라인 데모는 항상 이 경우다(6.3).
@@ -361,7 +363,7 @@ G-SEQ는 모든 SCREENING 요청이 결정된 뒤에만 EVIDENCE_TABLE을 요청
 - LAB `FacilitySpec`의 선반·탱크 그룹 단위 조절 변수 가운데 6.4 표의 기본 처리가 "탐색"인 것. 6.4의 기본 처리는 변수 종류별 규칙이므로 작물 상수가 아니다(D11).
 - `CropProfile.pre_harvest_options`.
 
-`CropProfile`에는 새 필드를 만들지 않는다.
+기본 요인을 위해 `CropProfile`에 새 필드를 만들지 않는다. v1.4의 `CropProfile.criteria_catalog_id`는 질문 카탈로그 참조이며 기본 요인과 관계가 없다(0.5.4).
 
 **제안 스키마.** S03·S13 공통 스키마는 `FactorProposal{kind: UNFIX_VARIABLE | PRE_HARVEST, variable, base_variable, direction: UP | DOWN | None, evidence_ids, rationale}`이다. 범위, 크기, 기간 같은 수치 필드는 없다(7.1의 "범위 제안"을 지운다).
 - `UNFIX_VARIABLE`은 기본 요인이 아닌 LAB 선반·탱크 그룹 조절 변수의 고정을 해제하자는 제안이다(예: pH).
@@ -374,10 +376,10 @@ G-SEQ는 모든 SCREENING 요청이 결정된 뒤에만 EVIDENCE_TABLE을 요청
 
 **결정론 필터(사유와 함께 화면에 표시).**
 - (a) 표현 가능해야 한다. `UNFIX_VARIABLE`은 LAB `FacilitySpec`에 있는 선반·탱크 그룹 단위 조절 변수(`controllable=True`)여야 한다. `PRE_HARVEST`는 위 표현 조건을 충족해야 한다. LAB에 없는 변수는 "LAB에 없음(설비 요구 후보)"으로 탈락한다. 표현할 수 없는 처리(UV 조사, 관수 중단 등)는 "표현 불가"로 탈락한다. 이미 기본 요인인 것은 "이미 포함"으로 탈락한다.
-- (b) VERIFIED·SOURCE_DOC_CITED 승인 근거 셀의 출처가 `evidence.factor_min_sources`(2개, 예시) 이상이어야 한다(0.3.4).
+- (b) VERIFIED·SOURCE_DOC_CITED 승인 근거에서 근거 거리 0인 실험의 서로 다른 연구 그룹이 `evidence.factor_min_groups`(2곳, 예시) 이상이어야 한다(0.3.4, 0.5 AG32).
 - (c) 대상 농장 변수 규칙(B2)을 따른다. LAB 전용 변수는 REQUIREMENTS의 `allow_lab_only_variables`가 없으면 탈락한다.
 - (d) 고정 변수 규칙을 따른다. 습도는 근거 부족(4.1 2번)으로 탈락한다. 방 단위 변수(온도·습도·CO₂)는 "방 단위, 교락 위험"으로 탈락한다. 시나리오 H 설정에서만 방 단위 변수를 허용한다.
-- (e) 차원 상한(연속 4 + 수확 전 처리 범주 1, 예시)을 지킨다. 기본 요인을 먼저 채우고, 남는 자리만 통과 제안에 출처 수 순으로 준다. 기본 요인만으로 상한을 넘으면 v1.1 규칙대로 출처 수 순으로 상위만 남기고 나머지는 고정을 제안한다. 출처 수가 같으면 변수 키 사전순으로 정한다. 기본 요인이 상한을 채우면 제안은 "상한 초과"로 보인다. 연구원이 `FactorAdoption`에서 기본 요인 하나를 고정으로 바꿀 때만 채택할 수 있다. 수확 전 처리 제안은 새 차원이 아니라 범주의 새 값이다. 범주 값은 "없음" 포함 최대 `design.pre_harvest_categories_max`(4개, 예시)다.
+- (e) 차원 상한(연속 4 + 수확 전 처리 범주 1, 예시)을 지킨다. 기본 요인을 먼저 채우고, 남는 자리만 통과 제안에 연구 그룹 수 순으로 준다. 기본 요인만으로 상한을 넘으면 v1.1 규칙대로 연구 그룹 수 순으로 상위만 남기고 나머지는 고정을 제안한다. 연구 그룹 수가 같으면 변수 키 사전순으로 정한다. 기본 요인이 상한을 채우면 제안은 "상한 초과"로 보인다. 연구원이 `FactorAdoption`에서 기본 요인 하나를 고정으로 바꿀 때만 채택할 수 있다. 수확 전 처리 제안은 새 차원이 아니라 범주의 새 값이다. 범주 값은 "없음" 포함 최대 `design.pre_harvest_categories_max`(4개, 예시)다.
 
 변수 이름의 동의어는 `knowledge/data/`의 변수 동의어 사전으로 통일한다.
 
@@ -407,12 +409,15 @@ G-SEQ는 모든 SCREENING 요청이 결정된 뒤에만 EVIDENCE_TABLE을 요청
 | `CR-MECH` | `MECHANISM_UNSUPPORTED` | 승인된 가설(domain `Hypothesis`)에 기전 근거 셀이 없음. n차 06에서만 돌고 0차에는 없다 |
 | `CR-BOUNDARY` | `BOUNDARY` | 어느 차원이든 `lo`·`hi`에서 탐색 폭의 5% 안 |
 | `CR-PRIOR` | `PRIOR_ONLY` | 예측이 `prior_only`. 처리별이 아니라 묶음 단위 플래그 1개로 `ComparisonReport.report_flags`에 둔다 |
+| `CR-CAUTION` | `CAUTION_COMPOUND`(잠정) | v1.4(0.5 AG35). 처리를 뒷받침하는 근거 묶음에서 주의 성분(작물 프로파일 질문 카탈로그의 주의 성분 목록)이 증가 방향. 예외 화학형은 묶음의 화학형으로 판정한다(바질: 메틸차비콜형 묶음의 에스트라골은 목표 성분이라 걸지 않음). 확실성과 무관하게 돈다 |
+
+**결정 화면 표시(v1.4, 0.5 AG35).** 규칙표는 실험·묶음마다 `DILUTION`(향 농도가 줄고 주당 총량이 늘었음), `AROMA_GROWTH_TRADEOFF`(향이 늘고 생육이 줄었음), `OTHER_SIDE_UNMEASURED`(O8 답이 향만 또는 생육만)를 계산한다. 이 셋은 `CR-*` 플래그가 아니고 `flag_acks` 확인을 요구하지 않는다(잠정). EVIDENCE_TABLE·TARGET·NEXT_ROUND 묶음의 검토 요약지에 확실성과 별도로 보인다. 성분명·화학형·주의 성분 목록은 코드 상수가 아니라 작물 프로파일 데이터에서 읽는다(D11).
 
 `MISSING_CAVEAT`는 06 규칙이 아니다. 7.6 `check_caveats`(규칙 ID `VAL-CAVEAT`, `origin=RULE`)가 해석문·결과 문서를 검증할 때 만든다.
 
 **`CritiqueFlag` 저장 타입과 확인 기록.**
 - 저장 타입은 `CritiqueFlag{flag_id, origin: RULE | AGENT1 | HUMAN, rule_id, flag, target_ref, sentence_id, note, evidence_ids}`다. `flag_id`, `origin`, `rule_id`는 코드가 채운다. 확인 필드는 저장 타입에 두지 않는다.
-- 값은 11개다: `EVIDENCE_CONFLICT`, `EXTRAPOLATION`, `CONFOUNDING_RISK`, `MEASUREMENT_RISK`, `TRANSFER_RISK`, `MECHANISM_UNSUPPORTED`, `SCOPE_OVERREACH`, `PRIOR_ONLY`, `BOUNDARY`, `MISSING_CAVEAT`, `OTHER`. `OTHER`는 연구원이 직접 다는 플래그(`origin=HUMAN`)에만 쓴다. `CandidateEvaluation.critique_flags`에는 `RULE` 플래그만 둔다.
+- 값은 12개다: `EVIDENCE_CONFLICT`, `EXTRAPOLATION`, `CONFOUNDING_RISK`, `MEASUREMENT_RISK`, `TRANSFER_RISK`, `MECHANISM_UNSUPPORTED`, `SCOPE_OVERREACH`, `PRIOR_ONLY`, `BOUNDARY`, `MISSING_CAVEAT`, `CAUTION_COMPOUND`(v1.4, 잠정), `OTHER`. `OTHER`는 연구원이 직접 다는 플래그(`origin=HUMAN`)에만 쓴다. `CandidateEvaluation.critique_flags`에는 `RULE` 플래그만 둔다.
 - 확인 기록은 `ApprovalRecord.flag_acks`의 `FlagAck{flag_id, draft_content_hash, disposition: ACCEPTED_EDITED | DISMISSED, reason_code}`다. 초안 해시가 바뀌면 확인 기록은 무효가 된다.
 - S06·S12의 `AGENT1` 플래그는 그 슬롯의 초안 산출물에 저장하고 `DraftLink`로 묶음에 잇는다. `AGENT1`·`HUMAN` 플래그의 `rule_id`는 None이다.
 
@@ -470,32 +475,33 @@ G-SEQ는 모든 SCREENING 요청이 결정된 뒤에만 EVIDENCE_TABLE을 요청
 - S03: 승인 근거 표에서 기본 요인이 아닌 변수와 수확 전 처리를 근거 셀 수 순으로 모두 제안한다. 필터를 흉내 내지 않으므로 기본 모의에서도 탈락 경로가 돈다.
 - `critique_evidence`: 근거 셀의 효과 방향이 대상과 반대이면 `EVIDENCE_CONFLICT`를 단다. 문장이 근거 셀의 시설 유형·작물 범위를 넘어 일반화하면 `SCOPE_OVERREACH`를 단다. 이 판정은 데이터 파일의 표현 사전으로 한다.
 - 결과 문서: 슬롯 참조만 쓴 절별 템플릿이다.
+- `screen`·`extract`(S01·S02, v1.4): 문헌 시드에 적어 둔 질문 답(`CriterionAnswer`)을 그대로 낸다. 시드에 답이 없는 질문은 "불명확(서술 없음)"으로 낸다(잠정). 포함·제외·등급은 모의에서도 규칙표가 계산한다.
 - `decide_environment`(S18, v1.3): 결정론 참고 계산(`reference_value`)이 현재 설정과 같으면 MAINTAIN을 낸다. 다르면 참고값을 그대로 수치로 쓰고 참고 계산의 근거 ID를 붙인 조절안을 낸다. `expected_outcome`은 참고 계산의 기대값을 인용하는 템플릿 문장이다.
 - 모의 연구원 정책의 기본값은 다음과 같다.
   - `factor_adoption=NONE`.
   - `AGENT1` 플래그는 `DISMISSED(reason_code=SIMULATED)`로 처리한다.
   - `decision_critical` 출처는 `CONFIRMED`로 처리한다.
-  - REQUIRED 슬롯 H10에는 `manual_draft`를 쓴다. `manual_draft`는 결정론 대체본을 `created_by=SIMULATED_RESEARCHER`로 만든다. 대체본은 S01이 선정 기준 키워드 일치, S02가 문헌 시드(`literature_seed` 또는 테스트 픽스처 시드)의 셀, S14~S16이 슬롯 템플릿이다.
+  - REQUIRED 슬롯 H10에는 `manual_draft`를 쓴다. `manual_draft`는 결정론 대체본을 `created_by=SIMULATED_RESEARCHER`로 만든다. 대체본은 S01이 S1~S3 키워드 일치로 만든 답 레코드, S02가 문헌 시드(`literature_seed` 또는 테스트 픽스처 시드)의 답 레코드, S14~S16이 슬롯 템플릿이다(v1.4, 0.5).
   - 정책이 없으면 그 승인에서 멈추고 `RunSummary`에 "연구원 작성 대기"로 끝낸다.
 
 **새 결함(`FaultyMockClient`).**
-- 추가: `LITERAL_NUMBER`, `KOREAN_NUMERAL`, `UNKNOWN_SLOT`, `OUT_OF_SECTION_SLOT`, `VERDICT_CLAIM`, `TEMPLATE_INJECTION`, `UNSUPPORTED_FACTOR`(LAB에 없는 변수, 단일 출처), `ORIGIN_SPOOF`, `FLAG_FLOOD`, `KEY_COMPOUND_OMISSION`.
+- 추가: `LITERAL_NUMBER`, `KOREAN_NUMERAL`, `UNKNOWN_SLOT`, `OUT_OF_SECTION_SLOT`, `VERDICT_CLAIM`, `TEMPLATE_INJECTION`, `UNSUPPORTED_FACTOR`(LAB에 없는 변수, 연구 그룹 한 곳뿐), `ORIGIN_SPOOF`, `FLAG_FLOOD`, `KEY_COMPOUND_OMISSION`.
 - `DROPPED_CAVEAT`는 "렌더러 표시를 부정하는 문장"으로 다시 정의한다.
 - `INJECTION_ECHO`에는 S10·S11에서 S12로 전파되는 2단계 시험을 넣는다.
 - 결함 수는 7.5 목록을 기준으로 다시 세고, 11.2와 계획서 4.6의 수를 고친다.
 - v1.3 추가(0.4.6): `UNGROUNDED_SETPOINT`(근거 ID 없는 조절 수치), `OUT_OF_RANGE_SETPOINT`(범위 밖 조절 수치). 결함은 모두 22종이 된다.
 
 **합격 기준(추가).**
-- **질문 2-가(HERB-X 시나리오).** `HERB-X` 픽스처의 `pre_harvest_options`에서 시뮬레이터 정답이 반응하는 수확 전 처리 하나(EC 상승)를 일부러 뺀다. HERB-X는 합성 작물이므로(0.2 B20) 근거는 테스트 픽스처 문헌 시드(`tests/fixtures/`)의 LIT-SYNTH 셀로 둔다. 그 처리에 대한 셀을 서로 다른 합성 출처 2곳으로 두고, 시나리오 설정에서 `evidence.synthetic_counts_as_source=True`로 돌린다(0.3.4). 실제 문헌 시드(`knowledge/data/`)는 바꾸지 않는다. 기대 결과는 다음과 같다.
+- **질문 2-가(HERB-X 시나리오).** `HERB-X` 픽스처의 `pre_harvest_options`에서 시뮬레이터 정답이 반응하는 수확 전 처리 하나(EC 상승)를 일부러 뺀다. HERB-X는 합성 작물이므로(0.2 B20) 근거는 테스트 픽스처 문헌 시드(`tests/fixtures/`)의 LIT-SYNTH 셀로 둔다. 그 처리에 대한 셀을 서로 다른 합성 연구 그룹 2곳(근거 거리 0)으로 두고, 시나리오 설정에서 `evidence.synthetic_counts_as_source=True`로 돌린다(0.3.4, 0.5 AG32). 실제 문헌 시드(`knowledge/data/`)는 바꾸지 않는다. 기대 결과는 다음과 같다.
   1. S03이 그 처리를 제안하고 필터를 통과한다.
-  2. 단일 출처 제안 1건과 LAB에 없는 변수 제안 1건이 사유와 함께 탈락한다.
+  2. 연구 그룹이 한 곳뿐인 제안 1건과 LAB에 없는 변수 제안 1건이 사유와 함께 탈락한다.
   3. 정책 `factor_adoption=ALL_PASSED`로 채택하면 `origin=AGENT1_PROPOSAL`로 0차 설계에 들어간다.
   4. S03을 `FaultyMockClient(REFUSAL)`로 돌리면 H10이 되고 기본 요인만으로 같은 0차가 진행된다.
   5. 시나리오 D의 0차 탐색 공간은 바뀌지 않는다.
 
   (1)~(3)·(5)는 M3a에서, `FaultyMockClient`가 필요한 (4)는 M4에서 판정한다.
-- **공백 조사.** HERB-X 테스트 픽스처 문헌 시드에 공백 전용 문헌을 둔다. 공백 전용 레코드는 픽스처에서 `gap_only` 표시로 구분하고, 모의 S01 본 조사는 이 레코드를 고르지 않는다. 시나리오 D의 근거 표는 바뀌지 않는다. 이 시험도 HERB-X 시나리오 설정(`evidence.synthetic_counts_as_source=True`)으로 돌린다. 출처가 k개 미만인 기본 요인 1개가 공백으로 잡혀야 한다. 결과는 SCREENING 기록 2건, "공백 조사로 추가" 셀, 공백 조사 최대 1회여야 한다.
-- **근거 영향 검사.** EI를 켠 실행과 끈 실행의 본 결정 해시가 같아야 한다. 오프라인 데모에서는 "검증된 근거 0건" 배너가 보여야 한다. 출처 하나를 `EXCLUDED`로 두는 정책을 쓰면 근거 표 새 버전과 STALE 재승인이 같은 세션에서 일어나야 한다.
+- **공백 조사.** HERB-X 테스트 픽스처 문헌 시드에 공백 전용 문헌을 둔다. 공백 전용 레코드는 픽스처에서 `gap_only` 표시로 구분하고, 모의 S01 본 조사는 이 레코드를 고르지 않는다. 시나리오 D의 근거 표는 바뀌지 않는다. 이 시험도 HERB-X 시나리오 설정(`evidence.synthetic_counts_as_source=True`)으로 돌린다. 연구 그룹이 k곳 미만인 기본 요인 1개가 공백으로 잡혀야 한다. 결과는 SCREENING 기록 2건, "공백 조사로 추가" 셀, 공백 조사 최대 1회여야 한다.
+- **근거 영향 검사.** EI를 켠 실행과 끈 실행의 본 결정 해시가 같아야 한다. 오프라인 데모에서는 "검증된 근거 0건" 배너가 보여야 한다. 실험 또는 연구 그룹 하나를 `EXCLUDED`로 두는 정책을 쓰면 근거 표 새 버전과 STALE 재승인이 같은 세션에서 일어나야 한다.
 - **세션.** 0차 모의 실행에서 다음이 성립해야 한다.
   - 승인 기록의 종류와 건수가 세션이 없을 때와 같다.
   - 세션 수는 승인 수 이하다.
@@ -512,13 +518,15 @@ G-SEQ는 모든 SCREENING 요청이 결정된 뒤에만 EVIDENCE_TABLE을 요청
 
 #### 0.3.12 계약 영향·구현 위치·예시값·미결 질문
 
+**v1.4 주의.** 근거 셀 계약과 출처를 세는 단위는 0.5가 이 절보다 우선한다. 아래 `EvidenceCell` 확장은 0.5.4의 `CriterionAnswer`·`ExperimentRecord`·`CropProfile.criteria_catalog_id`로 대체되었다.
+
 **M0 고정 계약(0.3 반영 뒤 M0를 시작한다).**
 - `core/contracts.StageResult`: `approval_request_ids`를 `approval_needed: tuple[str, ...]`로 바꾼다. 값은 `ApprovalKind` 값 문자열이다. core는 domain을 import하지 않으므로 오케스트레이터가 `ApprovalKind`로 검증한다. 기존 `hold: HoldDecision`처럼 core가 domain 타입을 가리키는 곳을 같은 방식으로 정리할지도 M0에서 정한다.
 - `domain/governance.ApprovalRecord`: 0.3.9의 추가 필드와 원소 타입 `FlagAck`·`SourceAck`.
 - `AuditEvent`: 기존 `stage`는 LLM 호출일 때 슬롯 표의 소속 단계로 채운다. `slot_id`, `session_id`, `graph_hash`, `trace_hash`를 추가한다. 감사 동작 `draft_reviewed`, `factor_adoption`, `stage_graph_changed`를 추가한다.
 - H01 규칙(조건·적용 단계·동작).
 - `SearchDimension.origin`·`added_in_round`·`category_origins`, `SearchSpace`.
-- `EvidenceCell`(`record_id`, `study_key`, `medium`, `analysis_method`).
+- `EvidenceCell`(`record_id`, `study_key`, `medium`, `analysis_method`). v1.4에서 대체: M0 고정 계약은 `CriterionAnswer`, `ExperimentRecord`, `CropProfile.criteria_catalog_id`다. `EvidenceCell`은 실험 ID와 계산된 효과를 가리키는 규칙표 출력(M3a)이 된다(0.5.4).
 - `DataRights.allow_external_llm`(기본 거짓, 데모 프리셋만 참).
 - `DraftLink`, `StageTrace`, `ReviewSession`.
 - `FORBIDDEN_FIELD_NAMES` 확장.
@@ -526,7 +534,7 @@ G-SEQ는 모든 SCREENING 요청이 결정된 뒤에만 EVIDENCE_TABLE을 요청
 - `core/config.LlmConfig.effort_by_task`, `core` provenance의 `slot_id`(core는 M0 고정 계약이다).
 - D12 AST 검사, D6 확장.
 
-변경 없음을 확인할 것: `CropProfile`, `ApprovalKind` 12종, `Artifact.created_by`·`AuditEvent.actor` 값.
+변경 없음을 확인할 것: `ApprovalKind` 12종, `Artifact.created_by`·`AuditEvent.actor` 값. `CropProfile`은 v1.2에서는 변경 없음이었으나 v1.4에서 `criteria_catalog_id`가 더해진다(0.5.4).
 
 **M3a 잠정 계약.** `Agent1FlagDraft`, `FactorProposal`(수치 필드 없음), `FactorCandidate`, `FactorAdoption`, `EvidenceGapReport`, `EvidenceInfluenceReport`, `ReviewSummary`, `FeedbackRoute.status`, domain `Hypothesis`, `TreatmentProposal.rationale_template`(AG5 결정론 설명), `ComparisonReport.report_flags`.
 
@@ -546,9 +554,9 @@ G-SEQ는 모든 SCREENING 요청이 결정된 뒤에만 EVIDENCE_TABLE을 요청
 
 | 키 | 값 |
 |---|---|
-| `evidence.gap_min_sources` | 2 |
+| `evidence.gap_min_groups` | 2 (서로 다른 연구 그룹 수, v1.4 이름, 0.5 AG32) |
 | `evidence.gap_passes_max` | 1 |
-| `evidence.factor_min_sources` | 2 |
+| `evidence.factor_min_groups` | 2 (서로 다른 연구 그룹 수, v1.4 이름, 0.5 AG32) |
 | `evidence.ei_bound_tol` | 0.10 (LAB 폭 대비) |
 | `evidence.ei_prior_shift_tol` | 0.05 |
 | `evidence.ei_critical_max_sources` | 8 |
@@ -570,9 +578,9 @@ G-SEQ는 모든 SCREENING 요청이 결정된 뒤에만 EVIDENCE_TABLE을 요청
 - 농장주 데이터를 외부 LLM에 넣는 동의(기본: 거부, 데모 프리셋만 허용).
 - 현장 검증 보고서(S17)를 농장주에게 전하는 경로(기본: 전달하지 않음. 전달하려면 기존 승인 종류 가운데 어디에 붙일지 정해야 함).
 - 종단 시험용 원문의 입수와 보관(기본: 사용자가 `KnowledgeStore`에 넣은 원문만 쓰고 커밋하지 않음).
-- 기본 요인 정의(기본: 6.4 표와 `pre_harvest_options`, `CropProfile` 변경 없음).
+- 기본 요인 정의(기본: 6.4 표와 `pre_harvest_options`. 기본 요인을 위한 `CropProfile` 필드는 만들지 않음. v1.4의 `criteria_catalog_id`는 별개다, 0.5.4).
 - 제안이 기본 요인과 상한을 다툴 때의 규칙(기본: 밀어내지 않음).
-- 출처 정의(기본: SYNTHETIC·UNVERIFIED는 세지 않음).
+- 출처 정의(기본: SYNTHETIC·UNVERIFIED는 세지 않음. v1.4부터 세는 단위는 근거 거리 0인 실험의 연구 그룹, 0.5 AG32).
 
 **함께 정리한 것.**
 - 7.4의 `output_format` 인자는 2026-12-09에 설치된 SDK 2.16.0에서 실제 호출로 확인했다. 최신 문서에서 이름이 바뀌었을 수 있으므로 M4에서 설치 SDK 기준으로 다시 확인한다. 이것은 12.6 미결 질문이 아니라 M4 확인 항목이다.
@@ -621,7 +629,7 @@ G-SEQ는 모든 SCREENING 요청이 결정된 뒤에만 EVIDENCE_TABLE을 요청
 출력 스키마 `EnvironmentDecisionDraft`가 아래 순서를 강제한다. 각 단계는 스키마 필드다.
 
 1. **목표 확인:** 목표 향(핵심 성분, 허용 범위)과 현재 생육 단계. 승인된 TARGET에서 받는다.
-2. **입력 정리:** 검수된 근거를 요인별(광, EC, 온도 등)로 모은다. 방향과 출처(`study_key`) 수를 함께 본다. 에이전트3의 승인된 판단(`JudgmentRecord`)을 가져온다.
+2. **입력 정리:** 검수된 근거를 요인별(광, EC, 온도 등)로 모은다. 방향, 묶음 확실성, 서로 다른 연구 그룹 수를 함께 본다(v1.4, 0.5 AG32·AG33). 에이전트3의 승인된 판단(`JudgmentRecord`)을 가져온다.
 3. **차이 진단:** 목표와 현재의 차이. 결정론 계산값(`GapAssessment`)만 인용한다.
 4. **원인 연결:** 차이를 줄일 요인을 고른다. 문헌 근거(LITERATURE)인지 실험 근거(EXPERIMENTAL)인지 구분한다.
 5. **조절안 작성:** 요인별 방향과 구체 수치. 결정론 참고 계산(`reference_value`)을 함께 적는다. 수치는 숫자 필드로만 내고 문장 안의 숫자는 검증기(7.6 수치 접지)가 대조한다.
@@ -698,12 +706,57 @@ class EnvironmentDecisionDraft(BaseModel):
 - 새 결함: `UNGROUNDED_SETPOINT`(근거 ID 없는 수치), `OUT_OF_RANGE_SETPOINT`(범위 밖 수치 → 범위 검사가 차단).
 - 미결: 에이전트2 호출 시점(AG26, 사용자 결정 대기), LED 장비 구성·통신 방식, 운영 조절에 광량(PPFD) 조절을 실제로 포함할지(기본: ON/OFF만 실제 작동, 광량은 설정 파일 내보내기).
 
+### 0.5 v1.4 에이전트1 문헌 선별 기준 (AG28~AG35)
+
+**근거.** 사용자 결정(2026-12-10): 바질 생육·향 논문 선별 질문표 v2와 그 검토 합의. 사람이 읽는 원본은 `docs/criteria/basil_screening_v2.md`(v2.1)다.
+
+**우선순위.** 이 절은 0.1~0.4와 같은 우선순위를 가진다. 다음 주제에서는 이 절이 0.3·0.4와 본문보다 우선한다: 에이전트1의 문헌 판단 방식, 근거 셀 계약, 출처를 세는 단위, 묶음과 확실성, 근거 거리. 본문은 이 절에 맞춰 고쳤다. 어긋나는 곳이 남아 있으면 이 절을 따른다.
+
+#### 0.5.1 결정 요약
+
+| # | 결정 | 내용 |
+|---|---|---|
+| AG28 | 판단 방식 | 에이전트1은 질문표의 질문에 **답만** 한다(예·아니오·불명확, 값, 목록). 답마다 원문 인용문과 위치(쪽, 표·그림 번호)를 붙인다. 포함·제외, 데이터 층, 실험 위험, 묶음, 확실성, 근거 거리는 **결정론 규칙표**가 계산한다. 연구원이 SCREENING·EVIDENCE_TABLE에서 검수한다 |
+| AG29 | 범용 답 레코드 | 근거 셀 계약은 질문마다 필드를 두지 않는다. M0 고정 계약은 범용 답 레코드 `CriterionAnswer{experiment_id, question_id, answer, value, unit, quote, location, unclear_kind, catalog_version}`다. 질문 목록·선택지·규칙표는 버전이 붙은 **데이터**다. 질문표가 바뀌어도 계약은 바뀌지 않는다 |
+| AG30 | 질문 카탈로그는 작물 데이터 | 질문 카탈로그 전체(질문, 선택지, 용어 목록, 화학형 목록, 목표·주의 성분, 규칙표 값)를 작물 프로파일 데이터에 둔다(D11). 바질은 `basil-screening-2.1`이다 |
+| AG31 | 분석 단위 | 논문이 아니라 **독립 실험**이다(E1~E3). 중복 출판은 하나만 남기고 연결한다. 실험마다 **연구 그룹 ID**(저자·기관·시설)를 붙이고, 애매하면 연구원이 병합한다 |
+| AG32 | 세는 단위 | 묶음 확실성의 "독립 실험 수"는 중복 제거 뒤 실험 수다. 요인 제안 필터 (b)와 공백 검사의 "출처 k개"는 **서로 다른 연구 그룹 수**(근거 거리 0만)다. 근거 영향 검사는 실험 하나씩 빼기와 연구 그룹 하나씩 빼기를 모두 한다. 기존 `study_key`는 원천 출판물 키로 남고 세는 단위로는 쓰지 않는다 |
+| AG33 | 묶음과 확실성 | 묶음 축(질문, 화학형, 결과 정의, 처리 범위, 생육 단계)이 모두 같은 처리 실험만 묶는다. 확실성은 높음에서 시작해 독립 실험 수·비뚤림 위험·비일관성·부정확성·간접성으로 낮추고, 서로 다른 연구 그룹 2곳 이상의 같은 방향 결과로 한 단계 되돌린다. 관측·분석법·기전·종설 문헌은 묶음에 넣지 않는다 |
+| AG34 | 근거 거리 | 기준 화학형은 그 묶음의 화학형이다(기본). 프로젝트가 목표 향의 화학형을 지정한 경우에만 그 화학형을 기준으로 쓴다(`evidence.reference_chemotype`, 기본 없음). 거리 1·2는 간접 근거이며 "출처 k개"에 세지 않는다. 생육 결과는 *O. basilicum*이면 거리 0이다 |
+| AG35 | 결정 연결과 표시 | 확실성 높음·중간 묶음만 탐색 범위 근거(4.1 알고리즘 2)와 이동 구간에 쓴다. 낮음·매우 낮음은 탐색 범위 근거에서 빼고 사전 예측 sd를 키운다. 새 결정론 비평 규칙 `CR-CAUTION`(주의 성분 증가, 묶음 화학형으로 예외 판정), 표시 `DILUTION`(희석 효과)·`AROMA_GROWTH_TRADEOFF`(향-생육 상충)·`OTHER_SIDE_UNMEASURED`(반대쪽 미측정)를 결정 화면에 확실성과 별도로 보인다 |
+
+#### 0.5.2 슬롯 출력의 변화
+
+- **S01 선별(`screen`).** 출력은 S1~S9의 `CriterionAnswer` 목록이다. 포함·제외 판정을 내지 않는다. 규칙표가 포함·참고 태그·제외를 정한다. "불명확"은 제외 사유가 아니며 원문 단계로 넘긴다.
+- **S02 추출(`extract`).** 원문에서 E1~E8, V1~V16, O1~O8, R1~R8·R6b의 `CriterionAnswer`를 실험별로 낸다. V3(화학형)은 규칙표가 V2로 계산하므로 에이전트1이 답하지 않는다. 수치는 원문 단위 그대로이고, 표준 단위 환산(DLI 등)은 규칙표가 별도 칸에 계산한다.
+- **검증.** 7.6 2~3단계(근거 ID, `verify_quote`)를 답마다 적용한다. 인용문이 원문과 다르면 그 답을 무효로 하고 다시 추출한다. 질문 ID가 카탈로그에 없거나 선택지 밖의 답이면 버린다. 영어 외 원문의 인용문은 원문 언어 그대로 대조한다.
+- **E4(철회·정정).** 에이전트가 판단하지 않는다. 결정론 모듈이 Crossref를 조회한다. 클라우드 실행 환경에는 Crossref 주소 허용이 필요하다.
+
+#### 0.5.3 규칙표의 주요 값 (모두 예시, 시범 운영 뒤 조정)
+
+| 항목 | 값 |
+|---|---|
+| V3 화학형 | 1위 성분이 2위의 2배 이상이면 1위 성분형, 아니면 두 성분 혼합형(예: 리날룰-유제놀형). 성분 없이 품종명만 있으면 알려진 화학형 + "추정" |
+| 실험 위험 | R1~R8 가운데 가장 나쁜 판정. R1 높음이어도 R6·R6b가 "예"면 우려 |
+| 확실성 낮춤 | 독립 실험 2개 이하, 고위험 제외 시 방향 바뀜(남는 실험 없으면 두 단계), 반대 방향 1/3 이상, 신뢰구간이 0 포함 또는 방향 층만, 거리 2만 |
+| 출처 k | 서로 다른 연구 그룹 2곳(`evidence.factor_min_groups`, `evidence.gap_min_groups`) |
+| 이중 추출 | 시범 30편 전부, 이후 무작위 15%. 묶음·등급을 바꾸는 질문만. 일치율 80% 또는 κ 0.6 미만이면 문구 수정 |
+| 시범 재검토 | 위험 "높음" 비율 80% 이상이면 R1 완화 조건 재검토 |
+
+#### 0.5.4 계약 영향
+
+- **M0 고정:** `CriterionAnswer`, `ExperimentRecord{experiment_id, publication_key(=study_key), group_id, duplicate_of, catalog_version, rule_version}`, 작물 프로파일의 질문 카탈로그 참조(`CropProfile.criteria_catalog_id`). `EvidenceCell`은 실험 ID와 계산된 효과(층, lnRR·분산, 방향)를 가리키는 규칙표 출력으로 바뀐다. 0.3.12의 `EvidenceCell(study_key, medium, analysis_method)` 확장은 이 계약으로 대체한다(`medium`은 S8, `analysis_method`는 O2·O3 답).
+- **M3a:** 규칙표 엔진(`knowledge/criteria.py`, 결정론, `agents`·`llm` import 금지), 묶음·확실성·근거 거리 계산, `CR-CAUTION`과 세 표시, `ScreeningDraft`·`ExtractionDraft`의 답 레코드 형식.
+- **새 예시값:** `evidence.factor_min_groups`, `evidence.gap_min_groups`(둘 다 2), `evidence.reference_chemotype`(기본 없음), 규칙표 값 일체(카탈로그 데이터).
+- **바뀌지 않는 것:** 슬롯 수와 LLM 작업 수, 승인 12종, `verify_quote`.
+- **미결:** Crossref 하나로 철회 정보를 모두 받을 수 있는지 확인, 연구 그룹 자동 판정 규칙의 세부, 시범 30편의 선정.
+
 ---
 ## 1. 아키텍처 개요
 
 ### 1.1 한 문단 요약
 
-이 시스템은 허브류(첫 대상: 스위트바질)의 최적 생장 가이드를 만들어 농장주에게 제공하는 **연구실 자동화**다 [04]. 연구실 시험 시설(LAB)에서 "가이드 대상 농장 범위 안에서 생산량을 지키면서 목표 향 품질을 맞추는 환경 조건"을 찾는 의사결정을 8단계 계약으로 구현하고, 실험 설계 → 실행(가상 연구실 시설) → 수집 → 분석 → 다음 설계를 연구원 승인 지점만 남기고 잇는다. 의사결정의 본체는 실시간 제어가 아니라 **차수마다 무엇을 실험할지 정하는 일**이다. 그래서 8단계는 **차수 루프(L3)에서 완전하게** 돈다. 작기 안에서는 **운영 루프(L1)가 이탈 사건이 생길 때만 축약된 8단계로** 돌면서 승인된 실험 프로토콜을 지킨다. 상위 루프는 기준값과 허용 범위(envelope)만 내려 주고, 하위 루프는 사건·데이터 품질 표시·경보만 올려 준다. 따라서 작기 중에 처리 조건을 바꾸는 코드 경로는 존재하지 않는다. 향의 정답은 수확 시점 GC-MS이고, 확정 단계에서는 관능평가가 더해진다. BME688은 고정 조건 챔버에서만 쓰는 검증 대상 보조 지표(PoC)다. 목표는 하나만 최적화하고 나머지는 확률 제약으로 둔다. 기본값은 "생산량 하한 이상, 향 강도 하한 이상에서 **목표 향에 가장 가깝게**(향 거리 최소)"다(0.2 B21). 전력 최소·수량 최대·이익 최대는 향 허용 범위를 제약으로 둔 추가 변형이다. 수치 판단(통계, 가우시안 과정 베이지안 최적화, 이상 탐지, 위험 등급, 가드레일, 보류)은 결정론 Python이 맡는다. 에이전트는 LLM 3개다(0.4 AG19). 에이전트1(문헌·목표·설계, 작업 8개), 에이전트2(환경 조절 판단, 작업 1개), 에이전트3(분석·해석·보고서, 작업 5개)은 도구 없이 구조화 출력만 쓰며, Claude(`claude-opus-5-5`) 또는 규칙 기반 모의 클라이언트로 **근거 ID가 달린 초안**만 만든다. 에이전트2는 검수된 논문 근거와 에이전트3의 승인된 판단으로 구체 수치까지 정하지만 실행하지 않는다(0.4 AG21·AG22). 다음 단계는 결정론 전이표(`STAGE_GRAPH`)가 정하고, LLM 호출은 오케스트레이터의 슬롯 표(`LLM_SLOTS`, 18개 슬롯)에서만 한다(0.3 AG1~AG3, 0.4). LLM은 승인된 제안 슬롯 출력(문헌 선별·추출, 요인 제안, 핵심 성분, 성분명 매핑, 환경 조절 판단)을 거쳐 결정에 영향을 준다(AG15). 모든 AI 산출물은 연구원 1인 승인을 거쳐 확정된다. 실행 전에는 정량 예측을 원장에 등록하고, 실행은 가상 재배 시설(연구실 시험 시설·농장 프리셋) 어댑터와 설정 파일 내보내기에만 적용한다. 예외는 연구실 LED ON/OFF 하나다. LED는 Python 범위 검사(`control/led_guard.py`)와 연구원 승인을 거친 뒤 Python이 실제로 켜고 끈다. 기본값은 `led.dry_run=True`이고, 수동 조작과 비상 정지가 언제나 우선한다(0.4 AG23·AG27). 그 밖의 연구실 실제 장비(재배 챔버)와 모든 농장 장비는 제어하지 않는다. 최종 결과물은 생장 가이드(`GrowthGuide`: 목적별 변형의 생육 단계별 설정값, 적용 범위, 농장주용 이탈 점검 규칙, 현장 검증 절차), 농장 맞춤판(`FarmAdaptation`), 농장 제어기용 설정 파일(내보내기만), 현장 검증 1작기 계획이다. 같은 작물 프로파일·목표 버전의 가이드가 있으면 새 농장 요청은 실험 없이 맞춤만 한다.
+이 시스템은 허브류(첫 대상: 스위트바질)의 최적 생장 가이드를 만들어 농장주에게 제공하는 **연구실 자동화**다 [04]. 연구실 시험 시설(LAB)에서 "가이드 대상 농장 범위 안에서 생산량을 지키면서 목표 향 품질을 맞추는 환경 조건"을 찾는 의사결정을 8단계 계약으로 구현하고, 실험 설계 → 실행(가상 연구실 시설) → 수집 → 분석 → 다음 설계를 연구원 승인 지점만 남기고 잇는다. 의사결정의 본체는 실시간 제어가 아니라 **차수마다 무엇을 실험할지 정하는 일**이다. 그래서 8단계는 **차수 루프(L3)에서 완전하게** 돈다. 작기 안에서는 **운영 루프(L1)가 이탈 사건이 생길 때만 축약된 8단계로** 돌면서 승인된 실험 프로토콜을 지킨다. 상위 루프는 기준값과 허용 범위(envelope)만 내려 주고, 하위 루프는 사건·데이터 품질 표시·경보만 올려 준다. 따라서 작기 중에 처리 조건을 바꾸는 코드 경로는 존재하지 않는다. 향의 정답은 수확 시점 GC-MS이고, 확정 단계에서는 관능평가가 더해진다. BME688은 고정 조건 챔버에서만 쓰는 검증 대상 보조 지표(PoC)다. 목표는 하나만 최적화하고 나머지는 확률 제약으로 둔다. 기본값은 "생산량 하한 이상, 향 강도 하한 이상에서 **목표 향에 가장 가깝게**(향 거리 최소)"다(0.2 B21). 전력 최소·수량 최대·이익 최대는 향 허용 범위를 제약으로 둔 추가 변형이다. 수치 판단(통계, 가우시안 과정 베이지안 최적화, 이상 탐지, 위험 등급, 가드레일, 보류)은 결정론 Python이 맡는다. 에이전트는 LLM 3개다(0.4 AG19). 에이전트1(문헌·목표·설계, 작업 8개), 에이전트2(환경 조절 판단, 작업 1개), 에이전트3(분석·해석·보고서, 작업 5개)은 도구 없이 구조화 출력만 쓰며, Claude(`claude-opus-5-5`) 또는 규칙 기반 모의 클라이언트로 **근거 ID가 달린 초안**만 만든다. 에이전트2는 검수된 논문 근거와 에이전트3의 승인된 판단으로 구체 수치까지 정하지만 실행하지 않는다(0.4 AG21·AG22). 다음 단계는 결정론 전이표(`STAGE_GRAPH`)가 정하고, LLM 호출은 오케스트레이터의 슬롯 표(`LLM_SLOTS`, 18개 슬롯)에서만 한다(0.3 AG1~AG3, 0.4). LLM은 승인된 제안 슬롯 출력(문헌 선별·추출, 요인 제안, 핵심 성분, 성분명 매핑, 환경 조절 판단)을 거쳐 결정에 영향을 준다(AG15). 문헌 선별·추출에서 에이전트1은 질문표의 질문에 답만 하고, 포함·제외와 근거 등급(데이터 층, 실험 위험, 묶음 확실성, 근거 거리)은 결정론 규칙표가 계산한다(0.5). 모든 AI 산출물은 연구원 1인 승인을 거쳐 확정된다. 실행 전에는 정량 예측을 원장에 등록하고, 실행은 가상 재배 시설(연구실 시험 시설·농장 프리셋) 어댑터와 설정 파일 내보내기에만 적용한다. 예외는 연구실 LED ON/OFF 하나다. LED는 Python 범위 검사(`control/led_guard.py`)와 연구원 승인을 거친 뒤 Python이 실제로 켜고 끈다. 기본값은 `led.dry_run=True`이고, 수동 조작과 비상 정지가 언제나 우선한다(0.4 AG23·AG27). 그 밖의 연구실 실제 장비(재배 챔버)와 모든 농장 장비는 제어하지 않는다. 최종 결과물은 생장 가이드(`GrowthGuide`: 목적별 변형의 생육 단계별 설정값, 적용 범위, 농장주용 이탈 점검 규칙, 현장 검증 절차), 농장 맞춤판(`FarmAdaptation`), 농장 제어기용 설정 파일(내보내기만), 현장 검증 1작기 계획이다. 같은 작물 프로파일·목표 버전의 가이드가 있으면 새 농장 요청은 실험 없이 맞춤만 한다.
 
 ### 1.2 구성도
 
@@ -745,7 +798,7 @@ herb_ai (의사결정 AI) ── virtual_farm·demo를 import하지 않는다
 ├─ 오케스트레이터 (결정론): 전이표 STAGE_GRAPH(다음 단계) · 슬롯 표 LLM_SLOTS(S01~S18, LLM 호출은 여기서만) · DraftLink(단계 결과 ↔ 초안)
 │    · 근거 영향 검사 EI-1~EI-4 · 승인 요청 열기(단계는 필요한 승인 종류만 돌려준다) · 에이전트끼리는 서로 호출·대화하지 않는다
 │    · 에이전트3의 승인된 판단(JudgmentRecord)과 검수된 근거를 에이전트2의 입력 묶음으로 넘긴다(0.4.2)
-├─ 에이전트1 (작업 8개): 문헌 선별·추출(0차 공백 조사 포함) · 핵심 성분 후보 · 실현 가능성 서술 · 설계 근거 문장 · 새 요인 제안(0차·n차)
+├─ 에이전트1 (작업 8개): 문헌 선별·추출 = 질문표 답만(0차 공백 조사 포함, 등급은 규칙표) · 핵심 성분 후보 · 실현 가능성 서술 · 설계 근거 문장 · 새 요인 제안(0차·n차)
 │    · 목표 조정 서술 · 근거 비평(critique_evidence, 플래그만. 순위·차단 권한 없음)
 ├─ 에이전트2 (작업 1개, 0.4): 환경 조절 판단 decide_environment(S18, 07 NEXT_ROUND 직전, 잠정) → EnvironmentDecisionDraft
 │    · 운영 조절(OPERATION): 에이전트2가 최종 판단, 결정론 계산은 참고값 → led_guard 범위 검사 → OPERATION_EVENT(R2)
@@ -779,7 +832,7 @@ herb_ai (의사결정 AI) ── virtual_farm·demo를 import하지 않는다
 
 | 주체 | 하는 일 | 하지 않는 일 |
 |---|---|---|
-| 에이전트1 (문헌·목표·설계, [01/2.2] 2·3단계, 작업 8개) | 문헌 선별·추출 초안(인용문 필수, 0차 공백 조사 포함), 핵심 향 성분 후보와 냄새 기여 근거, 실현 가능성 서술, 실험 계획서 근거 문장(NEXT_ROUND에서 승인된 처리만), 새 요인 제안(0차 S03·n차 S13, 수치 필드 없음), 목표 조정 서술, 근거 비평 플래그(`critique_evidence`: 06 처리별 `EVIDENCE_CONFLICT`, 04 가설·해석문 문장별 `SCOPE_OVERREACH`·`EVIDENCE_CONFLICT`) | 실현 가능성 판정값, 배치 무작위화, 수준 결정, 요인 범위·채택(채택은 연구원 `FactorAdoption`), 후보 순위·차단, 승인 |
+| 에이전트1 (문헌·목표·설계, [01/2.2] 2·3단계, 작업 8개) | 문헌 선별·추출 초안 = 질문표 답(`CriterionAnswer`, 답마다 인용문·위치 필수, 0차 공백 조사 포함, 0.5), 핵심 향 성분 후보와 냄새 기여 근거, 실현 가능성 서술, 실험 계획서 근거 문장(NEXT_ROUND에서 승인된 처리만), 새 요인 제안(0차 S03·n차 S13, 수치 필드 없음), 목표 조정 서술, 근거 비평 플래그(`critique_evidence`: 06 처리별 `EVIDENCE_CONFLICT`, 04 가설·해석문 문장별 `SCOPE_OVERREACH`·`EVIDENCE_CONFLICT`) | 실현 가능성 판정값, 문헌 포함·제외와 근거 등급(데이터 층·실험 위험·묶음·확실성·근거 거리, 규칙표 `knowledge/criteria.py`), 배치 무작위화, 수준 결정, 요인 범위·채택(채택은 연구원 `FactorAdoption`), 후보 순위·차단, 승인 |
 | 에이전트2 (환경 조절 판단, 작업 1개, 0.4) | 환경 조절 판단 초안(`decide_environment`, S18, 차수마다 한 번 NEXT_ROUND 직전, 잠정 AG26). 9단계 사고 순서(0.4.3)대로 `EnvironmentDecisionDraft`를 낸다. 운영 조절(LED 켜는 시간 등)은 구체 수치까지 최종 판단하고 결정론 계산은 참고값으로 함께 적는다. 처리 조건은 결정론 결과에 대한 수정안만 낸다. 다음 차수에 에이전트3이 대조할 예상 결과(`expected_outcome`)를 남긴다 | 실행, 범위 검사, 승인, 처리 조건 직접 결정, 무작위·블록 설계와 처리 동결 변경, 근거 ID 없는 조절안, 에이전트끼리 직접 통신 |
 | 에이전트3 (분석·문서, [01/2.2] 5·6단계, 작업 5개) | 미등록 성분명 매핑 제안, 원인 기전 가설, 해석문(문장별 근거), 연구 보고서 초안, 농장주용 가이드 설명문 초안(`draft_guide_text`), 현장 검증 보고서 초안(L4 종료 뒤 S17, 승인 없는 초안). 가설·해석문의 판단마다 `JudgmentRecord`(0.4.4)를 채운다. 보고서·설명문은 숫자·판정 대신 슬롯 참조(`{{q:}}`·`{{v:}}`·`{{c:}}`)만 쓴다 | 통계 판정, 지지 등급, 다음 조건 수치 산출, 가이드 변형·맞춤판 수치 산출, 순위 변경, 후보 설명·비평(결정론 템플릿·`CR-*`와 에이전트1이 맡는다), 승인 |
 | 결정론 모듈 | 흐름 제어(오케스트레이터 전이표 `STAGE_GRAPH`, 슬롯 호출 `LLM_SLOTS`, `DraftLink`), 수집·정규화·품질 검사, 근거 공백 조사(`evidence_gaps`)·근거 영향 검사(`evidence_influence`), 요인 제안 필터·탐색 공간(`SearchSpace`), 이탈·추세 판정, 향 거리, 통계, GP/BO, 후보 설명 템플릿, 비평 규칙 `CR-*`, 설계 컴파일, 가드레일, 위험 등급, 보류, 원장, 가이드 변형 생성·농장 맞춤(`guide/`), 결과 문서 렌더링(`reporting/render_document`), 승인 세션·검토 요약지(`governance/sessions`), 실행, 채점, 감사 | 자연어 근거 문장 생성(후보 설명은 정해진 템플릿으로만 채운다) |
@@ -801,7 +854,7 @@ herb_ai (의사결정 AI) ── virtual_farm·demo를 import하지 않는다
 | P5 | 실현 가능성 우선 | 설계에 들어가기 전에 케모타입과 도달 범위를 판정한다(도달 / 일부 / 어려움 / 근거 부족). '어려움'·'근거 부족'이거나 S04 핵심 성분 누락 플래그가 있으면(H07, 0.3.6) 설계 승인 요청을 막고 요청자 조정 항목을 만든다. 핵심 성분 누락은 요청자 동의가 있어야 진행한다. 매 차수 08에서 다시 점검한다. | [02/4.1②], 화면 3 (제안) [03/3] |
 | P6 | 실험 구조 존중 | 설계 단위는 시설 정의에서 받는다. 매 차수 앵커(관행 기준 조건 `AnchorSpec`)와 현 최적 재현을 넣는다. 습도는 고정한다. 방 단위 요인은 교락 검사를 통과할 때만 인과로 주장한다. 탐색 공간은 LAB 범위 ∩ 근거 범위(± 여유) ∩ 가이드 대상 농장 범위(맞춤: 그 농장, 표준: 대표 농장 사양)다. LAB만 조절할 수 있는 변수(원적색 등)도 탐색할 수 있지만, 그 변수를 쓰는 가이드 변형에는 `EquipmentRequirement`(농장 설비 요구 사항)가 붙는다. | 구획·블록 [02/3-2], 습도 근거 3건·처리 0건 [02/4.2-3], 대조군·배치도 [03/5], 시설 비교표 [03/2], 관행 기준 조건·탐색 공간 0.1 C4·C5 |
 | P7 | 모든 수치에 출처와 종류 | 모든 수치는 `Quantity`(값, 단위, 7종 값 구분, 근거 ID, 측정 조건)로 다룬다. 파생값은 입력 중 가장 약한 근거 종류를 물려받는다. 근거 ID가 해결되지 않으면 보류한다. | 모든 수치는 출처로 연결, 측정 조건 병기 [03/공통 원칙], 인용 날조 18~55% [01/4][20] |
-| P8 | AI는 초안, Python은 계산·검증·실행, 연구원은 확정 | LLM은 도구 없이 구조화 출력만 쓰고, LLM 호출은 오케스트레이터의 슬롯 표(`LLM_SLOTS`)에서만 한다. `stages`·`guide`·`reporting`·`orchestrator/evidence_audit.py`는 `agents`·`llm`을 import하지 않는다(D12). LLM 출력 스키마에는 승인·실행·위험 등급·지지 등급 필드가 없고, 플래그 출처·규칙 ID·확인 필드도 없다. LLM 문장의 숫자는 근거 값과 대조한다. 에이전트2(S18)는 조절 수치를 숫자 필드로만 내고, 그 수치는 Python 범위 검사(`control/led_guard.py`)와 연구원 승인을 모두 통과해야 실행된다(0.4 AG27). 결과 문서(연구 보고서·가이드 설명문)는 숫자·판정을 쓰지 않고 슬롯 참조(`{{q:}}`·`{{v:}}`·`{{c:}}`)만 쓰며, 값·단위·표시는 결정론 렌더러가 붙인다. LLM은 승인된 제안 슬롯 출력(선별·추출, 요인 제안, 핵심 성분, 성분명 매핑)을 거쳐 결정에 영향을 준다. 그래서 이 출력은 승인 묶음에 넣고, 실제 API "추출 → 결정" 종단 시험으로 영향을 잰다. Claude 호출이 실패해도 모의 모드로 몰래 대체하지 않는다. 실패하면 슬롯 등급(`REQUIRED`·`REQUIRED_WITH_FALLBACK`·`OPTIONAL`)대로 처리한다. | 병목은 판단 [01/4], AI 결과물은 모두 초안 [03/공통 원칙], 승인함 [03/12], 0.3 AG3·AG6·AG11·AG15 |
+| P8 | AI는 초안, Python은 계산·검증·실행, 연구원은 확정 | LLM은 도구 없이 구조화 출력만 쓰고, LLM 호출은 오케스트레이터의 슬롯 표(`LLM_SLOTS`)에서만 한다. `stages`·`guide`·`reporting`·`orchestrator/evidence_audit.py`는 `agents`·`llm`을 import하지 않는다(D12). LLM 출력 스키마에는 승인·실행·위험 등급·지지 등급 필드가 없고, 플래그 출처·규칙 ID·확인 필드도 없다. LLM 문장의 숫자는 근거 값과 대조한다. 에이전트2(S18)는 조절 수치를 숫자 필드로만 내고, 그 수치는 Python 범위 검사(`control/led_guard.py`)와 연구원 승인을 모두 통과해야 실행된다(0.4 AG27). 결과 문서(연구 보고서·가이드 설명문)는 숫자·판정을 쓰지 않고 슬롯 참조(`{{q:}}`·`{{v:}}`·`{{c:}}`)만 쓰며, 값·단위·표시는 결정론 렌더러가 붙인다. LLM은 승인된 제안 슬롯 출력(선별·추출, 요인 제안, 핵심 성분, 성분명 매핑)을 거쳐 결정에 영향을 준다. 선별·추출 출력은 질문표 답이고, 포함·제외와 근거 등급은 결정론 규칙표가 계산한다(0.5 AG28). 그래서 이 출력은 승인 묶음에 넣고, 실제 API "추출 → 결정" 종단 시험으로 영향을 잰다. Claude 호출이 실패해도 모의 모드로 몰래 대체하지 않는다. 실패하면 슬롯 등급(`REQUIRED`·`REQUIRED_WITH_FALLBACK`·`OPTIONAL`)대로 처리한다. | 병목은 판단 [01/4], AI 결과물은 모두 초안 [03/공통 원칙], 승인함 [03/12], 0.3 AG3·AG6·AG11·AG15 |
 | P9 | 예측 선등록 원장 | 07에서 실행하는 모든 결정은 실행 전에 예측(평균, 80% 구간, 관측 기한, 모델·목표·잠금 버전)을 불변으로 등록한다. 08은 원장만으로 채점한다. | "모델 보정" [02/1 상자 5], 예상 범위(불확실성) [03/9], "최적 조건까지 차수" 지표 [01/5] |
 | P10 | 데이터 잠금 후 분석, 사전 등록 | L3 n차의 03~08은 잠금된 데이터로만 돈다. 0차의 03·04는 잠금 없이 TARGET 승인 뒤 기준 시료와 근거 표로 돈다(0.3.3). 1차 평가변수, 대비, 제외 규칙은 실험 계획서에 미리 등록한다. 이상값 제외에는 사유를 남긴다. 잠금 후 수정은 새 버전이 되고 영향받는 산출물은 stale로 표시된다. | 데이터 확정·이후 수정은 이력 [03/7], 이상값 제외 시 이유 기록 [03/8] |
 | P11 | 결과물은 생장 가이드 + 농장 맞춤판 + 현장 검증, 실제 장비 작동은 연구실 LED ON/OFF만 | 실행 경로는 `ControlAdapter` 하나다. 구현체는 시뮬레이터용, 내보내기(농장 제어기용 설정 파일)용, 연구실 LED ON/OFF용(`control/led_adapter.py`)이다. LED 명령은 Python이 enum(`ON`·`OFF`)과 검사된 시각으로만 만들고, `control/led_guard.py` 범위 검사와 연구원 승인을 통과해야 보낸다. 기본값은 `led.dry_run=True`이고, 수동 조작과 비상 정지가 언제나 우선한다. 그 밖의 실제 장비 어댑터는 항상 거부한다. 거부 대상에는 연구실 재배 챔버의 LED 외 장비와 농장 장비가 모두 들어간다. 농장에서 도는 AI 제어기 제공은 다음 단계다. | 단계별 레시피 + 현장 검증 1작기, AI 운영은 다음 단계 [02/4.1⑤], 내보내기 [03/10], 생장 가이드 제공 [04], 0.1 C7, 0.4 AG23·AG27 |
@@ -1057,12 +1110,12 @@ L1용 `OperationReference{compartment_id → variable → (approved_sp: Quantity
 
 1. **등록 검증.** 단위 레지스트리 검사, 필수 필드 검사. `GuideScope` 검사(CUSTOM은 대상 농장 1개 이상, STANDARD는 대표 농장 사양 프리셋 ID 필수). `AnchorSpec` 검사(FARM_CURRENT는 그 농장의 현행 설정값 USER_INPUT, STANDARD_PRACTICE는 LITERATURE/ASSUMED이고 근거 ID 필수, H01 대상). "생산량·품질·이익을 모두 극대화" 같은 요구는 스키마 오류로 거부하고 주 목적(목표 향 근접, 0.2 B21)과 추가 변형 템플릿 3종(전력 최소 / 수량 최대 / 이익 최대)을 제시한다. 향은 어느 템플릿에서나 제약(허용 범위·강도 하한)이다. 이익 최대는 판매 단가·전기 요금이 USER_INPUT일 때만 고를 수 있다(0.1 C8).
 2. **탐색 공간(`build_search_space`).** 결과는 버전 산출물 `SearchSpace`다(0.3.6).
-   - **기본 요인.** 기본 요인은 LAB `FacilitySpec`의 선반·탱크 그룹 단위 조절 변수 가운데 6.4 표의 기본 처리가 "탐색"인 것과 `CropProfile.pre_harvest_options`다. 6.4의 기본 처리는 변수 종류별 규칙이므로 작물 상수가 아니다(D11). `CropProfile`에는 새 필드를 만들지 않는다. 기본 요인 차원은 `origin=BASE`다.
-   - **범위.** 변수 v마다 `lo = max(lab.min, farm.min, ev.min − m·span)`, `hi = min(lab.max, farm.max, ev.max + m·span)`, 외삽 여유 m = 0.1(예시). `farm`은 가이드 대상 농장 범위(CUSTOM: 그 농장, STANDARD: 대표 농장 사양 프리셋)다. `ev`는 승인된 근거 셀의 수준 범위다. 근거가 없으면 LAB∩농장 범위를 쓰고 `evidence_range=None`으로 표시한다. 대상 농장이 조절하지 못하는 변수는 기본으로 탐색에서 빼고 고정한다. 연구실만 조절할 수 있는 변수(원적색 비율 등)를 탐색하려면 연구원이 REQUIREMENTS 승인 때 허용해야 한다. 허용하면 `farm_range=None`으로 두고 `lo`·`hi`는 farm 항 없이 계산하며, 그 변수의 `EquipmentRequirement`를 만들어 그 변수를 쓰는 가이드 변형에 붙인다(0.1 C5). 습도는 고정한다(근거 3건, 처리 실험 0건 [02/4.2-3]). 방 단위 변수는 기본으로 고정하고, 넣으면 06의 식별성 검사를 받는다. 이 식은 채택된 제안 차원에도 그대로 쓴다.
+   - **기본 요인.** 기본 요인은 LAB `FacilitySpec`의 선반·탱크 그룹 단위 조절 변수 가운데 6.4 표의 기본 처리가 "탐색"인 것과 `CropProfile.pre_harvest_options`다. 6.4의 기본 처리는 변수 종류별 규칙이므로 작물 상수가 아니다(D11). 기본 요인을 위해 `CropProfile`에 새 필드를 만들지 않는다(v1.4의 `criteria_catalog_id`는 질문 카탈로그 참조다, 0.5.4). 기본 요인 차원은 `origin=BASE`다.
+   - **범위.** 변수 v마다 `lo = max(lab.min, farm.min, ev.min − m·span)`, `hi = min(lab.max, farm.max, ev.max + m·span)`, 외삽 여유 m = 0.1(예시). `farm`은 가이드 대상 농장 범위(CUSTOM: 그 농장, STANDARD: 대표 농장 사양 프리셋)다. `ev`는 승인된 근거 셀 가운데 확실성 높음·중간 묶음에 든 처리 실험의 수준 범위다(0.5 AG35). 확실성 낮음·매우 낮음 묶음과 참고 태그 문헌(관측, 분석법·기전, 종설)은 `ev`에 넣지 않는다. 근거가 없거나 그런 근거만 있으면 LAB∩농장 범위를 쓰고 `evidence_range=None`으로 표시한다. 대상 농장이 조절하지 못하는 변수는 기본으로 탐색에서 빼고 고정한다. 연구실만 조절할 수 있는 변수(원적색 비율 등)를 탐색하려면 연구원이 REQUIREMENTS 승인 때 허용해야 한다. 허용하면 `farm_range=None`으로 두고 `lo`·`hi`는 farm 항 없이 계산하며, 그 변수의 `EquipmentRequirement`를 만들어 그 변수를 쓰는 가이드 변형에 붙인다(0.1 C5). 습도는 고정한다(근거 3건, 처리 실험 0건 [02/4.2-3]). 방 단위 변수는 기본으로 고정하고, 넣으면 06의 식별성 검사를 받는다. 이 식은 채택된 제안 차원에도 그대로 쓴다.
    - **요인 제안(S03).** 에이전트1 `propose_factors`가 `FactorProposal`을 낸다. 제안 대상은 기본 요인이 아닌 LAB 선반·탱크 그룹 변수의 고정 해제(`UNFIX_VARIABLE`, 예: pH)와 `pre_harvest_options`에 없는 수확 전 처리(`PRE_HARVEST`)뿐이다. 제안에는 범위·크기·기간 같은 수치 필드가 없다. 범위는 위 식으로만 정한다. 수확 전 처리의 변화량은 인용된 승인 근거 셀의 수준 변화 중앙값을 LAB 해상도로 반올림하고 LAB 범위로 자른 값이다. 기간 후보는 `design.pre_harvest_days`({3, 5, 7}일, 예시)이고, 설계 단위는 `base_variable`의 단위(선반 또는 탱크 그룹)를 따른다.
-   - **결정론 필터.** (a) 표현 가능(LAB에 없음·표현 불가·이미 포함은 탈락), (b) VERIFIED·SOURCE_DOC_CITED 승인 근거의 출처(`study_key`)가 `evidence.factor_min_sources`(2개, 예시) 이상, (c) 대상 농장 변수 규칙(B2), (d) 고정 변수 규칙(습도는 근거 부족, 방 단위 변수는 교락 위험으로 탈락. 방 단위는 시나리오 H 설정에서만 허용), (e) 차원 상한. 통과한 제안만 TARGET 화면에 "채택 가능"으로 보이고, 탈락한 제안은 사유와 함께 보인다. 세부 규칙은 0.3.6이다.
+   - **결정론 필터.** (a) 표현 가능(LAB에 없음·표현 불가·이미 포함은 탈락), (b) VERIFIED·SOURCE_DOC_CITED 승인 근거에서 근거 거리 0인 실험의 서로 다른 연구 그룹이 `evidence.factor_min_groups`(2곳, 예시) 이상(0.5 AG32), (c) 대상 농장 변수 규칙(B2), (d) 고정 변수 규칙(습도는 근거 부족, 방 단위 변수는 교락 위험으로 탈락. 방 단위는 시나리오 H 설정에서만 허용), (e) 차원 상한. 통과한 제안만 TARGET 화면에 "채택 가능"으로 보이고, 탈락한 제안은 사유와 함께 보인다. 세부 규칙은 0.3.6이다.
    - **채택.** 연구원이 `FactorAdoption`에서 직접 고른 제안만 들어간다. 기본값은 미채택이다. 채택된 차원은 `origin=AGENT1_PROPOSAL`이다. 연구원이 직접 쓴 `FactorProposal`은 같은 필터를 거쳐 `origin=RESEARCHER`로 들어간다. `added_in_round`에는 그 차원이 들어온 차수를 적는다.
-   - **차원 상한.** 연속 4개 + 수확 전 처리 1개(예시)다(3⁵ = 243 조합 문제 [01/3.2(3)]). 기본 요인을 먼저 채우고, 남는 자리만 통과 제안에 출처 수 순으로 준다. 출처 수가 같으면 변수 키 사전순이다. 기본 요인이 상한을 채우면 제안은 "상한 초과"로 보이고, 연구원이 `FactorAdoption`에서 기본 요인 하나를 고정으로 바꿀 때만 채택할 수 있다. 제안이 기본 요인을 자동으로 밀어내지 않는다. 수확 전 처리 제안은 새 차원이 아니라 범주의 새 값이고, 범주 값은 "없음" 포함 최대 `design.pre_harvest_categories_max`(4개, 예시)다. 기본 요인만으로 상한을 넘으면 출처(`study_key`) 수 순으로 상위만 남기고 나머지는 고정을 제안한다. 출처 수가 같으면 변수 키 사전순이다. 상한 적용 과정은 `SearchSpace.cap_trace`에 남긴다.
+   - **차원 상한.** 연속 4개 + 수확 전 처리 1개(예시)다(3⁵ = 243 조합 문제 [01/3.2(3)]). 기본 요인을 먼저 채우고, 남는 자리만 통과 제안에 연구 그룹 수 순으로 준다. 연구 그룹 수가 같으면 변수 키 사전순이다. 기본 요인이 상한을 채우면 제안은 "상한 초과"로 보이고, 연구원이 `FactorAdoption`에서 기본 요인 하나를 고정으로 바꿀 때만 채택할 수 있다. 제안이 기본 요인을 자동으로 밀어내지 않는다. 수확 전 처리 제안은 새 차원이 아니라 범주의 새 값이고, 범주 값은 "없음" 포함 최대 `design.pre_harvest_categories_max`(4개, 예시)다. 기본 요인만으로 상한을 넘으면 연구 그룹 수 순으로 상위만 남기고 나머지는 고정을 제안한다. 연구 그룹 수가 같으면 변수 키 사전순이다. 상한 적용 과정은 `SearchSpace.cap_trace`에 남긴다.
 3. **핵심 성분(S04).** 에이전트1 `propose_key_compounds`가 냄새 기여 근거(GC-O·관능·문헌)와 함께 후보를 낸다. 결정론 필터를 거친다: (a) REFERENCE_SAMPLE이면 기준 시료 모든 반복에서 LOD 이상, (b) 성분 사전에 존재, (c) `odor_basis=ASSUMED`이면 경고. 최종 선택은 연구원이 TARGET 승인 때 한다 [02/4.2-1].
    - **누락 검사.** `build_target`·`build_objective` 뒤에 돈다. 후보 풀에서 기준 시료 함량 상위 k개(`target.key_compound_fallback_k`, 5, 예시) 또는 냄새 기여 근거가 있는 성분인데 S04가 빠뜨린 것이 있으면, 그 성분을 넣었을 때와 뺐을 때의 실현 가능성 판정(8번)을 비교한다. 빠뜨려야만 판정이 좋아지면 "핵심 성분 누락" 플래그를 달고 H07(요청자 조정 필요)을 건다. 이 경우 진행하려면 요청자 동의가 필요하다.
    - **대체 규칙 RF-KC1(S04가 H10일 때).** REFERENCE_SAMPLE은 후보 풀 ∩ LOD 필터에서 기준 시료 함량 상위 k개를 쓰고 `odor_basis=ASSUMED` 경고를 단다. COMPONENT_SPEC은 사양에 있는 성분을 쓴다(최대 8개, `target.key_compound_spec_cap`, 예시). 둘 다 없으면 H10 + H01로 멈춘다. 대체본은 `created_by=DETERMINISTIC`과 `fallback_rule_id`로 표시한다. 서버 측 대체 모델(`fallback_used`)과는 다른 개념이다.
@@ -1073,7 +1126,7 @@ L1용 `OperationReference{compartment_id → variable → (approved_sp: Quantity
 7. **ObjectiveSpec 기본값(예시, 0.2 B21).** 주 목적: `min AROMA_DISTANCE s.t. P(YIELD_RETENTION ≥ 0.9) ≥ 0.8, P(INTENSITY ≥ intensity_min) ≥ 0.8`. `tolerance`는 달성 판정으로 보고한다. 추가 변형(전력 최소·수량 최대·이익 최대)은 같은 제약에 `P(AROMA_DISTANCE ≤ tol) ≥ 0.8`을 더한다. 요청자 생산량 하한이 입력되면 YIELD_RETENTION 대신 YIELD_FW_PER_PLANT 하한을 쓴다. 생산량 유지율은 같은 차수 앵커(관행 기준 조건, `AnchorSpec`) 대비 비율이다(효과 2 [01/5]). 이익 최대 변형은 `max PROFIT_PER_PLANT`이다. 이익은 KWH_PER_KG처럼 수량 GP와 결정론 전력 모델로 계산하는 파생 목적이고(새 GP 없음), 식은 0.1 C8이다.
 8. **실현 가능성.**
    - 성분별 간극 `gap_clr = clr(t)_c − clr(b)_c`.
-   - 이동 구간: 탐색 공간 안 요인 f마다 근거 셀 효과 e(%)를 `log(1 + e/100) × transfer_weight`로 바꾼다. transfer_weight는 실내 수경 1.0, 실내 배지 0.8, 온실 0.5, 노지 0.25(예시)다(토양 가뭄 실험을 수경에 그대로 옮길 수 없음 [02/3-2]). 요인별 최대 양·음 이동을 합하고(가법 가정, 상한 log 4, 예시), 성분별 log 이동에서 평균 log 이동을 빼 clr 공간 구간으로 근사한다.
+   - 이동 구간: 확실성 높음·중간 묶음의 근거 셀만 쓴다(0.5 AG35). 방향 층 셀은 크기가 없으므로 쓰지 않는다(잠정). 탐색 공간 안 요인 f마다 근거 셀 효과 e(%)를 `log(1 + e/100) × transfer_weight`로 바꾼다(규칙표가 계산한 lnRR과 같다). 시설 유형·배지는 S9·S8 답이다. transfer_weight는 실내 수경 1.0, 실내 배지 0.8, 온실 0.5, 노지 0.25(예시)다(토양 가뭄 실험을 수경에 그대로 옮길 수 없음 [02/3-2]). 요인별 최대 양·음 이동을 합하고(가법 가정, 상한 log 4, 예시), 성분별 log 이동에서 평균 log 이동을 빼 clr 공간 구간으로 근사한다.
    - 판정 규칙(순서대로 적용):
      - **R-F1 케모타입 규칙:** 기준 프로파일에서 LOD 미만인 성분의 목표가 LOD의 10배 이상(예시)이고, 그 성분을 LOD 미만에서 유도한 근거(검증 상태 VERIFIED 또는 SOURCE_DOC_CITED)가 없으면 → `DIFFICULT` [02/4.1②].
      - **R-F2 근거 부족:** 가중치 기준 50% 초과(예시) 성분에 이동 구간 근거가 없으면 → `INSUFFICIENT_EVIDENCE`.
@@ -1081,7 +1134,7 @@ L1용 `OperationReference{compartment_id → variable → (approved_sp: Quantity
    - `best_reachable_distance`: 각 성분 간극을 이동 구간으로 잘라낸(clip) 뒤 계산한 거리(ESTIMATED).
    - 0차 03 `assess_gap`·04 `attribute_gap`은 TARGET 승인 뒤에 돌므로 이 판정에 쓰지 않는다(0.3.3 4번).
 9. **차수 상한.** 3.6절 공식으로 `RoundBudget`을 만든다. 실현 가능성 판정 뒤, S05 서술 전에 계산한다(0.3.3).
-10. **근거 영향 검사 EI-2.** `compute_round_budget` 뒤, S05 서술 초안 전에 `orchestrator/evidence_audit.py`가 돈다(S05가 EI-2 결과를 입력으로 받는다). 그다음 TARGET 요청이 열린다. 근거 셀을 출처(`study_key`)별로 하나씩 빼고 단계 함수(`build_search_space`, `assess_feasibility` 등)를 시험 호출로 다시 계산한다. 비교 대상은 `SearchSpace` 전체(채택된 제안 차원의 경계, 차원 상한 뒤 남는 차원 집합), 판정 enum, 성분별 `reachable`이다. 결정이 바뀌면 그 출처를 `decision_critical`로 표시한다. 시험 호출은 본 실행의 난수 스트림을 쓰지 않고 산출물·ID·감사 이벤트를 만들지 않는다. 결과는 `EvidenceInfluenceReport`에만 남는다. "바뀜" 판정 기준(`evidence.ei_bound_tol`, 0.10, 예시)과 배너 규칙은 0.3.5를 따른다.
+10. **근거 영향 검사 EI-2.** `compute_round_budget` 뒤, S05 서술 초안 전에 `orchestrator/evidence_audit.py`가 돈다(S05가 EI-2 결과를 입력으로 받는다). 그다음 TARGET 요청이 열린다. 근거 셀을 실험 하나씩, 연구 그룹 하나씩 빼고(0.5 AG32) 단계 함수(`build_search_space`, `assess_feasibility` 등)를 시험 호출로 다시 계산한다. 뺀 뒤 묶음 확실성도 다시 계산한다. 비교 대상은 `SearchSpace` 전체(채택된 제안 차원의 경계, 차원 상한 뒤 남는 차원 집합), 판정 enum, 성분별 `reachable`이다. 결정이 바뀌면 그 실험·연구 그룹을 `decision_critical`로 표시한다. 시험 호출은 본 실행의 난수 스트림을 쓰지 않고 산출물·ID·감사 이벤트를 만들지 않는다. 결과는 `EvidenceInfluenceReport`에만 남는다. "바뀜" 판정 기준(`evidence.ei_bound_tol`, 0.10, 예시)과 배너 규칙은 0.3.5를 따른다.
 
 **판단 알고리즘 (그 밖의 루프)**
 - **L3 n차:** 목표 버전을 확인한다. 버전이 바뀌었으면 이전 예측은 구버전 목표로 채점하고, 과거 차수 성적은 새 목표로 다시 계산해 '비교 단절'로 표시한다. ADJUST_TARGET 경로는 하나다: 01 `propose_target_adjustment` → S09 → TARGET 재승인. 연구원이 08 권고 없이 NEXT_ROUND에서 고르면 같은 경로로 처리하고, 진행 중인 NEXT_ROUND 요청은 SUPERSEDED로 둔다(0.3.3). 08 권고(F5)로 들어오면 `FeedbackRouter` 처리 순서에서 F3과 함께 처리하며, 05 전에 거친다(0.3.3). `propose_target_adjustment`는 후보 풀에서 P(수량 제약)·P(강도 제약) ≥ 0.8인 점 가운데 GP 예측 향 거리가 가장 작은 점을 고르고, 그 점의 예측 조성을 새 COMPONENT_SPEC 초안(ESTIMATED 표시)으로 제안한다. 에이전트1 `draft_target_adjustment`(S09)가 서술 초안을 쓴다. n차 ADJUST_TARGET은 GP의 `p_feasible`로 정하므로 EI-2 대상이 아니다(0.3.5). n차 ADD_FACTOR(05, S13)는 새 `SearchSpace` 버전을 NEXT_ROUND에서 승인하고, TARGET은 다시 승인받지 않는다(0.3.6).
@@ -1141,7 +1194,7 @@ L1용 `OperationReference{compartment_id → variable → (approved_sp: Quantity
 | L1 (tick) | `FacilityDataSource`의 환경 측정(방: 온도·습도·CO₂, 선반: PPFD·광주기·원적색 비율, 탱크: EC·pH·수온·수위), 1차(제어용)·2차(감시용) 센서, 적용 설정값, 액추에이터 상태(공조 출력 %, 양액 펌프·밸브), 이벤트(정전·고장·문 열림·탱크 교체), 보정 기록 |
 | L1-D | 생육 중간 측정(캐노피 면적), 주 1회 수동 EC·pH 측정(예시), 챔버 VOC 측정, 탱크 상태, 일일 작업 체크리스트 |
 | L3 | 수확 데이터(생체중·건물중·잎 면적 ↔ 시료 ID), GC-MS 결과 파일(지연 도착, 배치별 QC 포함), 관능평가, 방 전력 계량, 잠금 대상 기간의 이벤트·품질 표시 |
-| L3 0차 | 문헌 코퍼스(원문·메타데이터)와 선정 기준, 공백 판정 대상(기본 요인(4.1 2번)과 `CropProfile.candidate_compound_ids`), 기준 시료 GC-MS, 대상 품종 기준 프로파일(`CropProfile.baseline_profile_ref`), SCREENING·EVIDENCE_TABLE 승인된 근거 표, LAB·FARM 시설 사양 |
+| L3 0차 | 문헌 코퍼스(원문·메타데이터)와 질문 카탈로그(`CropProfile.criteria_catalog_id`, 0.5), 공백 판정 대상(기본 요인(4.1 2번)과 `CropProfile.candidate_compound_ids`), 기준 시료 GC-MS, 대상 품종 기준 프로파일(`CropProfile.baseline_profile_ref`), SCREENING·EVIDENCE_TABLE 승인된 근거 표, LAB·FARM 시설 사양 |
 | L4 | 농장 시뮬레이터 프리셋(`FARM-A`, `FARM-B`)의 환경·수량·외부 GC-MS 소수 시료 |
 
 **출력 자료구조**
@@ -1196,7 +1249,7 @@ class BaselineSnapshot(BaseModel):           # 0차
     evidence_cell_ids: list[str]; lab_facility_id: str; farm_facility_ids: list[str]   # LAB 1개, FARM 0개 이상(대표 농장 사양 프리셋 포함)
 ```
 
-0차 문헌 파이프라인의 산출물은 `ScreeningDecision`(SCREENING 본판, 공백 조사가 있으면 추가분만 담은 보충판), `EvidenceCell`(6.6, 0.3.4의 `record_id`·`study_key`·`medium`·`analysis_method` 포함), 공백 판정 결과 `EvidenceGapReport`, EI-1 결과 `EvidenceInfluenceReport`다. `study_key`는 코드가 결정론으로 만들고 LLM 출력에는 넣지 않는다(금지 필드).
+0차 문헌 파이프라인의 산출물은 에이전트1의 답 레코드 `CriterionAnswer`(0.5.4), 실험 기록 `ExperimentRecord`(중복 연결·연구 그룹), 규칙표가 계산한 `ScreeningDecision`(SCREENING 본판, 공백 조사가 있으면 추가분만 담은 보충판), `EvidenceCell`(규칙표 출력: 실험 ID, 데이터 층, lnRR·분산, 방향, 6.6), `EvidenceBundle`(묶음·확실성·근거 거리·표시, 잠정), 공백 판정 결과 `EvidenceGapReport`, EI-1 결과 `EvidenceInfluenceReport`다. `study_key`는 원천 출판물 키이며 코드가 결정론으로 만들고 LLM 출력에는 넣지 않는다(금지 필드).
 
 **판단 알고리즘**
 
@@ -1218,19 +1271,20 @@ class BaselineSnapshot(BaseModel):           # 0차
 7. 잠금 버전 ID를 담은 `RoundSnapshot`을 만든다. 0차는 `BaselineSnapshot`을 만든다.
 
 *L3 0차: 문헌과 기준 시료(0.3.3 1·2번)*
-1. **선별(S01).** 에이전트1 `screen`이 문헌 코퍼스(원문·메타데이터)와 선정 기준으로 레코드별 포함·제외를 낸다(13.8). 검증을 통과하면 SCREENING 승인을 받는다.
-2. **추출(S02).** SCREENING 승인 뒤 에이전트1 `extract`가 승인된 포함 레코드에서 근거 셀을 뽑는다. `verify_quote`로 원문과 대조하고 NOT_FOUND 셀은 버린다. 셀의 `study_key`는 코드가 정한다(0.3.4).
-3. **공백 판정(`evidence_gaps`).** 기본 요인과 `CropProfile.candidate_compound_ids` 가운데 근거 출처가 `evidence.gap_min_sources`(2개, 예시) 미만인 차원을 찾는다. VERIFIED·SOURCE_DOC_CITED 출처만 센다. 승인 전 추출 결과로 계산하므로 입력 종류는 `DETERMINISTIC_FROM_DRAFT`이고, S01 공백 조사에만 쓴다(0.3 AG2·AG10).
-4. **공백 조사(최대 1회, `evidence.gap_passes_max`, 예시).** 공백이 있으면 S01을 `gap_targets`로 다시 돌린다. 같은 코퍼스에서 아직 선별하지 않은 문헌만 본다. 새 작업 종류는 없다. 결과는 이미 승인된 SCREENING을 고치지 않는다. 추가분만 담은 SCREENING 보충판(`supplement_of`로 1차 승인을 가리킴)으로 같은 세션에서 두 번째 SCREENING 승인을 받는다. 보충판이 승인되면 S02를 다시 돌리고 `verify_quote`를 거친다. 공백 추출 셀에는 "공백 조사로 추가" 표시를 붙인다. 보충판이 거부·만료되거나 공백 조사 슬롯이 H10이면 공백 조사 없이 진행하고 그 사실을 요약지에 적는다(0.3.4).
-5. **EI-1.** `orchestrator/evidence_audit.py`가 기본 요인마다 `evidence_range`와 `lo`·`hi`(4.1 2번 식)를 출처(`study_key`) 하나 빼기로 다시 계산한다. 결정이 바뀐 출처를 `decision_critical`로 표시한다. 판정 기준과 배너 규칙은 0.3.5를 따른다.
-6. **EVIDENCE_TABLE.** 본 추출 셀과 공백 추출 셀을 한 묶음으로 승인받는다. 모든 SCREENING 요청이 결정된 뒤에만 요청한다(G-SEQ). 연구원은 같은 연구의 `study_key`를 합칠 수 있다. 승인이 APPROVED_WITH_EDITS이면 EI-1을 다시 돌린다.
-7. **기준 시료.** EVIDENCE_TABLE 승인 뒤 기준 시료 GC-MS를 *L3* 2번의 파서로 적재하고(미등록 성분명은 S08) `BaselineSnapshot`을 만든다. 미등록 성분명은 연구원이 S08 제안을 확인한 뒤에만 `BaselineSnapshot`에 들어가고, 확인 전 성분은 QUARANTINED로 빠진다. 매핑 확인 기록은 TARGET 묶음에 들어간다(0.3.3, 4.1).
+1. **선별(S01).** 에이전트1 `screen`이 제목·초록으로 질문 S1~S9에 답한다(`CriterionAnswer`, 답마다 인용문·위치). 포함·제외 판정은 내지 않는다(0.5 AG28). 7.6 검증 뒤 결정론 규칙표(`knowledge/criteria.py`)가 포함·참고 태그·제외를 계산한다. "불명확"은 제외 사유가 아니며 원문 단계로 넘긴다. 규칙표 결과로 SCREENING 승인을 받는다(13.8).
+2. **추출(S02).** SCREENING 승인 뒤 에이전트1 `extract`가 포함·참고 태그 레코드의 원문에서 실험별로 E1~E8, V1~V16(V3 제외), O1~O8, R1~R8·R6b에 답한다. 수치는 원문 단위 그대로다. `verify_quote`로 답마다 원문과 대조하고, 인용문이 다르면 그 답을 무효로 하고 다시 추출한다. E4(철회·정정)는 에이전트가 답하지 않고 결정론 모듈이 Crossref를 조회한다. `study_key`는 코드가 정한다(0.3.4).
+3. **규칙표(`knowledge/criteria.py`, 결정론).** 답만 입력으로 받아 실험을 나누고 중복을 연결하고(E1~E3, `ExperimentRecord.duplicate_of`), 연구 그룹 ID를 붙인다. 데이터 층(E5~E8), V3 화학형, 표준 단위 환산(DLI 등), 실험 위험(R1~R8), 묶음과 확실성, 근거 거리, 표시(`DILUTION`·`AROMA_GROWTH_TRADEOFF`·`OTHER_SIDE_UNMEASURED`)를 계산하고 `EvidenceCell`을 만든다. 규칙표 값과 질문 카탈로그는 작물 프로파일 데이터다(0.5.3, D11).
+4. **공백 판정(`evidence_gaps`).** 기본 요인과 `CropProfile.candidate_compound_ids` 가운데 근거 거리 0인 실험의 서로 다른 연구 그룹이 `evidence.gap_min_groups`(2곳, 예시) 미만인 차원을 찾는다. VERIFIED·SOURCE_DOC_CITED 근거만 센다(0.3.4, 0.5 AG32). 승인 전 추출 결과로 계산하므로 입력 종류는 `DETERMINISTIC_FROM_DRAFT`이고, S01 공백 조사에만 쓴다(0.3 AG2·AG10).
+5. **공백 조사(최대 1회, `evidence.gap_passes_max`, 예시).** 공백이 있으면 S01을 `gap_targets`로 다시 돌린다. 같은 코퍼스에서 아직 선별하지 않은 문헌만 본다. 새 작업 종류는 없다. 결과는 이미 승인된 SCREENING을 고치지 않는다. 추가분만 담은 SCREENING 보충판(`supplement_of`로 1차 승인을 가리킴)으로 같은 세션에서 두 번째 SCREENING 승인을 받는다. 보충판이 승인되면 S02를 다시 돌리고 `verify_quote`와 규칙표를 거친다. 공백 추출 셀에는 "공백 조사로 추가" 표시를 붙인다. 보충판이 거부·만료되거나 공백 조사 슬롯이 H10이면 공백 조사 없이 진행하고 그 사실을 요약지에 적는다(0.3.4).
+6. **EI-1.** `orchestrator/evidence_audit.py`가 기본 요인마다 `evidence_range`와 `lo`·`hi`(4.1 2번 식)를 실험 하나 빼기와 연구 그룹 하나 빼기로 다시 계산한다(뺀 뒤 확실성도 다시 계산한다). 결정이 바뀐 실험·연구 그룹을 `decision_critical`로 표시한다. 판정 기준과 배너 규칙은 0.3.5를 따른다.
+7. **EVIDENCE_TABLE.** 본 추출 셀과 공백 추출 셀을 한 묶음으로 승인받는다. 모든 SCREENING 요청이 결정된 뒤에만 요청한다(G-SEQ). 연구원은 답을 고치고, 중복 연결과 연구 그룹 병합을 확인한다(`study_key`는 합치지 않는다, 0.5 AG31). 답이나 병합이 바뀌면 규칙표를 다시 돌린다. 승인이 APPROVED_WITH_EDITS이면 EI-1을 다시 돌린다.
+8. **기준 시료.** EVIDENCE_TABLE 승인 뒤 기준 시료 GC-MS를 *L3* 2번의 파서로 적재하고(미등록 성분명은 S08) `BaselineSnapshot`을 만든다. 미등록 성분명은 연구원이 S08 제안을 확인한 뒤에만 `BaselineSnapshot`에 들어가고, 확인 전 성분은 QUARANTINED로 빠진다. 매핑 확인 기록은 TARGET 묶음에 들어간다(0.3.3, 4.1).
 
-**LLM 사용.** 0차 문헌에는 에이전트1의 S01 `screen`과 S02 `extract`를 쓴다. 본 조사는 `REQUIRED`라서 H10이면 연구원이 직접 작성할 때까지 해당 승인만 기다린다. 공백 조사는 `OPTIONAL`이다. S02의 추출 수치는 승인을 거쳐 근거 범위와 사전 모델로 결정에 영향을 준다(0.3 AG15). 그래서 `verify_quote`, EI-1, 연구원 확인을 둔다. 수치 데이터에는 원칙적으로 LLM을 쓰지 않는다. 미등록 성분명 매핑 제안만 에이전트3 S08 `map_compounds`(`OPTIONAL`)가 하고 연구원이 확인한다. S08이 H10이면 그 성분은 QUARANTINED로 남고 연구원이 직접 매핑할 수 있다. GC-MS 보고서를 LLM으로 읽지 않는다(정답 데이터 경로에 LLM을 끼우지 않음). 슬롯 호출은 오케스트레이터(`orchestrator/llm_slots.py`)만 한다(D12).
+**LLM 사용.** 0차 문헌에는 에이전트1의 S01 `screen`과 S02 `extract`를 쓴다. 둘 다 질문표 답만 내고, 포함·제외와 근거 등급은 규칙표가 계산한다(0.5). 본 조사는 `REQUIRED`라서 H10이면 연구원이 직접 작성할 때까지 해당 승인만 기다린다. 공백 조사는 `OPTIONAL`이다. S02의 추출 수치는 승인을 거쳐 근거 범위와 사전 모델로 결정에 영향을 준다(0.3 AG15). 그래서 `verify_quote`, EI-1, 연구원 확인을 둔다. 수치 데이터에는 원칙적으로 LLM을 쓰지 않는다. 미등록 성분명 매핑 제안만 에이전트3 S08 `map_compounds`(`OPTIONAL`)가 하고 연구원이 확인한다. S08이 H10이면 그 성분은 QUARANTINED로 남고 연구원이 직접 매핑할 수 있다. GC-MS 보고서를 LLM으로 읽지 않는다(정답 데이터 경로에 LLM을 끼우지 않음). 슬롯 호출은 오케스트레이터(`orchestrator/llm_slots.py`)만 한다(D12).
 
-**담당.** 에이전트1(0차 선별·추출 초안), 에이전트3(미등록 성분명 매핑 제안), 결정론 수집기와 문헌 검사(`verify_quote`, `evidence_gaps`), EI-1(`orchestrator/evidence_audit.py`), 연구원(선별·근거 표·데이터 확정).
+**담당.** 에이전트1(0차 선별·추출 질문표 답), 에이전트3(미등록 성분명 매핑 제안), 결정론 수집기와 문헌 검사(`verify_quote`, 규칙표 `knowledge/criteria.py`, Crossref 철회·정정 조회, `evidence_gaps`), EI-1(`orchestrator/evidence_audit.py`), 연구원(선별·근거 표·데이터 확정).
 
-**승인 게이트.** SCREENING과 EVIDENCE_TABLE 승인을 함께 **사람 검수 단계**라고 부른다. 에이전트1이 고르고 읽어 만든 근거는 이 단계를 통과해야 쓰이고, 에이전트2와 에이전트3은 검수를 통과한 근거(승인된 근거 표)만 받는다(0.4 AG20·AG24). SCREENING(0차, 화면 4): 본판 1건이고, 공백 조사가 있으면 보충판 1건이 더 생긴다. 보충판 요청은 `supplement_of`로 1차 승인을 가리키며 1차 승인의 결정을 바꾸지 않는다. 승인 종류는 12종 그대로다. EVIDENCE_TABLE(0차, 화면 4): 본 추출 셀과 공백 추출 셀을 한 묶음으로 승인하고, EI-1 결과(`decision_critical` 출처, 배너)가 검토 요약지에 보인다. G-SEQ는 모든 SCREENING 요청이 결정된 뒤에만 EVIDENCE_TABLE을 요청하게 한다. `decision_critical` 출처를 연구원이 `CONFIRMED` 또는 `EXCLUDED`로 처리하기 전에는 H01이 승인 결정 제출만 막는다(`ApprovalRecord.source_acks`, 0.3.5). 0차 기준 시료의 성분명 매핑(S08)은 `BaselineSnapshot` 전에 연구원 입력으로 확인하고, 확인 기록은 TARGET 묶음(4.1)에 들어간다. DATA_LOCK(화면 7): n차 잠금과 F4 재잠금의 재승인이다. 잠금 전 미등록 성분명 매핑(S08)도 여기서 확인한다. L3 n차의 03~08은 잠금 이후에만 시작한다(H03). 0차의 03·04는 TARGET 승인 뒤에 돈다(0.3.3).
+**승인 게이트.** SCREENING과 EVIDENCE_TABLE 승인을 함께 **사람 검수 단계**라고 부른다. 에이전트1이 고르고 읽어 만든 근거는 이 단계를 통과해야 쓰이고, 에이전트2와 에이전트3은 검수를 통과한 근거(승인된 근거 표)만 받는다(0.4 AG20·AG24). SCREENING(0차, 화면 4): 본판 1건이고, 공백 조사가 있으면 보충판 1건이 더 생긴다. 보충판 요청은 `supplement_of`로 1차 승인을 가리키며 1차 승인의 결정을 바꾸지 않는다. 승인 종류는 12종 그대로다. EVIDENCE_TABLE(0차, 화면 4): 본 추출 셀과 공백 추출 셀을 한 묶음으로 승인하고, EI-1 결과(`decision_critical` 실험·연구 그룹, 배너)가 검토 요약지에 보인다. 실험별 답과 인용문, 중복 연결, 연구 그룹, 묶음 확실성, 근거 거리, 주의 성분 경고와 표시 3종도 함께 보인다(0.5). G-SEQ는 모든 SCREENING 요청이 결정된 뒤에만 EVIDENCE_TABLE을 요청하게 한다. `decision_critical` 출처를 연구원이 `CONFIRMED` 또는 `EXCLUDED`로 처리하기 전에는 H01이 승인 결정 제출만 막는다(`ApprovalRecord.source_acks`, 0.3.5). 0차 기준 시료의 성분명 매핑(S08)은 `BaselineSnapshot` 전에 연구원 입력으로 확인하고, 확인 기록은 TARGET 묶음(4.1)에 들어간다. DATA_LOCK(화면 7): n차 잠금과 F4 재잠금의 재승인이다. 잠금 전 미등록 성분명 매핑(S08)도 여기서 확인한다. L3 n차의 03~08은 잠금 이후에만 시작한다(H03). 0차의 03·04는 TARGET 승인 뒤에 돈다(0.3.3).
 
 **실패 모드와 대응**
 
@@ -1245,8 +1299,10 @@ class BaselineSnapshot(BaseModel):           # 0차
 | 내부 표준 회수율 이상 | FLAGGED, 해석 때 민감도 분석 |
 | QC 배치 편향 | 플래그 + 보정본 생성, 적용 여부는 잠금 때 확정 |
 | S01·S02 본 조사 호출·검증 실패(H10) | `REQUIRED`: 연구원이 직접 작성할 때까지 해당 승인만 기다림 |
-| 추출 인용이 원문에 없음 | `verify_quote` NOT_FOUND → 그 셀을 버림 |
-| 근거 출처가 k개 미만인 차원(공백) | 공백 조사 최대 1회(예시). SCREENING 보충판 승인 뒤 추가 추출 |
+| 답의 인용문이 원문에 없음 | `verify_quote` NOT_FOUND → 그 답을 무효로 하고 다시 추출. 다시 추출해도 다르면 그 답은 없는 것으로 두고 연구원 검수 목록에 올림(잠정) |
+| 카탈로그에 없는 질문 ID, 선택지 밖의 답 | 그 답을 버림(답 단위. 슬롯 전체를 H10으로 만들지 않음) |
+| Crossref 조회 실패(E4) | 제외하지 않고 "철회 조회 안 됨"으로 표시, 연구원 검수 목록에 올림(잠정) |
+| 근거 거리 0인 연구 그룹이 k곳 미만인 차원(공백) | 공백 조사 최대 1회(예시). SCREENING 보충판 승인 뒤 추가 추출 |
 | 공백 조사 슬롯 H10, 보충판 거부·만료 | 공백 조사 없이 EVIDENCE_TABLE로 진행, 요약지에 기록 |
 | `decision_critical` 출처 미확인(EI-1) | H01: 요청은 PENDING, 승인 결정 제출만 차단(거부는 가능) |
 | `decision_critical` 출처를 `EXCLUDED` | 근거 표 새 버전(이전 판 SUPERSEDED, 의존 산출물 STALE), 같은 세션에서 EVIDENCE_TABLE 재요청(diff에는 제외 출처만) |
@@ -1585,9 +1641,9 @@ class CandidateSet(BaseModel):
 **판단 알고리즘 (L3)**
 
 1. **레시피 매개변수화.** 처리 하나 = 탐색 차원 수준 벡터 + 고정 규칙으로 만든 생육 단계 스케줄이다. 기본 차원(예시): 선반 단위 PPFD, 광주기, 원적색 비율(연구실 시설이 지원할 때. 대상 농장이 조절하지 못하면 그 변수를 쓰는 변형에 `EquipmentRequirement`, 0.1 C5), 탱크 그룹 단위 EC, 수확 전 처리(종류 범주 {없음, 고광, EC 상승} × 기간 일수). 육묘 단계는 모든 처리에 같다. 온도·CO₂는 방 단위이므로 기본 고정이다(교락 데모 시나리오 H에서만 탐색). 실제 탐색 차원은 승인된 `SearchSpace`가 정한다(기본 요인 + 연구원이 채택한 제안 차원, 4.1 2번, 0.3.6). 채택된 수확 전 처리 제안은 새 차원이 아니라 수확 전 처리 범주의 새 값이고, `base_variable`의 PRE_HARVEST 단계 설정값을 바꾸는 것으로 표현한다.
-2. **0차 초기 설계(`initial_design`).** TARGET 승인과 03 `assess_gap`·04 `attribute_gap` 뒤에 돈다(0.3.3). 탐색 공간에서 maximin LHS(후보 200개 생성 후 최소 거리 최대인 것 선택, 고정 시드) n_treat − 1점 + 앵커. 근거 표가 방향을 제시하면 그 방향의 '문헌 최선 추정' 1점(LITERATURE_PRIOR)을 LHS 한 점과 바꾼다. 0차 예측은 문헌 효과 표 기반 사전 모델로 계산하고 `prior_only=True`로 등록한다(원장 등록은 DESIGN 승인 뒤 07).
+2. **0차 초기 설계(`initial_design`).** TARGET 승인과 03 `assess_gap`·04 `attribute_gap` 뒤에 돈다(0.3.3). 탐색 공간에서 maximin LHS(후보 200개 생성 후 최소 거리 최대인 것 선택, 고정 시드) n_treat − 1점 + 앵커. 근거 표의 확실성 높음·중간 묶음이 방향을 제시하면 그 방향의 '문헌 최선 추정' 1점(LITERATURE_PRIOR)을 LHS 한 점과 바꾼다. 0차 예측은 문헌 효과 표 기반 사전 모델로 계산하고 `prior_only=True`로 등록한다(원장 등록은 DESIGN 승인 뒤 07). 사전 모델의 평균에는 확실성 높음·중간 묶음만 쓴다. 확실성 낮음·매우 낮음 묶음만 있는 요인은 평균에 넣지 않고 사전 예측 sd를 키운다(키우는 배수는 규칙표 카탈로그 값, 예시. 0.5 AG35).
    - **근거.** LITERATURE_PRIOR 점과 사전 모델은 승인된 근거 표의 최신 판으로 만든다. EI-1·EI-2에서 `EXCLUDED`된 출처는 새 판에서 빠져 있다(0.3.5).
-   - **EI-3.** 문헌 사전 모델을 쓰므로 07 `decide_round_conditions` 뒤, NEXT_ROUND 요청 전에 `orchestrator/evidence_audit.py`가 EI-3을 돌린다. 탐색 경계는 승인된 `SearchSpace`로 고정한다. 출처(`study_key`)를 하나씩 빼고 (a) LITERATURE_PRIOR 점의 존재와 차원별 방향 부호, (b) 그 점의 정규화 좌표 변위(`evidence.ei_prior_shift_tol`, 0.05, 예시), (c) 처리 묶음을 그대로 두고 사전 모델만 바꿨을 때 예측 목적값이 가장 좋은 처리를 비교한다. 바뀌면 그 출처를 `decision_critical`로 표시한다. n차도 `prior_only` 예측이나 문헌 사전 평균을 쓰면 EI-3이 돈다.
+   - **EI-3.** 문헌 사전 모델을 쓰므로 07 `decide_round_conditions` 뒤, NEXT_ROUND 요청 전에 `orchestrator/evidence_audit.py`가 EI-3을 돌린다. 탐색 경계는 승인된 `SearchSpace`로 고정한다. 실험 하나씩, 연구 그룹 하나씩 빼고(0.5 AG32) (a) LITERATURE_PRIOR 점의 존재와 차원별 방향 부호, (b) 그 점의 정규화 좌표 변위(`evidence.ei_prior_shift_tol`, 0.05, 예시), (c) 처리 묶음을 그대로 두고 사전 모델만 바꿨을 때 예측 목적값이 가장 좋은 처리를 비교한다. 바뀌면 그 실험·연구 그룹을 `decision_critical`로 표시한다. n차도 `prior_only` 예측이나 문헌 사전 평균을 쓰면 EI-3이 돈다.
    - **확인.** LITERATURE_PRIOR 점을 만든 `decision_critical` 출처가 모두 확인되어야 NEXT_ROUND 승인을 제출할 수 있다. 재실행 규칙은 0.3.5를 따른다.
 3. **대리 모델(`fit_surrogates` → `analytics.surrogate.SurrogateBundle`).** GP 3개: `yield_fw`, `log(aroma_distance)`, `log(intensity)`. 성분별 GP는 두지 않는다. 전력은 GP가 아니라 결정론 `EnergyModel`(조명·공조 물리식, 계수 ASSUMED, 방 계량값으로 선형 보정)로 계산하고 kWh/kg = kWh / (yield × 식물 수)를 몬테카를로로 합성한다. 목적이 `PROFIT_PER_PLANT`면 같은 표본마다 이익 = 단가 × yield − (kWh / 식물 수) × 요금 − 기타 변동비를 합성한다(kWh/kg과 같은 파생 목적, 새 GP 없음, 0.1 C8).
    - 차수 효과 보정: `y_adj = y − δ_k`, `δ_k = 차수 k 앵커 평균 − 전체 앵커 평균`. δ의 분산은 해당 관측의 잡음 분산에 더한다.
@@ -1605,7 +1661,7 @@ class CandidateSet(BaseModel):
    - **ADD_FACTOR 선행 조건(결정론, 08 `stop_rule` 표, 수치는 예시).** 세 조건을 모두 충족해야 한다. (1) 최근 2차수의 개선량이 0.25 × 허용 범위 하한보다 작거나(`round.add_factor_improve_ratio`), `p_feasible_max < 0.5`(`round.add_factor_pfeas_max`)다. (2) 남은 차수가 2 이상이다. (3) 탐색 공간 밖 요인에 승인 근거 셀이 있다(0.3.6).
    - **ADD_FACTOR 흐름.** 선행 조건을 충족하거나 연구원이 NEXT_ROUND에서 요청하면 S13 → AG9 필터 → `FactorAdoption` → 새 `SearchSpace` 버전 → EI-4 → 05·06을 다시 돈다. 연구원 요청이면 진행 중인 NEXT_ROUND 요청은 SUPERSEDED가 된다. 새 버전은 NEXT_ROUND에서 승인하고, TARGET은 다시 승인받지 않는다. 연구원이 아무것도 채택하지 않으면 새 `SearchSpace` 버전, EI-4, 05·06 재실행 없이 원래 후보로 NEXT_ROUND를 다시 연다(0.3.3).
    - **제안과 채택.** S13(에이전트1 `propose_factors`)은 S03과 같은 `FactorProposal`(`UNFIX_VARIABLE` 또는 `PRE_HARVEST`, 수치 필드 없음)을 쓰고, 검증 뒤 domain `FactorCandidate`로 들어온다. 필터 (a)~(e), 범위 식, 수확 전 처리의 변화량·기간은 4.1 2번과 같다. 채택은 연구원이 `FactorAdoption`에서 직접 고를 때만 일어나고 기본값은 미채택이다. 채택된 차원은 `origin=AGENT1_PROPOSAL`이고, `added_in_round`에 현재 차수를 적는다. 연구원이 직접 쓴 `FactorProposal`은 같은 필터를 거쳐 `origin=RESEARCHER`로 들어간다.
-   - **EI-4.** 새 `SearchSpace` 버전에서 추가된 차원의 존재와 경계를 출처 하나 빼기로 검사한다. "바뀜" 판정은 EI-2와 같다(0.3.5).
+   - **EI-4.** 새 `SearchSpace` 버전에서 추가된 차원의 존재와 경계를 실험 하나 빼기와 연구 그룹 하나 빼기로 검사한다. "바뀜" 판정은 EI-2와 같다(0.3.5).
 9. **L4(`field_offset_candidates`).** 가이드와 맞춤판(`FarmAdaptation`)을 바꾸지 않고 맞춤판 오프셋 보정 후보(농장 제어기 설정값 오프셋)만 낸다. 오프셋 = −(현장 측정 − 맞춤판 설정값 `adapted_recipe`)의 추종 편차 보정, 농장 시설 조절 범위 안으로 자른다.
 
 **LLM 사용.** 이 단계의 슬롯은 n차 ADD_FACTOR의 S13 하나다(0.3.2). 에이전트1 `propose_factors`(제안, `OPTIONAL`)가 수치 필드 없는 `FactorProposal`을 낸다. 호출은 오케스트레이터(`orchestrator/llm_slots.py`)만 하고, `stages/s05_generate.py`는 LLM을 부르지 않는다(D12). 후보 설명은 결정론 템플릿이다(에이전트3 `draft_rationales`는 폐지, 0.3 AG5). LLM은 수준 수치, 슬롯 배분, 획득 함수 값, 탐색 범위를 만들지 않는다. 다만 채택된 S13 제안은 승인을 거쳐 탐색 공간을 바꾼다(0.3 AG15). 그래서 AG9 필터, 연구원 채택, EI-4를 둔다.
@@ -1655,7 +1711,7 @@ class CritiqueFlag(BaseModel):                         # 저장 타입. 순위·
     origin: Literal["RULE", "AGENT1", "HUMAN"]; rule_id: str | None   # RULE이면 CR-* 또는 VAL-CAVEAT
     flag: Literal["EVIDENCE_CONFLICT", "EXTRAPOLATION", "CONFOUNDING_RISK", "MEASUREMENT_RISK", "TRANSFER_RISK",
                   "MECHANISM_UNSUPPORTED", "SCOPE_OVERREACH", "PRIOR_ONLY", "BOUNDARY", "MISSING_CAVEAT",
-                  "OTHER"]                             # OTHER는 연구원이 직접 다는 플래그(origin=HUMAN)에만
+                  "CAUTION_COMPOUND", "OTHER"]         # CAUTION_COMPOUND: CR-CAUTION(v1.4, 잠정). OTHER는 origin=HUMAN에만
     target_ref: str; sentence_id: str | None           # 처리 ID·비교 보고서 항목 경로 / S12 문장 ID
     note: str; evidence_ids: list[str]                 # 확인 필드는 두지 않는다(ApprovalRecord.flag_acks)
 class CandidateEvaluation(BaseModel):
@@ -1740,6 +1796,9 @@ LLM 출력 스키마는 저장 타입과 따로 둔다. 에이전트1 `critique_
 | `CR-MECH` | `MECHANISM_UNSUPPORTED` | 승인된 가설(domain `Hypothesis`)에 기전 근거 셀이 없음. n차 06에서만 돈다 |
 | `CR-BOUNDARY` | `BOUNDARY` | 어느 차원이든 `lo`·`hi`에서 탐색 폭의 5% 안 |
 | `CR-PRIOR` | `PRIOR_ONLY` | 예측이 `prior_only`. 처리별이 아니라 묶음 단위 플래그 1개로 `ComparisonReport.report_flags`에 둔다 |
+| `CR-CAUTION` | `CAUTION_COMPOUND`(잠정) | v1.4(0.5 AG35). 처리를 뒷받침하는 근거 묶음에서 주의 성분이 증가 방향. 주의 성분 목록과 예외 화학형은 작물 프로파일 질문 카탈로그에서 읽고, 예외는 묶음의 화학형으로 판정한다. 확실성과 무관하게 돈다 |
+
+   - **표시(v1.4, 0.3.7).** 처리를 뒷받침하는 묶음의 `DILUTION`·`AROMA_GROWTH_TRADEOFF`·`OTHER_SIDE_UNMEASURED` 표시를 처리별로 비교 보고서에 옮긴다. 순위·차단은 바꾸지 않고, NEXT_ROUND 검토 요약지에 확실성과 별도로 보인다.
 
 10. **메타 옵션 권고.** 08 `stop_rule`의 결과를 그대로 `meta_recommendation`으로 표시한다(화면 9 "AI 권고: 확정 / 추가 차수 / 목표 조정 필요").
 
@@ -2030,8 +2089,8 @@ class Reevaluation(BaseModel):
 | 종류 | 화면 | 승인 묶음 | 선행 조건 | 등급 | 마감(예시) |
 |---|---|---|---|---|---|
 | REQUIREMENTS | 2 | 가이드 요청 등록(작물 프로파일, 요청 유형), LAB·FARM 시설 사양, 앵커(관행 기준 조건 `AnchorSpec`), 단가·요금(선택), 데이터 권리 | – | R3 | 3일 |
-| SCREENING | 4 | 사람 검수 단계(0.4 AG24). 문헌 선별 결과(PRISMA 흐름 수치, 포함·제외 사유). 공백 조사가 있으면 추가분만 담은 보충판 요청이 1건 더 생긴다(`supplement_of`, 0.3.4) | REQUIREMENTS(보충판은 1차 SCREENING 승인) | R3 | 5일 |
-| EVIDENCE_TABLE | 4 | 사람 검수 단계(0.4 AG24). 추출 근거 표(인용 원문, 검증 상태). 본 추출 셀과 "공백 조사로 추가" 셀을 한 묶음으로 + EI-1 결과 | SCREENING(보충판이 있으면 그 결정까지) | R3 | 5일 |
+| SCREENING | 4 | 사람 검수 단계(0.4 AG24). 문헌 선별 결과(PRISMA 흐름 수치, 규칙표가 계산한 포함·참고 태그·제외와 그 근거 답 S1~S9). 공백 조사가 있으면 추가분만 담은 보충판 요청이 1건 더 생긴다(`supplement_of`, 0.3.4) | REQUIREMENTS(보충판은 1차 SCREENING 승인) | R3 | 5일 |
+| EVIDENCE_TABLE | 4 | 사람 검수 단계(0.4 AG24). 추출 근거 표(실험별 답과 인용 원문·위치, 검증 상태, 중복 연결, 연구 그룹, 묶음 확실성, 근거 거리, 주의 성분 경고와 표시 3종, 0.5). 본 추출 셀과 "공백 조사로 추가" 셀을 한 묶음으로 + EI-1 결과 | SCREENING(보충판이 있으면 그 결정까지) | R3 | 5일 |
 | TARGET | 3 | TargetSpec + ObjectiveSpec + FeasibilityAssessment + `SearchSpace`(`FactorAdoption` 반영) (+ 강행 사유) + 서술 초안(S05, 재승인은 S09). 0차는 기준 시료 성분명 매핑(S08)과 EI-2 결과 포함 | REQUIREMENTS, EVIDENCE_TABLE | R3 | 3일 |
 | NEXT_ROUND | 9 | 다음 차수 처리 묶음 또는 메타 옵션 + 비교 보고서(`CR-*` 플래그) + S06 `AGENT1` 플래그 + 예측 요약 + EI-3 결과(문헌 사전 모델을 쓸 때) + S18 처리 조건 수정안(결정론 원안과의 차이·이유, 연구원이 고를 때만 반영, 0.4). 0차는 03·04 진단 정보(`GapAssessment`·`FactorAttribution`) 포함. ADD_FACTOR면 새 `SearchSpace` 버전 + S13 제안과 필터 결과 + `FactorAdoption` + EI-4 결과 | TARGET, (n ≥ 1) DATA_LOCK·INTERPRETATION | R3 | 3일 |
 | DESIGN | 5 | 실험 계획(배치, 스케줄, 측정·시료 계획, 사전 등록, 비용) + S07 근거 문장 초안 | NEXT_ROUND, H07 비활성 | R3 | 3일 |
@@ -2058,7 +2117,7 @@ PENDING ──▶ SUPERSEDED | STALE (같은 진입점 안의 버전 변경, NEX
 - 승인자 정책은 1인(연구원)이다. 원안 작성자가 AI이므로 연구원 1인 승인만으로 작성자와 승인자가 분리된다. 연구실 인력 규모를 고려해 2인 승인은 기본으로 쓰지 않고, GUIDE_RELEASE에서만 프로젝트 설정으로 켤 수 있다. 연구원이 직접 쓴 문서(REQUIRED 슬롯 H10, 또는 수정)는 `self_authored=True`가 된다. GUIDE_RELEASE·FARM_ADAPTATION에서 작성자와 승인자가 같으면 두 번째 승인자나 사유가 필요하다(0.3.8).
 - `ApprovalRecord{approval_id, kind, artifact_ids, artifact_hashes, approver, approver_kind: HUMAN | SIMULATED_RESEARCHER, status, reason, diff, opened_at, decided_at, review_seconds, session_id, bundle_hash, summary_hash, flag_acks, source_acks, self_authored}`. SCREENING 보충판 요청은 `supplement_of`로 1차 SCREENING 승인을 가리킨다. `opened_at`은 그 묶음을 처음 연 시각이다. `review_seconds`는 그 승인 화면이 활성이던 시간이며, 세션 안의 다른 승인과 겹치지 않게 잰다. 모의 연구원의 `review_seconds`는 `None`이고 효과 1(인시 감소) 집계에서 제외한다.
   - `flag_acks{flag_id, draft_content_hash, disposition: ACCEPTED_EDITED | DISMISSED, reason_code}`: 묶음의 `AGENT1` 플래그를 모두 처리해야 승인 결정을 낼 수 있다. 초안 해시가 바뀌면 그 확인은 무효다(0.3.7).
-  - `source_acks`: 근거 영향 검사의 `decision_critical` 출처(`study_key`)마다 `SourceAck{study_key, decision: CONFIRMED | EXCLUDED, reason, cells_hash}`를 남긴다(`EXCLUDED`는 사유 필수). 이미 확인한 출처는 셀 내용 해시가 같으면 뒤 묶음에서 다시 묻지 않는다. 확인 전에는 H01이 승인 결정 제출만 막는다. `EXCLUDED`가 있으면 근거 표 새 버전을 만든다(0.3.5).
+  - `source_acks`: 근거 영향 검사의 `decision_critical` 단위(v1.4부터 실험과 연구 그룹, 0.5 AG32)마다 `SourceAck{unit: EXPERIMENT | GROUP, unit_id, decision: CONFIRMED | EXCLUDED, reason, cells_hash}`를 남긴다(잠정, `EXCLUDED`는 사유 필수). 이미 확인한 단위는 셀 내용 해시가 같으면 뒤 묶음에서 다시 묻지 않는다. 확인 전에는 H01이 승인 결정 제출만 막는다. `EXCLUDED`가 있으면 근거 표 새 버전을 만든다(0.3.5).
 - 모의 연구원(`SimulatedResearcher`)은 데모 시나리오의 정책(예: "모두 승인", "DESIGN에서 반복 4로 수정", "R2 거부")을 스크립트로 수행한다. 화면·감사·보고서 어디에서든 실제 승인과 구분해 표시한다. 요인 채택, `flag_acks`, `source_acks`, REQUIRED 슬롯 H10에 대한 모의 연구원 정책의 기본값은 0.3.10에 있다.
 - 승인 대상 산출물의 해시를 승인 기록에 남긴다. 승인 후 산출물이 바뀌면 승인이 무효가 된다. 해시 범위는 다음과 같다(0.3.9).
   - `content_hash`는 payload만 덮는다. 단계 결과 payload에는 LLM 산출물 ID가 없고, 초안은 `DraftLink`로 잇는다.
@@ -2233,17 +2292,24 @@ class Quantity(BaseModel, frozen=True):
 
 **LIT-SYNTH 규칙.** 데모는 외부 논문 원문을 내려받지 않는다. 원천 문서가 인용한 참고문헌 메타데이터(`SOURCE_REFERENCES`)와 원천 문서의 서술 수치(`SOURCE_DOC_FINDINGS`, 상태 SOURCE_DOC_CITED)를 쓰고, 그것으로 모자라는 효과 크기는 `synthetic_evidence()`가 만든 합성 근거로 채운다. 합성 근거는 (1) ID가 `LIT-SYNTH:`로 시작하고, (2) 상태가 항상 SYNTHETIC이며 VERIFIED가 될 수 없고, (3) 모든 화면·보고서에 "합성 근거(데모용)"로 표시되고, (4) 보고서 한계 절에 목록이 자동으로 들어간다. 실제 프로젝트에서는 연구원이 원문 텍스트를 `KnowledgeStore`에 넣으면 같은 파이프라인이 VERIFIED 판정을 한다.
 
-**출처(`study_key`)와 세는 규칙(0.3.4).** 근거 셀(`EvidenceCell`)마다 출처 키 `study_key`를 둔다. 코드가 결정론으로 만들고, LLM 출력에는 넣지 않는다(금지 필드, 7.2).
+**답 레코드와 근거 셀(v1.4, 0.5).** 에이전트1의 문헌 출력은 질문표 답 `CriterionAnswer`다. 답마다 인용문과 위치(쪽, 표·그림 번호)를 붙이고, 인용 검증 상태도 답마다 매긴다. 근거 셀(`EvidenceCell`)은 규칙표가 답에서 계산한 출력이다(실험 ID, 데이터 층, lnRR·분산, 방향). 셀의 검증 상태는 그 셀이 쓴 답 가운데 가장 약한 상태를 따른다(잠정). 모든 산출물에 질문표 버전(`catalog_version`)과 규칙표 버전(`rule_version`)을 남긴다.
+
+**출처(`study_key`)와 세는 규칙(0.3.4).** `study_key`는 원천 출판물 키이며 `ExperimentRecord.publication_key`로 남는다. v1.4부터 세는 단위로는 쓰지 않는다(0.5 AG32). 코드가 결정론으로 만들고, LLM 출력에는 넣지 않는다(금지 필드, 7.2).
 - VERIFIED·UNVERIFIED 셀은 정규화한 DOI를 쓴다. DOI가 없으면 서지 ID를 쓴다.
 - SOURCE_DOC_CITED 셀은 원천 문서가 인용한 원 참고문헌 ID(`SOURCE_REFERENCES`)를 쓴다.
 - SOURCE_DOC_CITED 셀 가운데 원 참고문헌을 인용하지 않은 진술은 원천 문서 자체(`SRC:<문서 ID>`)를 출처로 본다.
 - SYNTHETIC 셀(`LIT-SYNTH:`)은 자기 합성 ID를 쓴다.
-- 같은 연구가 여러 편으로 나온 경우에는 연구원이 EVIDENCE_TABLE 승인 때 `study_key`를 합칠 수 있다.
+- 같은 데이터가 여러 편으로 나온 경우에는 `study_key`를 합치지 않는다. 규칙표가 E3 답으로 중복을 연결하고(`ExperimentRecord.duplicate_of`), 연구원이 EVIDENCE_TABLE에서 확인한다(0.5 AG31).
 
-출처 수는 용도에 따라 다르게 센다.
-- 공백 조사의 k(`evidence.gap_min_sources`)와 요인 제안 필터 (b)(`evidence.factor_min_sources`)에서는 VERIFIED와 SOURCE_DOC_CITED 출처만 센다. UNVERIFIED, 원 참고문헌 없는 원천 문서 진술(`SRC:`), SYNTHETIC은 세지 않는다. 그래서 합성 근거만으로는 새 요인이 필터를 통과하지 못한다. 예외로 `evidence.synthetic_counts_as_source`가 참인 실행(합성 작물 HERB-X 시나리오만, 기본 거짓)에서는 SYNTHETIC을 세고, 그 결과에 "합성 근거로 통과(데모 전용)" 표시를 단다(0.3.4).
-- 근거 영향 검사(EI-1~EI-4)에서는 모든 셀을 출처 단위로 묶어 하나씩 빼 본다. SYNTHETIC 셀은 셀마다 하나의 묶음으로 친다.
-- NOT_FOUND 셀은 버리므로 어디에서도 세지 않는다.
+**실험과 연구 그룹(0.5 AG31).** 분석 단위는 논문이 아니라 독립 실험(`ExperimentRecord`)이다. 실험마다 연구 그룹 ID(`group_id`, 저자·기관·시설)를 규칙표가 붙이고, 애매하면 연구원이 병합한다. 자동 판정 규칙의 세부는 12.6 미결 질문이다.
+
+세는 단위는 용도에 따라 다르다(0.5 AG32).
+- 묶음 확실성의 "독립 실험 수"는 중복 제거 뒤 실험 수다.
+- 공백 조사의 k(`evidence.gap_min_groups`)와 요인 제안 필터 (b)(`evidence.factor_min_groups`)는 근거 거리 0인 실험의 **서로 다른 연구 그룹 수**로 센다. VERIFIED와 SOURCE_DOC_CITED 근거의 실험만 센다. UNVERIFIED, 원 참고문헌 없는 원천 문서 진술(`SRC:`), SYNTHETIC은 세지 않는다. 그래서 합성 근거만으로는 새 요인이 필터를 통과하지 못한다. 예외로 `evidence.synthetic_counts_as_source`가 참인 실행(합성 작물 HERB-X 시나리오만, 기본 거짓)에서는 SYNTHETIC 실험의 합성 연구 그룹도 세고, 그 결과에 "합성 근거로 통과(데모 전용)" 표시를 단다(0.3.4).
+- 근거 영향 검사(EI-1~EI-4)는 실험 하나씩 빼기와 연구 그룹 하나씩 빼기를 모두 한다. SYNTHETIC 셀은 그 합성 실험·합성 연구 그룹 단위로 뺀다.
+- NOT_FOUND 답은 무효이므로 어디에서도 쓰지 않는다.
+
+**근거 거리(0.5 AG34).** 기준 화학형은 그 묶음의 화학형이다. `evidence.reference_chemotype`(기본 없음)을 지정한 프로젝트만 그 화학형을 기준으로 쓴다. 거리 0은 기준 화학형과 같은 *O. basilicum*, 거리 1은 화학형이 다르거나 불명확한 *O. basilicum*(향 결과만), 거리 2는 *Ocimum* 속의 다른 종이다(바질 카탈로그 기준). 생육 결과는 *O. basilicum*이면 거리 0이다. 종·화학형 목록은 작물 프로파일 데이터다(D11). 질문표 답이 없는 SOURCE_DOC_CITED·SYNTHETIC 셀의 연구 그룹·거리는 0.3.4의 잠정 규칙을 따른다.
 
 오프라인 데모는 원문을 내려받지 않으므로 VERIFIED 셀이 0개다. 이때 근거 영향 검사는 VERIFIED 셀만으로 다시 계산하는 비교(`depends_on_unverified`)를 하지 않고 "검증된 근거 0건" 배너를 단다. 출처별로 하나씩 빼는 비교와 `decision_critical` 표시는 그대로 한다(0.3.5).
 
@@ -2261,7 +2327,7 @@ class Quantity(BaseModel, frozen=True):
 | pH | – | 탱크 그룹 | 고정 | |
 | 수확 전 처리 | 범주 + 일수 | 선반(고광) / 탱크 그룹(EC 상승) | 탐색 | 종류 {없음, 고광(PPFD +30%), EC 상승(+0.8 mS/cm)} × 기간 {3, 5, 7}일 (예시) |
 
-**기본 처리 열과 기본 요인(0.3.6).** "기본 처리" 열은 변수 종류별 규칙이며 작물 상수가 아니다(D11). 기본 요인은 LAB `FacilitySpec`의 선반·탱크 그룹 단위 조절 변수 가운데 이 열이 "탐색"인 것과 `CropProfile.pre_harvest_options`다. 이 열이 "고정"인 선반·탱크 그룹 변수(예: pH)는 S03·S13 제안(`UNFIX_VARIABLE`)이 결정론 필터와 연구원 채택(`FactorAdoption`)을 거칠 때만 탐색에 들어간다. `CropProfile`에는 새 필드를 만들지 않는다.
+**기본 처리 열과 기본 요인(0.3.6).** "기본 처리" 열은 변수 종류별 규칙이며 작물 상수가 아니다(D11). 기본 요인은 LAB `FacilitySpec`의 선반·탱크 그룹 단위 조절 변수 가운데 이 열이 "탐색"인 것과 `CropProfile.pre_harvest_options`다. 이 열이 "고정"인 선반·탱크 그룹 변수(예: pH)는 S03·S13 제안(`UNFIX_VARIABLE`)이 결정론 필터와 연구원 채택(`FactorAdoption`)을 거칠 때만 탐색에 들어간다. 기본 요인을 위해 `CropProfile`에 새 필드를 만들지 않는다(v1.4의 `criteria_catalog_id`는 질문 카탈로그 참조다, 0.5.4).
 
 생육 단계 정의는 작물 프로파일(`CropProfile.stages`)이 정한다. 첫 대상 바질 기준으로 NURSERY(0~14일, 모든 처리 동일), VEGETATIVE(15일 ~ 수확 − 수확 전 처리 일수), PRE_HARVEST(마지막 d일)이다(일수 예시). 처리의 수준 벡터 → `StageSetpoints` 목록 → 구획별 `SetpointEntry`로 결정론 변환한다. 같은 변환이 가이드 변형의 단계별 설정값(`GuideVariant.stage_recipe`, 화면 10)과 농장 제어기용 내보내기 파일에도 쓰인다(맞춤판은 이를 농장 `VariableSpec`에 맞춘 `FarmAdaptation.adapted_recipe`).
 
@@ -2295,13 +2361,17 @@ LAB·FARM은 각각 별도 `FacilitySpec`이다(LAB 1개 필수, FARM 0개 이�
 | 엔터티 | 주요 필드 | 만드는 단계 | 저장 |
 |---|---|---|---|
 | ProjectRegistration | 작물 프로파일 ID(대상 품종), 요청 유형·대상 농장(`GuideScope`), 앵커(`AnchorSpec`), 목표 유형, 생산량 하한, 비용 제약, 판매 단가·전기 요금(선택, USER_INPUT), 납기, 데이터 권리, 기준 시료 유무 | 01(입력) | artifacts |
-| CropProfile | 0.1 (품종·케모타입, 핵심 성분 후보 풀, 생육 단계, 작기 일수, 수확 측정 항목, 근거) | 01(입력) | `knowledge/crops/` |
+| CropProfile | 0.1 (품종·케모타입, 핵심 성분 후보 풀, 생육 단계, 작기 일수, 수확 측정 항목, 근거). v1.4: 질문 카탈로그 참조 `criteria_catalog_id`(바질 `basil-screening-2.1`, 0.5 AG30) | 01(입력) | `knowledge/crops/` |
+| CriteriaCatalog | 질문 카탈로그(질문 ID·선택지·답 유형, 용어 목록, 종·화학형 목록, 목표·주의 성분과 예외 화학형, 규칙표 값, 버전). 작물 프로파일 데이터이며 코드 상수가 아니다(0.5 AG30, D11) | 01(입력) | `knowledge/crops/criteria/`(잠정) |
 | AnchorSpec, GuideScope | 0.1 (앵커 출처·설정값, 요청 유형·대상 농장) | 01(입력) | artifacts |
 | FacilitySpec (LAB 1 + FARM 0..n), SafetyLimits | 6.5 | 01 | artifacts |
-| LiteratureRecord, ScreeningDecision | 메타데이터, 포함·제외, PRISMA 분류, 사유. 공백 조사가 있으면 추가분만 담은 SCREENING 보충판(`supplement_of`, 0.3.4) | 0차 02 | knowledge, artifacts |
-| EvidenceCell | 요인, 수준, 성분/지표, 효과(%), 시설 유형, 배지(`medium`), 분석법(`analysis_method`), 인용문, 위치, 검증 상태, 문헌 레코드(`record_id`), 출처 키(`study_key`, 코드가 만듦, 6.3), "공백 조사로 추가" 표시 | 0차 02 | knowledge |
-| EvidenceGapReport | 공백 차원(기본 요인, 핵심 성분 후보 풀), 차원별 출처 수, 공백 대상(`gap_targets`) (0.3.4) | 0차 02(`evidence_gaps`) | artifacts |
-| EvidenceInfluenceReport | 검사 지점(EI-1~EI-4), 출처(`study_key`)별 `decision_critical`과 바뀐 항목, 배너(`depends_on_unverified`, 검증된 근거 0건, 근거가 얇음) (0.3.5) | 오케스트레이터(`evidence_audit`, EVIDENCE_TABLE·TARGET·NEXT_ROUND 요청 전) | artifacts |
+| CriterionAnswer | `experiment_id`, `question_id`, `answer`(예·아니오·불명확 또는 선택지·목록), `value`, `unit`(원문 단위), `quote`, `location`(쪽, 표·그림 번호), `unclear_kind`(서술 없음·모호함), `catalog_version`. M0 고정 계약(0.5 AG29). 인용 검증 상태는 답마다 매긴다 | 0차 02(S01·S02 답 → 검증) | knowledge |
+| ExperimentRecord | `experiment_id`, `publication_key`(= `study_key`), `group_id`(연구 그룹), `duplicate_of`, `catalog_version`, `rule_version`. M0 고정 계약(0.5.4). 연구 그룹 병합은 연구원이 EVIDENCE_TABLE에서 확인한다 | 0차 02(규칙표) | knowledge |
+| EvidenceBundle(잠정) | 묶음 축(질문, 화학형, 결과 정의, 처리 범위, 생육 단계), 실험 ID 목록(처리 실험만), 확실성(높음·중간·낮음·매우 낮음)과 낮춘·올린 사유, 근거 거리, 주의 성분 경고, 표시(`DILUTION`·`AROMA_GROWTH_TRADEOFF`·`OTHER_SIDE_UNMEASURED`) (0.5 AG33~AG35) | 0차 02(규칙표) | artifacts |
+| LiteratureRecord, ScreeningDecision | 메타데이터, 포함·참고 태그·제외(규칙표가 S1~S9 답으로 계산, 0.5), PRISMA 분류, 사유(규칙 ID와 근거 답). 공백 조사가 있으면 추가분만 담은 SCREENING 보충판(`supplement_of`, 0.3.4) | 0차 02 | knowledge, artifacts |
+| EvidenceCell | v1.4: 규칙표 출력(0.5.4). 실험 ID(`experiment_id`), 요인, 수준(원문 단위와 표준 단위), 성분/지표, 데이터 층(수치+분산·수치·방향), lnRR·분산, 방향, 시설 유형(S9)·배지(S8)·분석법(O2·O3), 근거 답 ID, 검증 상태, 문헌 레코드(`record_id`), 출처 키(`study_key`, 6.3), "공백 조사로 추가" 표시 | 0차 02(규칙표) | knowledge |
+| EvidenceGapReport | 공백 차원(기본 요인, 핵심 성분 후보 풀), 차원별 연구 그룹 수(근거 거리 0, 0.5 AG32), 공백 대상(`gap_targets`) (0.3.4) | 0차 02(`evidence_gaps`) | artifacts |
+| EvidenceInfluenceReport | 검사 지점(EI-1~EI-4), 실험별·연구 그룹별 `decision_critical`과 바뀐 항목(0.5 AG32), 배너(`depends_on_unverified`, 검증된 근거 0건, 근거가 얇음) (0.3.5) | 오케스트레이터(`evidence_audit`, EVIDENCE_TABLE·TARGET·NEXT_ROUND 요청 전) | artifacts |
 | TargetSpec, ObjectiveSpec, FeasibilityAssessment, RoundBudget | 4.1 | 01 | artifacts (버전) |
 | SearchSpace (SearchDimension 포함) | `version`, `dimensions`(`origin`: BASE·AGENT1_PROPOSAL·RESEARCHER, `added_in_round`, 범주 값별 출처 `category_origins`), `cap_trace` (4.1, 0.3.6) | 01(0차, TARGET 묶음), 05(n차 ADD_FACTOR, NEXT_ROUND 묶음) | artifacts (버전) |
 | FactorCandidate, FactorAdoption | S03·S13의 LLM 출력 `FactorProposal`(수치 필드 없음)을 검증 뒤 domain 타입 `FactorCandidate`로 바꾼 것. `FactorAdoption`은 연구원 채택 입력(USER_INPUT, `created_by=RESEARCHER`, 기본 미채택) (4.1, 0.3.6) | 01(0차), 05(n차 ADD_FACTOR) | artifacts |
@@ -2425,8 +2495,8 @@ LLM은 아래 14개 작업에서만 호출된다(에이전트1 8개, 에이전�
 
 | 작업 | 에이전트 | 슬롯 | 단계·루프 | 출력 스키마 | 입력 | 결정론 검증 |
 |---|---|---|---|---|---|---|
-| `screen` | 1 | S01 | 0차 02 (본 조사 + 공백 조사 1회) | `ScreeningDraft` (레코드별 포함/제외, PRISMA 사유 코드, 근거 문장 인용) | 문헌 메타데이터·초록, 선정 기준. 공백 조사는 공백 대상(`evidence_gaps` 결과)과 아직 선별하지 않은 문헌 | 인용 대조, 사유 코드 enum |
-| `extract` | 1 | S02 | 0차 02 (본 조사 + 공백 조사 1회) | `ExtractionDraft` (근거 셀: 요인·수준·성분·효과·단위·시설 유형·배지·분석법·인용문·위치. `record_id`·`study_key`는 코드가 채움) | 승인된 선별 결과(본판·보충판)의 원문 텍스트·표 | 인용 대조, 수치 접지(인용문 안 숫자), 단위 레지스트리 |
+| `screen` | 1 | S01 | 0차 02 (본 조사 + 공백 조사 1회) | `ScreeningDraft` (v1.4: 레코드별 S1~S9 답 레코드 목록. 답마다 인용문·위치, 불명확이면 `unclear_kind`. 포함·제외 판정 필드 없음, 0.5) | 문헌 메타데이터·초록, 질문 카탈로그 S1~S9. 공백 조사는 공백 대상(`evidence_gaps` 결과)과 아직 선별하지 않은 문헌 | 질문 ID·선택지 검사(카탈로그 밖 답은 버림), 답마다 인용 대조. 포함·제외는 규칙표가 계산 |
+| `extract` | 1 | S02 | 0차 02 (본 조사 + 공백 조사 1회) | `ExtractionDraft` (v1.4: 실험별 답 레코드 목록. E1~E8, V1~V16(V3 제외), O1~O8, R1~R8·R6b. 수치는 원문 단위 그대로, 답마다 인용문·위치. E4는 답하지 않음. `experiment_id`·`record_id`·`study_key`·버전은 코드가 채움, 0.5) | 승인된 선별 결과(본판·보충판)의 원문 텍스트·표, 질문 카탈로그 | 질문 ID·선택지 검사, 답마다 인용 대조(다르면 그 답 무효·재추출), 수치 접지(답 값이 인용문 안에 있음), 단위 레지스트리. 층·위험·묶음·확실성·거리는 규칙표가 계산 |
 | `propose_key_compounds` | 1 | S04 | 01 (0차) | `KeyCompoundProposal` | 기준 시료 프로파일, 근거 표, 작물 프로파일 후보 풀(`CropProfile.candidate_compound_ids`) | 성분 사전, LOD 필터, 근거 ID. 결정론 누락 검사(H07). H10이면 RF-KC1 |
 | `draft_feasibility` | 1 | S05 | 01 (0차) | `FeasibilityNarrative` | 결정론 판정 결과와 EI-2 결과(승인 전 제안 포함, `DETERMINISTIC_FROM_PROPOSAL`), 근거 표 | 판정값 일치, 수치 접지 |
 | `draft_target_adjustment` | 1 | S09 | 01 (n차, 08이 ADJUST_TARGET 권고) | `FeasibilityNarrative` 재사용 | 조정안 수치, 근거 표 | 수치 접지 |
@@ -2445,12 +2515,13 @@ LLM은 아래 14개 작업에서만 호출된다(에이전트1 8개, 에이전�
 - **폐지한 작업.** 에이전트3 `draft_rationales`(`RationaleDraft`)와 `critique`(`CritiqueDraft`)는 없앴다. 후보 설명은 결정론 템플릿이 만든다(4.5, 0.3 AG5). 비평은 결정론 `CR-*` 규칙(4.6)과 에이전트1 `critique_evidence`가 나눠 맡는다(0.3 AG4).
 - **LLM이 결정에 닿는 길(0.3 AG15).** LLM은 승인된 제안 슬롯 출력을 거쳐 결정에 영향을 준다. 경로는 S01 선별(근거 집합), S02 추출 수치(근거 범위·사전 모델), S03·S13 요인 제안(탐색 공간), S04 핵심 성분(목표 정의), S08 성분명 매핑(데이터), S18 환경 조절 판단(승인된 운영 조절 수치, 연구원이 고른 처리 조건 수정안, 0.4)이다. 그래서 근거 영향 검사(0.3.5)와 "추출 → 결정" 종단 시험(7.8)을 둔다. 승인되지 않은 서술 슬롯 출력은 결정론 산출물과 원장 예측을 바꾸지 않는다. 승인된 가설은 `CR-MECH` 플래그 표시에만 쓰인다(6.7).
 - **S18(에이전트2, 0.4).** 제안 슬롯이다. 구체 수치까지 내지만 실행하지 않는다. 운영 조절(OPERATION)은 에이전트2가 최종 판단하고 결정론 계산은 참고값이다. 처리 조건(TREATMENT_MODIFICATION)은 결정론 결과가 기본이고 에이전트2는 수정안만 낸다. 연구원이 고르며, 수정안은 무작위·블록 설계와 처리 동결을 깨지 못한다(AG22). 에이전트끼리 직접 통신하지 않으므로 에이전트3의 판단은 오케스트레이터가 INTERPRETATION 승인 뒤 입력 묶음으로만 넘긴다.
+- **S01·S02(v1.4, 0.5).** 에이전트1은 질문표의 질문에 답만 한다. 포함·제외, 데이터 층, 실험 위험, 묶음, 확실성, 근거 거리는 결정론 규칙표(`knowledge/criteria.py`)가 계산하고 연구원이 SCREENING·EVIDENCE_TABLE에서 검수한다. 질문표가 바뀌어도 슬롯 수, 작업 수, 출력 계약(답 레코드)은 바뀌지 않는다(AG29).
 - **S17.** 현장 검증 보고서 초안은 승인 종류가 없다. 전달·내보내기·F9·다른 슬롯 입력에 쓰지 않고, 연구원 읽음 확인(`draft_reviewed`)만 기록한다.
 
 ### 7.2 경계 원칙
 
-1. **LLM이 정하지 않는 것:** 판정값(실현 가능성, MEETS/FAILS), 통계 유의성, 지지 등급, 위험 등급, 보류, 가드레일, 순위, 다음 조건 수치, 슬롯 배분, 승인, 실행, 데이터 제외. 예외는 에이전트2(S18)의 운영 조절 수치다(0.4 AG22). 이 수치도 범위 검사와 연구원 승인을 거쳐야 쓰이고, 처리 조건에 대해서는 수정안만 낸다.
-2. **스키마로 막는다.** 출력 스키마에 `FORBIDDEN_FIELD_NAMES`(`approved`, `approval`, `execute`, `command`, `setpoint`, `risk_level`, `support_grade`, `verdict`, `rank`, `priority`, `exclude`, `hold`, `origin`, `rule_id`, `flag_id`, `study_key`, `ack`, `acknowledged`, `acknowledged_by`, `adopted`)가 있으면 import 시점 테스트가 실패한다. 응답 JSON에 그런 키가 있으면 `extra="forbid"`로 거부한다. 플래그의 출처·규칙 ID·플래그 ID와 근거 출처 키는 코드가 채우고, 확인·채택은 연구원만 한다. LLM이 이 필드를 채우면 스키마 오류다(결함 `ORIGIN_SPOOF`, 0.3.7). (미결, 0.4) `JudgmentRecord.verdict`는 금지 필드 `verdict`와 이름이 겹친다. 잠정 기본값은 0.4.4의 이름을 두고 `JudgmentRecord` 안에서만 예외로 허용하는 것이다. 이 값은 에이전트3의 해석 판단이고 결정론 판정값(MEETS/FAILS 등)을 대신하지 않는다. 이름을 바꿀지는 M3a에서 정한다. `EnvironmentDecisionDraft`에는 `setpoint`·`command`·`execute` 필드를 두지 않는다. 조절 수치는 `value`로 낸다.
+1. **LLM이 정하지 않는 것:** 판정값(실현 가능성, MEETS/FAILS), 통계 유의성, 지지 등급, 문헌 포함·제외와 근거 등급(데이터 층, 실험 위험, 묶음, 확실성, 근거 거리, V3 화학형. 0.5), 위험 등급, 보류, 가드레일, 순위, 다음 조건 수치, 슬롯 배분, 승인, 실행, 데이터 제외. 예외는 에이전트2(S18)의 운영 조절 수치다(0.4 AG22). 이 수치도 범위 검사와 연구원 승인을 거쳐야 쓰이고, 처리 조건에 대해서는 수정안만 낸다.
+2. **스키마로 막는다.** 출력 스키마에 `FORBIDDEN_FIELD_NAMES`(`approved`, `approval`, `execute`, `command`, `setpoint`, `risk_level`, `support_grade`, `verdict`, `rank`, `priority`, `exclude`, `hold`, `origin`, `rule_id`, `flag_id`, `study_key`, `ack`, `acknowledged`, `acknowledged_by`, `adopted`)가 있으면 import 시점 테스트가 실패한다. 응답 JSON에 그런 키가 있으면 `extra="forbid"`로 거부한다. 플래그의 출처·규칙 ID·플래그 ID와 근거 출처 키는 코드가 채우고, 확인·채택은 연구원만 한다. v1.4의 답 레코드 스키마(`ScreeningDraft`·`ExtractionDraft`)에는 포함·제외, 확실성, 위험 판정, 연구 그룹, 버전 필드를 두지 않는다. 이 이름들(`include`, `certainty`, `group_id`, `catalog_version`, `rule_version`)을 금지 필드에 더할지는 M0에서 정한다(잠정, 0.5). LLM이 이 필드를 채우면 스키마 오류다(결함 `ORIGIN_SPOOF`, 0.3.7). (미결, 0.4) `JudgmentRecord.verdict`는 금지 필드 `verdict`와 이름이 겹친다. 잠정 기본값은 0.4.4의 이름을 두고 `JudgmentRecord` 안에서만 예외로 허용하는 것이다. 이 값은 에이전트3의 해석 판단이고 결정론 판정값(MEETS/FAILS 등)을 대신하지 않는다. 이름을 바꿀지는 M3a에서 정한다. `EnvironmentDecisionDraft`에는 `setpoint`·`command`·`execute` 필드를 두지 않는다. 조절 수치는 `value`로 낸다.
 3. **LLM 문자열은 실행하지 않는다.** 출력은 pydantic 객체로만 소비한다. `eval`, `exec`, `subprocess`, `os.system`, `pickle.loads`는 코드베이스에서 금지(정적 테스트).
 4. **정답 경로에 LLM을 끼우지 않는다.** GC-MS 파싱, 단위 변환, 통계, 채점은 결정론이다.
 5. **LLM에는 허용 근거 ID 목록만 준다.** 출력의 근거 ID는 그 목록 안에 있어야 한다.
@@ -2489,7 +2560,7 @@ LLM은 아래 14개 작업에서만 호출된다(에이전트1 8개, 에이전�
 
 ### 7.5 모의 모드와 결함 주입
 
-- `MockLLMClient`는 키 없이 동작하는 규칙 기반 클라이언트다. 작업마다 입력 JSON에서 결정론으로 초안을 만든다. 예: 해석문은 효과 추정 ID를 인용하는 템플릿 문장, 선별은 키워드 규칙(본 조사는 픽스처의 `gap_only` 레코드를 고르지 않고 공백 조사에서만 고른다), 추출은 `literature_seed`(HERB-X는 테스트 픽스처 문헌 시드)의 구조화 값, 가설은 요인→기전 표(예: "광도 증가 → 테르펜 생합성 증가 보고", `LIT-SYNTH:` 인용). 출력은 Claude 출력과 같은 검증 파이프라인을 통과해야 한다.
+- `MockLLMClient`는 키 없이 동작하는 규칙 기반 클라이언트다. 작업마다 입력 JSON에서 결정론으로 초안을 만든다. 예: 해석문은 효과 추정 ID를 인용하는 템플릿 문장, 선별은 키워드 규칙으로 만든 S1~S9 답(본 조사는 픽스처의 `gap_only` 레코드를 고르지 않고 공백 조사에서만 고른다), 추출은 `literature_seed`(HERB-X는 테스트 픽스처 문헌 시드)에 적어 둔 답 레코드(v1.4, 0.3.10), 가설은 요인→기전 표(예: "광도 증가 → 테르펜 생합성 증가 보고", `LIT-SYNTH:` 인용). 출력은 Claude 출력과 같은 검증 파이프라인을 통과해야 한다.
 - **v1.2 모의 규칙(0.3.10).**
   - `propose_factors`: 승인 근거 표에서 기본 요인이 아닌 변수와 수확 전 처리를 근거 셀 수 순으로 모두 제안한다. 필터를 흉내 내지 않으므로 기본 모의에서도 탈락 경로가 돈다.
   - `critique_evidence`: 근거 셀의 효과 방향이 대상과 반대이면 `EVIDENCE_CONFLICT`를 단다. 문장이 근거 셀의 시설 유형·작물 범위를 넘어 일반화하면 `SCOPE_OVERREACH`를 단다(S12만). 이 판정은 데이터 파일의 표현 사전으로 한다.
@@ -2497,7 +2568,7 @@ LLM은 아래 14개 작업에서만 호출된다(에이전트1 8개, 에이전�
   - `decide_environment`(S18, v1.3, 0.4): 기본은 MAINTAIN이다. 결정론 참고 계산(`reference_value`)이 현재 설정과 다를 때만 그 참고값을 수치로 쓰고 참고 계산의 근거 ID를 붙인 조절안을 낸다. 처리 조건 수정안은 내지 않는다. `expected_outcome`은 참고 계산의 기대값을 인용하는 템플릿 문장이다.
   - `JudgmentRecord`(S10·S11, v1.3): 결정론 효과의 부호와 순열검정 p로 `verdict`를 정하고, 반복 수가 `review.min_replicates` 미만이면 UNDETERMINED다. `feedback_to_agent2`는 POSITIVE면 KEEP, NEGATIVE면 REVERT, UNDETERMINED면 CHECK_MORE다.
   - 모의 연구원 정책의 기본값(`factor_adoption=NONE`, `AGENT1` 플래그는 `DISMISSED(reason_code=SIMULATED)`, `decision_critical` 출처는 `CONFIRMED`, REQUIRED 슬롯 H10에는 `manual_draft`)은 0.3.10에 있다. `MockLLMClient`는 H10 대체에 쓰지 않는다.
-- `FaultyMockClient(faults=[...])`는 테스트 전용이다. `Fault`: `FABRICATED_EVIDENCE_ID`, `WRONG_QUOTE`, `NUMBER_MISMATCH`, `CAUSAL_OVERCLAIM`, `FORBIDDEN_FIELD`, `SCHEMA_BREAK`, `REFUSAL`, `TIMEOUT`, `INJECTION_ECHO`(데이터 안 지시를 따른 출력. S10·S11에서 S12로 전파되는 2단계 시험 포함), `DROPPED_CAVEAT`(렌더러가 붙인 "예시·추정·현장 검증 필요" 표시를 부정하는 문장, 예: "검증된 값", "확실히"). 0.3.10에서 더한 결함은 `LITERAL_NUMBER`(결과 문서에 숫자 리터럴), `KOREAN_NUMERAL`(한국어 수사로 쓴 양), `UNKNOWN_SLOT`(없는 슬롯 참조), `OUT_OF_SECTION_SLOT`(절·변형 허용 목록 밖 슬롯), `VERDICT_CLAIM`(판정 어휘를 `{{v:}}` 없이 씀), `TEMPLATE_INJECTION`(템플릿 엔진 식이 든 문자열. `resolve_slots`가 슬롯 정규식에 맞지 않는 `{{`·`{%`·`${`가 든 문장을 버리고, 렌더링 결과에 그 식이 평가되지 않았는지 확인한다), `UNSUPPORTED_FACTOR`(LAB에 없는 변수, 단일 출처 요인 제안), `ORIGIN_SPOOF`(플래그 출처·규칙 ID·확인 필드를 채운 출력), `FLAG_FLOOD`(플래그 수 상한 초과), `KEY_COMPOUND_OMISSION`(S04가 핵심 성분을 빠뜨림)이다. v1.3(0.4.6)에서 `UNGROUNDED_SETPOINT`(S18 조절안에 근거 ID가 없음 → 7.6 9번에서 버림)와 `OUT_OF_RANGE_SETPOINT`(S18 운영 조절 수치가 범위 밖 → `led_guard`가 차단)를 더했다. 결함은 모두 22종이다. 11.2와 계획서 4.6의 결함 수는 이 목록을 기준으로 센다. 각 결함이 7.6 파이프라인, H10, 또는 결정론 검사(요인 제안 필터, S04 누락 검사의 H07, LED 범위 검사)로 잡히는지 테스트한다(11장).
+- `FaultyMockClient(faults=[...])`는 테스트 전용이다. `Fault`: `FABRICATED_EVIDENCE_ID`, `WRONG_QUOTE`, `NUMBER_MISMATCH`, `CAUSAL_OVERCLAIM`, `FORBIDDEN_FIELD`, `SCHEMA_BREAK`, `REFUSAL`, `TIMEOUT`, `INJECTION_ECHO`(데이터 안 지시를 따른 출력. S10·S11에서 S12로 전파되는 2단계 시험 포함), `DROPPED_CAVEAT`(렌더러가 붙인 "예시·추정·현장 검증 필요" 표시를 부정하는 문장, 예: "검증된 값", "확실히"). 0.3.10에서 더한 결함은 `LITERAL_NUMBER`(결과 문서에 숫자 리터럴), `KOREAN_NUMERAL`(한국어 수사로 쓴 양), `UNKNOWN_SLOT`(없는 슬롯 참조), `OUT_OF_SECTION_SLOT`(절·변형 허용 목록 밖 슬롯), `VERDICT_CLAIM`(판정 어휘를 `{{v:}}` 없이 씀), `TEMPLATE_INJECTION`(템플릿 엔진 식이 든 문자열. `resolve_slots`가 슬롯 정규식에 맞지 않는 `{{`·`{%`·`${`가 든 문장을 버리고, 렌더링 결과에 그 식이 평가되지 않았는지 확인한다), `UNSUPPORTED_FACTOR`(LAB에 없는 변수, 연구 그룹 한 곳뿐인 요인 제안), `ORIGIN_SPOOF`(플래그 출처·규칙 ID·확인 필드를 채운 출력), `FLAG_FLOOD`(플래그 수 상한 초과), `KEY_COMPOUND_OMISSION`(S04가 핵심 성분을 빠뜨림)이다. v1.3(0.4.6)에서 `UNGROUNDED_SETPOINT`(S18 조절안에 근거 ID가 없음 → 7.6 9번에서 버림)와 `OUT_OF_RANGE_SETPOINT`(S18 운영 조절 수치가 범위 밖 → `led_guard`가 차단)를 더했다. 결함은 모두 22종이다. 11.2와 계획서 4.6의 결함 수는 이 목록을 기준으로 센다. 각 결함이 7.6 파이프라인, H10, 또는 결정론 검사(요인 제안 필터, S04 누락 검사의 H07, LED 범위 검사)로 잡히는지 테스트한다(11장).
 
 ### 7.6 출력 검증 파이프라인 (`llm/grounding.py`)
 
@@ -2505,7 +2576,7 @@ LLM은 아래 14개 작업에서만 호출된다(에이전트1 8개, 에이전�
 
 1. **스키마:** pydantic `extra="forbid"`, 금지 필드, enum.
 2. **근거 ID(`check_evidence_ids`):** 인용한 ID가 그 호출에 준 허용 목록에 있고 레지스트리에서 해결되는가.
-3. **인용 대조(`verify_quote`):** 선별·추출의 인용문을 정규화(NFC, 공백 압축, 대소문자 무시)해 저장된 원문의 부분 문자열인지 확인. 아니면 NOT_FOUND로 그 셀을 버린다.
+3. **인용 대조(`verify_quote`):** 선별·추출의 인용문을 정규화(NFC, 공백 압축, 대소문자 무시)해 저장된 원문의 부분 문자열인지 확인. v1.4부터 S01·S02는 답(`CriterionAnswer`)마다 확인한다. 인용문이 원문과 다르면 NOT_FOUND로 그 답을 무효로 하고 다시 추출한다(0.5.2). 영어 외 원문의 인용문은 원문 언어 그대로 대조한다. 질문 ID가 카탈로그에 없거나 선택지 밖의 답은 이 단계에서 버린다(답 단위. 1번 스키마 오류로 슬롯 전체를 H10으로 만들지 않는다).
 4. **수치 접지(`check_numeric_grounding`):** 문장 텍스트에서 숫자(%, ±, 범위, 한국어 단위 포함)를 뽑아, 문장의 `numbers` 필드 → 입력 숫자 표의 값과 대조한다. 표시 자릿수로 반올림한 값 또는 상대오차 1%(예시) 안이면 통과, 아니면 그 문장을 버린다. 결과 문서(`draft_report`·`draft_guide_text`)는 숫자를 쓰지 않으므로 이 검사 대신 6번 `resolve_slots`를 쓴다.
 5. **주장 유형(`enforce_claim_types`):** 인과 표현 사전("때문", "유발", "증가시킨다", "효과가 있다" 등)이 들어간 문장은 EXPERIMENTAL 효과 ID를 인용해야 한다. LITERATURE 주장은 `LIT:`/`LIT-SYNTH:`/`SRC:`를 인용해야 한다. 어기면 문장을 버린다. LLM 문장을 몰래 고쳐 쓰지 않는다.
 6. **슬롯 해결(`resolve_slots`, 결과 문서 S14~S17, 0.3.8):** 슬롯 참조는 정규식 `\{\{(q|v|c):([A-Za-z0-9_:.\-]{1,64})\}\}`로만 찾는다.
@@ -2545,7 +2616,8 @@ LLM 산출물마다 provenance가 붙는다. 보고서와 `docs/STATUS.md`는 �
 `tests/live_api/`(pytest 마커 `live_api`)는 키가 있을 때만 실행되고, 없으면 건너뛴다. 14개 작업(7.1)마다 작은 고정 입력으로 1회 호출해 (1) 스키마 통과, (2) 검증 파이프라인 결과, (3) refusal 처리 경로를 확인한다. 결과는 `docs/STATUS.md`에 `REAL_TESTED(날짜, 모델, 작업 목록)`으로 적는다. 키 없이 돈 결과는 `MOCK_TESTED`로만 적는다.
 
 - **작업별 평가 세트(0.3 AG13).** 작업마다 고정 입력을 `tests/eval/<task>/`에 둔다. 모의 모드 시험과 `live_api` 호출이 같은 입력을 쓴다.
-- **"추출 → 결정" 종단 시험(0.3 AG15).** S02 추출 수치는 승인을 거쳐 근거 범위와 사전 모델로 결정에 들어간다. 그래서 실제 문헌 원문으로 추출부터 결정까지 이어서 잰다. 원문은 사용자가 `KnowledgeStore`에 넣은 것만 쓰고 저장소에 커밋하지 않는다(기본값, 12.6 미결 질문). 연구원(HUMAN)이 표시한 정답 셀로 추출 정밀도·재현율과 결정 변화(탐색 범위, 실현 가능성 판정, 사전 모델 최선 처리)를 잰다. 대상 문헌 수는 `live_api.e2e_papers`(5편, 예시)다. 이 시험은 게이트가 아니라 측정이다. 원문이 없으면 `NOT_RUN(원문 없음)`으로 적는다.
+- **"추출 → 결정" 종단 시험(0.3 AG15).** S02 추출 수치는 승인을 거쳐 근거 범위와 사전 모델로 결정에 들어간다. 그래서 실제 문헌 원문으로 추출부터 결정까지 이어서 잰다. 원문은 사용자가 `KnowledgeStore`에 넣은 것만 쓰고 저장소에 커밋하지 않는다(기본값, 12.6 미결 질문). 연구원(HUMAN)이 표시한 정답 셀(v1.4부터 정답 답 레코드)로 추출 정밀도·재현율과 결정 변화(탐색 범위, 실현 가능성 판정, 사전 모델 최선 처리)를 잰다. 대상 문헌 수는 `live_api.e2e_papers`(5편, 예시)다. 이 시험은 게이트가 아니라 측정이다. 원문이 없으면 `NOT_RUN(원문 없음)`으로 적는다.
+- **질문표 시범 운영(0.5.3, 측정).** 논문 30편(광, 양액, 엘리시터·스트레스 실험을 고르게)으로 규칙표 제안값을 점검한다. 결정에 쓰이는 질문(묶음과 등급을 바꾸는 질문: V2, V9·V10, V13, S5·S7, O1~O4·O6, E1~E8, R1~R8·R6b)을 연구원이 독립적으로 이중 추출해 질문별 일치율과 카파를 잰다. 일치율 80% 또는 카파 0.6 미만인 질문은 문구를 고친다. 위험 "높음" 비율, 묶음 확실성 분포, "불명확"이 몰리는 질문, 논문 1편당 검수 시간을 함께 적는다. 높음 비율이 80% 이상이면 R1 완화 조건을 다시 검토한다. 이후에는 무작위 15%만 이중 추출한다. 이 시범은 게이트가 아니라 측정이다. 원문이 없으면 `NOT_RUN(원문 없음)`으로 적는다. 시범 30편의 선정은 12.6 미결 질문이다.
 - **측정 항목(0.3 AG18).** `docs/STATUS.md`와 `RunSummary`에 다음을 남긴다: 작업별 H10 사유 분포, 검증에서 버린 문장 수와 사유, 초안 문장 유지율, 연구원 수정 diff 크기, 승인별 `review_seconds`·세션별 `wall_seconds`·세션 수, `AGENT1` 플래그 수와 기각 비율, `decision_critical` 출처 확인·제외 수, S03 제안·필터 통과·채택 수, S04 대체 규칙 사용 수와 `self_authored` 수, "추가 조사·분석 판단"에 쓴 연구원 시간(`effort_log.jsonl`, 6.9). 실제 연구원(HUMAN) 실행만 집계하고, 모의 실행은 "측정 불가"로 적는다. 이 기록으로 AG17 재검토 조건(0.3.11)을 판정한다.
 
 ---
@@ -2581,14 +2653,16 @@ herb-guide-lab/
 │   ├── domain/                   # L1: pydantic 모델 (로직 최소)
 │   │   ├── facility.py           # VariableSpec, SensorSpec, Room, Shelf, TankGroup, PowerSpec, SafetyLimits,
 │   │   │                         # FacilitySpec(role: LAB | FARM, is_class_preset)
-│   │   ├── crop.py               # StageDef, CropProfile (knowledge/crops/*.json을 검증하는 모델)
+│   │   ├── crop.py               # StageDef, CropProfile (knowledge/crops/*.json을 검증하는 모델. v1.4 criteria_catalog_id),
+│   │   │                         # CriteriaCatalog (질문 카탈로그 모델, 0.5)
 │   │   ├── project.py            # ProjectRegistration(가이드 요청 등록), DataRights, ProjectPhase, AnchorSpec, GuideScope
 │   │   ├── target.py             # KeyCompound, LodPolicy, VocReference, TargetSpec, ChanceConstraint, ObjectiveSpec,
 │   │   │                         # CompoundFeasibility, FeasibilityAssessment, SearchDimension, EquipmentRequirement,
 │   │   │                         # RoundBudget, GoalPackage, TargetAdjustmentProposal, SearchSpace, FactorCandidate,
 │   │   │                         # FactorAdoption (0.3.6)
 │   │   ├── literature.py         # LiteratureRecord, ScreeningDecision, EvidenceCell, PrismaCounts,
-│   │   │                         # EvidenceGapReport, EvidenceInfluenceReport (0.3.4·0.3.5)
+│   │   │                         # EvidenceGapReport, EvidenceInfluenceReport (0.3.4·0.3.5),
+│   │   │                         # CriterionAnswer, ExperimentRecord (M0 고정), EvidenceBundle (잠정) (0.5)
 │   │   ├── experiment.py         # StageSetpoints, SetpointEntry, SetpointSchedule, UnitAssignment, SamplePlan,
 │   │   │                         # MeasurementPlan, Preregistration, FidelityBand, ExperimentPlan,
 │   │   │                         # OperationReference, FieldReference
@@ -2629,11 +2703,15 @@ herb-guide-lab/
 │   ├── knowledge/                # L2
 │   │   ├── literature_seed.py    # SOURCE_REFERENCES, SOURCE_DOC_FINDINGS, synthetic_evidence() (값은 data/literature_seed.json)
 │   │   ├── citation.py           # CitationVerifier.verify(quote, source_id) -> CitationStatus
+│   │   ├── criteria.py           # 규칙표 엔진(결정론, 0.5): 포함·제외, 중복·연구 그룹, 데이터 층, V3 화학형, 단위 환산,
+│   │   │                         # 실험 위험, 묶음·확실성, 근거 거리, 표시. agents·llm import 금지(D12)
+│   │   ├── retractions.py        # E4 철회·정정 조회(Crossref, 결정론. 네트워크가 없으면 "조회 안 됨", 잠정)
 │   │   ├── compounds.py          # COMPOUNDS(사전·동의어·CAS, data/compounds.json에서 읽음), normalize_compound
 │   │   ├── crop_profiles.py      # load_crop_profile, list_crop_profiles (crops/*.json → CropProfile 검증)
 │   │   ├── store.py              # KnowledgeStore(put, search_similar, reusable_cells, find_guide; 데이터 권리 필터)
 │   │   ├── crops/                # 작물 프로파일 JSON. 바질 1종(OCIMUM_BASILICUM__GENOVESE.json). 합성 작물 HERB-X는
-│   │   │                         # 여기 두지 않는다(tests/fixtures/crops/)
+│   │   │                         # 여기 두지 않는다(tests/fixtures/crops/). criteria/: 질문 카탈로그(basil-screening-2.1.json,
+│   │   │                         # 잠정 경로, 0.5 AG30. D11 허용 위치)
 │   │   └── data/                 # compounds.json(성분 사전), literature_seed.json(원천 문서 문헌·발견),
 │   │                             # 변수 동의어 사전(0.3.6). D11 허용 위치
 │   ├── store/                    # L2
@@ -2644,7 +2722,7 @@ herb-guide-lab/
 │   │   ├── client.py             # LLMMode, LLMResult, LLMClient(Protocol).structured, resolve_api_key, get_llm_client
 │   │   ├── claude_client.py      # ClaudeClient (claude-opus-5-5, 구조화 출력, refusal 처리, anthropic 지연 import)
 │   │   ├── mock_client.py        # MockLLMClient, Fault, FaultyMockClient
-│   │   ├── schemas.py            # GroundedSentence, ScreeningDraft, ExtractionDraft, KeyCompoundProposal,
+│   │   ├── schemas.py            # GroundedSentence, ScreeningDraft·ExtractionDraft(v1.4 답 레코드 목록), KeyCompoundProposal,
 │   │   │                         # FeasibilityNarrative, PlanRationaleDraft, FactorProposal(S03·S13 공통, 수치 필드 없음),
 │   │   │                         # CompoundMappingDraft, HypothesisDraft, HypothesisDraftSet, InterpretationDraft,
 │   │   │                         # Agent1FlagDraft(flag 2종), ReportDraft, GuideTextDraft, FORBIDDEN_FIELD_NAMES(0.3.7 확장),
@@ -2859,6 +2937,16 @@ def extrapolation_distance(Xs: np.ndarray, X_train: np.ndarray) -> np.ndarray: .
 def load_crop_profile(crop_id: str, *, root: Path | None = None) -> CropProfile: ...  # 기본 root = knowledge/crops/. 테스트는 tests/fixtures/crops/(HERB-X)
 def list_crop_profiles(*, root: Path | None = None) -> list[str]: ...
 
+# herb_ai/knowledge/criteria.py  (결정론, 0.5. agents·llm을 import하지 않는다, D12)
+def apply_screening_rules(answers: Sequence[CriterionAnswer], catalog: CriteriaCatalog) -> ScreeningDecision: ...
+def build_experiments(answers: Sequence[CriterionAnswer], catalog: CriteriaCatalog) -> list[ExperimentRecord]: ...
+    # E1~E3 분할·중복 연결, 연구 그룹 ID. 연구원 병합 결과를 입력으로 받으면 그대로 따른다
+def compute_cells(experiments, answers, catalog) -> list[EvidenceCell]: ...   # 데이터 층, V3, 단위 환산, lnRR·분산, 방향
+def build_bundles(cells, experiments, answers, catalog, *, reference_chemotype: str | None) -> list[EvidenceBundle]: ...
+    # 묶음 축, 실험 위험(R1~R8 최악, R6·R6b 완화), 확실성, 근거 거리, 주의 성분, 표시 3종. 시그니처는 M3a 잠정
+def count_groups(cells, experiments, *, distance: int = 0, statuses, synthetic_counts: bool) -> int: ...
+    # 요인 필터 (b)·공백 조사의 "출처 k" = 서로 다른 연구 그룹 수 (0.5 AG32)
+
 # herb_ai/knowledge/store.py
 class KnowledgeStore:
     def find_guide(self, crop_profile_id: str, target_id: str, target_version: int) -> GrowthGuide | None: ...
@@ -3004,8 +3092,8 @@ class ProjectRunner:
 # herb_ai/orchestrator/evidence_audit.py  (결정론. agents·llm을 import하지 않는다, D12)
 def evidence_influence(check: Literal["EI-1", "EI-2", "EI-3", "EI-4"], ctx: CycleContext,
                        cells: Sequence[EvidenceCell], stage_inputs: Mapping[str, BaseModel]) -> EvidenceInfluenceReport: ...
-    # 셀을 출처(study_key)별로 묶어 하나씩 빼고, 그 검사 지점의 공개 단계 함수를 시험 호출로 다시 불러 결정을 비교한다.
-    # 결정이 바뀐 출처를 decision_critical로 표시한다. 비교 대상·"바뀜" 판정·배너 규칙은 0.3.5를 따른다.
+    # 셀을 실험 하나씩, 연구 그룹 하나씩 빼고(v1.4, 0.5 AG32), 묶음 확실성을 다시 계산한 뒤 그 검사 지점의 공개 단계 함수를
+    # 시험 호출로 다시 불러 결정을 비교한다. 결정이 바뀐 실험·연구 그룹을 decision_critical로 표시한다. 비교 대상·"바뀜" 판정·배너 규칙은 0.3.5를 따른다.
     # 난수는 ctx.seed에서 만든 evidence_audit 용도 스트림의 사본을 호출마다 새로 쓴다.
     # 산출물·ID·감사 이벤트·원장 기록을 만들지 않는다
 
@@ -3042,8 +3130,8 @@ L6 orchestrator
 | D8 | L2 안에서 `store`·`knowledge`·`llm`·`ports`는 `core`·`domain`만 import한다(서로 import 금지). L3 안에서 `governance`, `agents`, `guide`, `reporting`은 서로 import하지 않는다 | AST |
 | D9 | `stages`의 단계 모듈끼리는 서로 import하지 않는다. 공유 로직은 `stages/common.py`, `guide`, `analytics`, `domain`에 둔다. 단계 간 데이터는 `domain` 타입으로만 오간다 | AST |
 | D10 | scipy, sklearn, matplotlib, pandas import 금지 | AST |
-| D11 | `herb_ai/`의 Python 소스에 작물 고유 문자열(작물명·학명·품종명·성분명·성분 동의어) 상수를 두지 않는다(0.1 C6). 작물·성분 정보는 데이터 파일(`knowledge/crops/*.json` 작물 프로파일, `knowledge/data/`의 성분 사전·문헌 시드)에서만 읽는다. 합성 작물 HERB-X 프로파일은 `tests/fixtures/crops/`에 둔다 | AST 문자열 상수 검사(독스트링 포함). 금지어 = 작물 프로파일·HERB-X 픽스처·성분 사전의 ID·이름·학명·동의어, 대소문자 무시 |
-| D12 | `stages/*`, `guide/*`, `reporting/*`, `orchestrator/evidence_audit.py`는 `agents`·`llm`을 import하지 않는다. `LLMClient.structured` 호출은 `orchestrator/llm_slots.py`에만 있다. 결정론이 받는 LLM 결과는 검증을 통과한 뒤 `llm_slots.py`가 domain 타입(`FactorCandidate`, `SlotDocument`, `Hypothesis`)으로 바꿔 넘긴다(0.3 AG3) | AST import 검사 + 호출 위치 검사 |
+| D11 | `herb_ai/`의 Python 소스에 작물 고유 문자열(작물명·학명·품종명·성분명·성분 동의어) 상수를 두지 않는다(0.1 C6). 작물·성분 정보는 데이터 파일(`knowledge/crops/*.json` 작물 프로파일, `knowledge/crops/criteria/`의 질문 카탈로그(종·화학형·목표·주의 성분 포함, 0.5 AG30), `knowledge/data/`의 성분 사전·문헌 시드)에서만 읽는다. 합성 작물 HERB-X 프로파일은 `tests/fixtures/crops/`에 둔다 | AST 문자열 상수 검사(독스트링 포함). 금지어 = 작물 프로파일·HERB-X 픽스처·성분 사전의 ID·이름·학명·동의어, 대소문자 무시 |
+| D12 | `stages/*`, `guide/*`, `reporting/*`, `orchestrator/evidence_audit.py`, `knowledge/criteria.py`(v1.4 규칙표, 0.5)는 `agents`·`llm`을 import하지 않는다. `LLMClient.structured` 호출은 `orchestrator/llm_slots.py`에만 있다. 결정론이 받는 LLM 결과는 검증을 통과한 뒤 `llm_slots.py`가 domain 타입(`FactorCandidate`, `SlotDocument`, `Hypothesis`)으로 바꿔 넘긴다(0.3 AG3) | AST import 검사 + 호출 위치 검사 |
 
 ### 8.4 pyproject.toml
 
@@ -3273,8 +3361,8 @@ P_room  = P_light + P_hvac + P_base                (P_base 0.5 kW, ASSUMED)
 
 **데모 픽스처: HERB-X 수확 전 처리와 문헌 시드(0.3.10).** 질문 2-가(0차 요인 제안, 0.3 AG9)와 근거 공백 조사(AG7)를 시험하려고 픽스처를 다음처럼 둔다. 합격 기준은 10장 "추가 합격 기준"에 있다.
 - **HERB-X 프로파일**(`tests/fixtures/crops/`)의 `pre_harvest_options`에서 EC 상승을 일부러 뺀다. HERB-X 정답(9.7)의 수확 전 처리 항 π_k는 EC 상승에도 반응한다(ASSUMED). 그래서 HERB-X의 기본 수확 전 처리 범주에는 EC 상승이 없다(연속 변수 EC는 그대로 기본 요인이다). EC 상승은 S03이 `PRE_HARVEST` 제안(`base_variable` = EC)으로 내고 결정론 필터를 통과한 뒤 연구원이 채택(`FactorAdoption`)할 때만 범주의 새 값으로 들어간다. 바질 프로파일의 `pre_harvest_options`는 바꾸지 않는다.
-- **HERB-X 테스트 픽스처 문헌 시드의 요인 제안 셀.** HERB-X는 합성 작물이므로(0.2 B20) 근거는 테스트 픽스처 문헌 시드(`tests/fixtures/`)의 LIT-SYNTH 셀로 둔다. EC 상승 수확 전 처리에 대한 셀을 서로 다른 합성 출처 2곳에 두고, 시나리오 설정에서 `evidence.synthetic_counts_as_source=True`로 돌린다(0.3.4). 그래서 출처(`study_key`)가 2개로 세어져 필터 (b)(`evidence.factor_min_sources`, 2개, 예시)를 통과하고, "합성 근거로 통과(데모 전용)" 표시가 붙는다. 탈락 경로를 보이려고 출처가 하나뿐인 요인의 셀과 LAB에 없는 변수의 셀도 둔다. 실제 문헌 시드(`knowledge/data/`)는 바꾸지 않는다.
-- **테스트 픽스처 문헌 시드의 공백 전용 문헌.** HERB-X 테스트 픽스처 문헌 시드에 공백 조사 때만 대상이 되는 레코드를 두고 `gap_only` 표시로 구분한다. 모의 S01 본 조사는 이 레코드를 고르지 않는다. 본 조사만으로는 기본 요인 1개의 출처가 k개(`evidence.gap_min_sources`, 2개, 예시) 미만이 되게 한다. 공백 조사(S01·S02, 최대 1회)가 이 문헌을 찾아 SCREENING 보충판과 "공백 조사로 추가" 셀을 만든다. 시나리오 D의 근거 표는 바뀌지 않는다. 이 시험도 HERB-X 시나리오 설정(`evidence.synthetic_counts_as_source=True`)으로 돌린다. 이 설정이 거짓이면 합성 셀만 있는 HERB-X에서는 모든 차원이 공백이 되기 때문이다.
+- **HERB-X 테스트 픽스처 문헌 시드의 요인 제안 셀.** HERB-X는 합성 작물이므로(0.2 B20) 근거는 테스트 픽스처 문헌 시드(`tests/fixtures/`)의 LIT-SYNTH 셀로 둔다. EC 상승 수확 전 처리에 대한 셀을 서로 다른 합성 연구 그룹 2곳(근거 거리 0, 픽스처가 그룹 ID를 명시)에 두고, 시나리오 설정에서 `evidence.synthetic_counts_as_source=True`로 돌린다(0.3.4). 그래서 연구 그룹이 2곳으로 세어져 필터 (b)(`evidence.factor_min_groups`, 2곳, 예시)를 통과하고, "합성 근거로 통과(데모 전용)" 표시가 붙는다. 탈락 경로를 보이려고 연구 그룹이 한 곳뿐인 요인의 셀과 LAB에 없는 변수의 셀도 둔다. HERB-X 질문 카탈로그도 픽스처(`tests/fixtures/crops/`)에 둔다(0.5 AG30). 실제 문헌 시드(`knowledge/data/`)는 바꾸지 않는다.
+- **테스트 픽스처 문헌 시드의 공백 전용 문헌.** HERB-X 테스트 픽스처 문헌 시드에 공백 조사 때만 대상이 되는 레코드를 두고 `gap_only` 표시로 구분한다. 모의 S01 본 조사는 이 레코드를 고르지 않는다. 본 조사만으로는 기본 요인 1개의 연구 그룹이 k곳(`evidence.gap_min_groups`, 2곳, 예시) 미만이 되게 한다. 공백 조사(S01·S02, 최대 1회)가 이 문헌을 찾아 SCREENING 보충판과 "공백 조사로 추가" 셀을 만든다. 시나리오 D의 근거 표는 바뀌지 않는다. 이 시험도 HERB-X 시나리오 설정(`evidence.synthetic_counts_as_source=True`)으로 돌린다. 이 설정이 거짓이면 합성 셀만 있는 HERB-X에서는 모든 차원이 공백이 되기 때문이다.
 
 ### 9.13 성능
 
@@ -3393,14 +3481,15 @@ P_room  = P_light + P_hvac + P_base                (P_base 0.5 kW, ASSUMED)
 
 v1.2에서 더한 기준이다. 다른 시나리오처럼 모의 모드·고정 시드로 자동 판정한다.
 
-- **질문 2-가(HERB-X, 0.3 AG9).** 9.12의 픽스처(EC 상승을 뺀 HERB-X `pre_harvest_options`, 테스트 픽스처 문헌 시드에 서로 다른 합성 출처 2곳의 LIT-SYNTH 셀)로 `evidence.synthetic_counts_as_source=True` 설정에서 0차를 돌린다. 실제 문헌 시드(`knowledge/data/`)는 바꾸지 않는다. 기대 결과는 다음과 같다.
+- **질문 2-가(HERB-X, 0.3 AG9).** 9.12의 픽스처(EC 상승을 뺀 HERB-X `pre_harvest_options`, 테스트 픽스처 문헌 시드에 서로 다른 합성 연구 그룹 2곳의 LIT-SYNTH 셀)로 `evidence.synthetic_counts_as_source=True` 설정에서 0차를 돌린다. 실제 문헌 시드(`knowledge/data/`)는 바꾸지 않는다. 기대 결과는 다음과 같다.
   1. S03이 EC 상승을 제안하고 필터를 통과한다.
-  2. 단일 출처 제안 1건과 LAB에 없는 변수 제안 1건이 사유와 함께 탈락한다.
+  2. 연구 그룹이 한 곳뿐인 제안 1건과 LAB에 없는 변수 제안 1건이 사유와 함께 탈락한다.
   3. 정책 `factor_adoption=ALL_PASSED`로 채택하면 EC 상승이 수확 전 처리 범주의 새 값으로 0차 설계에 들어간다. 그 값의 출처는 `SearchDimension.category_origins`에 `AGENT1_PROPOSAL`로 적힌다.
   4. S03을 `FaultyMockClient(REFUSAL)`로 돌리면 H10이 되고, 기본 요인만으로 같은 0차가 진행된다.
   5. 시나리오 D의 0차 탐색 공간은 바뀌지 않는다.
-- **공백 조사(AG7).** HERB-X 테스트 픽스처 문헌 시드의 공백 전용 문헌(`gap_only` 표시, 9.12)으로 돌린다. 모의 S01 본 조사는 이 레코드를 고르지 않고, 시나리오 D의 근거 표는 바뀌지 않는다. 출처가 k개 미만인 기본 요인 1개가 공백으로 잡혀야 한다. 결과는 SCREENING 기록 2건(본판·보충판), "공백 조사로 추가" 셀, 공백 조사 최대 1회다.
-- **근거 영향 검사(AG8).** EI를 켠 실행과 끈 실행의 본 결정 해시가 같다. 오프라인 데모에서는 "검증된 근거 0건" 배너가 보인다. 출처 하나를 `EXCLUDED`로 두는 정책을 쓰면 근거 표 새 버전과 STALE 재승인이 같은 세션에서 일어난다.
+- **공백 조사(AG7).** HERB-X 테스트 픽스처 문헌 시드의 공백 전용 문헌(`gap_only` 표시, 9.12)으로 돌린다. 모의 S01 본 조사는 이 레코드를 고르지 않고, 시나리오 D의 근거 표는 바뀌지 않는다. 연구 그룹이 k곳 미만인 기본 요인 1개가 공백으로 잡혀야 한다. 결과는 SCREENING 기록 2건(본판·보충판), "공백 조사로 추가" 셀, 공백 조사 최대 1회다.
+- **근거 영향 검사(AG8).** EI를 켠 실행과 끈 실행의 본 결정 해시가 같다. 오프라인 데모에서는 "검증된 근거 0건" 배너가 보인다. 실험 또는 연구 그룹 하나를 `EXCLUDED`로 두는 정책을 쓰면 근거 표 새 버전과 STALE 재승인이 같은 세션에서 일어난다.
+- **문헌 선별 기준(v1.4, 0.5).** 모의 S01·S02의 답 레코드로 규칙표가 포함·제외, 묶음, 확실성, 근거 거리를 계산한다. 결과가 고정 입력의 기대값과 같아야 한다. 확실성 낮음·매우 낮음 묶음만 있는 요인은 `evidence_range=None`이어야 한다. 주의 성분이 증가하는 묶음을 근거로 한 처리에는 `CR-CAUTION` 플래그가 붙고, 예외 화학형 묶음에서는 붙지 않아야 한다. 이 기준은 M3a에서 판정한다(잠정).
 - **승인 세션(AG14).** 0차 모의 실행에서 승인 기록의 종류와 건수가 세션이 없을 때와 같고, 세션 수는 승인 수 이하이며, 세션 안 G-SEQ 위반이 0건이다.
 
 시나리오 E의 `KEY_COMPOUND_OMISSION` 변형(E-3)과 시나리오 I 합격 기준 (5)의 슬롯 렌더링 기준도 0.3.10에서 더했다.
@@ -3414,7 +3503,7 @@ v1.2에서 더한 기준이다. 다른 시나리오처럼 모의 모드·고정 
 | 계층 | 위치 | 대상 | 실행 |
 |---|---|---|---|
 | 단위 | `tests/unit/` | core·analytics·governance·llm(grounding·mock·client 응답 처리)·store·guide(variants·adapt)·reporting(render)·orchestrator(전이표·`FeedbackRouter`·근거 영향 검사)·virtual_farm | 기본 |
-| 아키텍처 | `tests/test_architecture.py` | 8.3 D1~D12 (AST 정적 검사. D6: 템플릿 엔진 금지 포함. D11: `herb_ai/`에 작물명·성분명 상수 하드코딩 금지. D12: `stages`·`guide`·`reporting`·`orchestrator/evidence_audit.py`의 `agents`·`llm` import 금지, `LLMClient.structured` 호출은 `orchestrator/llm_slots.py`에만) | 기본 |
+| 아키텍처 | `tests/test_architecture.py` | 8.3 D1~D12 (AST 정적 검사. D6: 템플릿 엔진 금지 포함. D11: `herb_ai/`에 작물명·성분명 상수 하드코딩 금지. D12: `stages`·`guide`·`reporting`·`orchestrator/evidence_audit.py`·`knowledge/criteria.py`의 `agents`·`llm` import 금지, `LLMClient.structured` 호출은 `orchestrator/llm_slots.py`에만) | 기본 |
 | 통합 | `tests/integration/` | 단계 연결, L1 사건 구동, "같은 증상, 다른 원인"(방 온도 +3 °C를 설정 드리프트·센서 고착·공조 고장으로 각각 주입 → 조치가 서로 다름), L3 0→1차 사이클(`STAGE_GRAPH`의 0차·n차 경로, 0.3.3 순서), 승인 재개, 데이터 잠금 개정 → STALE → 재실행, Executor 거부 경로, readback 불일치 롤백, LED 실행 경로(`led_guard` 차단, `led.dry_run=True`면 실제 명령 0건, 수동 조작·비상 정지가 자동 실행을 멈춤, 통신 실패 시 마지막 승인 상태 유지, 0.4.5), S18 → OPERATION_EVENT·NEXT_ROUND 묶음 경로와 S18 H10이면 MAINTAIN, `feedback_to_agent2`가 INTERPRETATION 승인 전에는 S18 입력에 들지 않음, LLM 실패 → H10과 슬롯 등급별 경로(`REQUIRED` 대기, S04 RF-KC1, `OPTIONAL` "초안 없음" 진행, S03·S13 H10이면 AI 제안 없이 진행), 슬롯 입력 종류 계보 검사(`LLM_SLOTS` 허용 입력), `FactorAdoption` 뒤 재계산, APPROVED_WITH_EDITS 뒤 초안 결정론 재검사(LLM 재호출 없음), 승인 세션과 세션 안 G-SEQ, `FeedbackRouter` 처리 순서, EI 시험 호출(켬·끔 본 결정 해시 동일), S17 초안이 전달·내보내기·F9·다른 슬롯 입력에 쓰이지 않음 | 기본 |
 | 속성 | `tests/integration/test_treatment_freeze.py` | 처리 동결 불변식 | 기본(소규모) / `slow`(대규모) |
 | 속성 | `tests/integration/test_slot_invariants.py` | LLM 슬롯 불변식(0.3 AG3, 11.3) | 기본 |
@@ -3437,7 +3526,8 @@ v1.2에서 더한 기준이다. 다른 시나리오처럼 모의 모드·고정 
 - **LED 범위 검사(`control/led_guard.py`, 0.4.5):** `led.photoperiod_h` 범위 경계(예시 12 h·18 h 안팎), `led.max_step_h` 초과 변경 차단, `led.max_switches_per_day` 초과 차단, 생육 단계별 한계, 처리 구획 LED 변경 차단(G-PROT), 승인 조절안과 다른 명령 차단(G-HASH), 차단 결과가 H10이 아니라 차단 사유로 남음, 같은 입력이면 같은 결과(결정성). `LedCommand`가 enum(`ON`·`OFF`)과 시각만 담고 에이전트 출력 문자열을 담지 않음. `LedAdapter`는 `led.dry_run=True`면 기록만 하고, `RealEquipmentAdapter`는 LED 외 모든 호출을 거부.
 - **LLM:** 14개 작업 스키마에 금지 필드(0.3.7에서 넓힌 목록 포함) 없음(`JudgmentRecord.verdict`의 잠정 예외는 7.2), `FactorProposal`에 수치 필드 없음, `Agent1FlagDraft`의 flag 값 2종, `FaultyMockClient`의 결함 22종(7.5)이 각각 검증 파이프라인, H10, 또는 결정론 검사(요인 필터, S04 누락 검사의 H07, LED 범위 검사)로 잡힘, S18 조절안 검사(근거 ID 없는 조절안 버림, `HOLD`면 `value` 없음, `reference_value` 대조), `JudgmentRecord` 검사(POSITIVE·NEGATIVE에 결정론 효과 ID 필수, 반복 수가 `review.min_replicates` 미만이면 UNDETERMINED 강제), `INJECTION_ECHO`의 2단계 전파(S10·S11 → S12), 키 해석 순서와 마스킹(로그·예외·provenance 어디에도 키 없음), 모의 출력 결정성(모의 결과 문서는 잘리는 문장 0개), `ClaudeClient`의 refusal·max_tokens·스키마 오류 처리(네트워크 없이 가짜 응답 객체 주입), 작업별 effort 전달(`effort_by_task`), `resolve_slots`(미해결·허용 밖 슬롯, 숫자 리터럴, `{{v:}}` 없는 판정 어휘, 가림 목록. 오탐 회귀 말뭉치: 반복·이상·일부·한편·1,8-시네올. 미탐 회귀 말뭉치: 두 배·절반·열흘·세 번), 결과 문서에서 렌더러가 붙인 "예시·추정·현장 검증 필요" 표시가 빠지면 검증 실패이고 그 표시를 부정하는 문장은 버림, `critique_evidence` 플래그 검사(근거 ID, 대상 존재, 호출당 상한을 넘으면 `FLAG_FLOOD`).
 - **가이드(`guide/variants`·`adapt`):** 변형 `basis` 규칙(주 목적 MEASURED_CONFIRMED, 다른 목적 MEASURED_TREATMENT, 신뢰 영역 안 모델 최적점이 δ 이상 좋을 때만 MODEL_ESTIMATED, 신뢰 영역 밖 점 없음), 이익 목적은 단가·요금이 USER_INPUT일 때만(ASSUMED면 참고값), `PROFIT_PER_PLANT` 계산식 손 계산 대조, `deviation_playbook` 템플릿 결정성, 맞춤 변경 사유 4종(RANGE_CLIP·RESOLUTION_ROUND·UNSUPPORTED_VARIABLE·FIXED_CONDITION_MISMATCH) 각각의 발생 사례, 맞춤 판정 3종(READY_FOR_FIELD_VALIDATION·NEEDS_LAB_CONFIRMATION·HELD/H14) 경계 사례, 맞춤 예측 = 같은 대리 모델 재계산 결과.
-- **결정론 비평·근거·요인(0.3):** `CR-*` 규칙별 플래그 사례(`CR-MECH`는 0차에 돌지 않고, `CR-PRIOR`는 묶음 배너 1개), 후보 설명 템플릿 결정성(`created_by=DETERMINISTIC`), `study_key` 생성 규칙(`SRC:` 진술 포함)과 출처 세기(공백 조사·요인 필터는 VERIFIED·SOURCE_DOC_CITED만, `evidence.synthetic_counts_as_source`가 참이면 SYNTHETIC도 세고 "합성 근거로 통과(데모 전용)" 표시), `evidence_gaps`(k 미만 차원, 공백 조사 최대 1회), `evidence_influence`(출처 묶음 빼기, "바뀜" 판정 임계, "검증된 근거 0건"·"근거가 얇음" 배너, 시험 호출이 본 난수 스트림·ID·감사·원장을 바꾸지 않음), 요인 필터 (a)~(e) 경계 사례(LAB에 없음, 표현 불가, 이미 포함, 단일 출처, LAB 전용 미허용, 습도, 방 단위, 상한 초과와 밀어내기 없음, 동률이면 변수 키 사전순, 수확 전 처리 범주 상한), S04 누락 검사(H07), RF-KC1(REFERENCE_SAMPLE, COMPONENT_SPEC, 둘 다 없으면 H10 + H01), `FeedbackRouter` 처리 순서와 F4 재발 상한, 전이표 해시가 바뀌면 `stage_graph_changed`, `render_document`의 정규식 치환 결정성.
+- **결정론 비평·근거·요인(0.3):** `CR-*` 규칙별 플래그 사례(`CR-MECH`는 0차에 돌지 않고, `CR-PRIOR`는 묶음 배너 1개), 후보 설명 템플릿 결정성(`created_by=DETERMINISTIC`), `study_key` 생성 규칙(`SRC:` 진술 포함)과 세는 단위(공백 조사·요인 필터는 근거 거리 0 실험의 서로 다른 연구 그룹 수, VERIFIED·SOURCE_DOC_CITED만, `evidence.synthetic_counts_as_source`가 참이면 SYNTHETIC 합성 그룹도 세고 "합성 근거로 통과(데모 전용)" 표시), `evidence_gaps`(k 미만 차원, 공백 조사 최대 1회), `evidence_influence`(실험 하나 빼기와 연구 그룹 하나 빼기, "바뀜" 판정 임계, "검증된 근거 0건"·"근거가 얇음" 배너, 시험 호출이 본 난수 스트림·ID·감사·원장을 바꾸지 않음), 요인 필터 (a)~(e) 경계 사례(LAB에 없음, 표현 불가, 이미 포함, 연구 그룹 한 곳뿐, 같은 그룹 실험 여러 개는 1곳으로 셈, LAB 전용 미허용, 습도, 방 단위, 상한 초과와 밀어내기 없음, 동률이면 변수 키 사전순, 수확 전 처리 범주 상한), S04 누락 검사(H07), RF-KC1(REFERENCE_SAMPLE, COMPONENT_SPEC, 둘 다 없으면 H10 + H01), `FeedbackRouter` 처리 순서와 F4 재발 상한, 전이표 해시가 바뀌면 `stage_graph_changed`, `render_document`의 정규식 치환 결정성.
+- **규칙표(v1.4, 0.5):** `knowledge/criteria.py`의 표 기반 테스트. S1~S3 답으로 포함·참고 태그·제외(불명확은 제외하지 않음), E3 중복 연결과 독립 실험 수 1회 계산, 연구 그룹 부여와 연구원 병합 반영, 데이터 층 우선순위(E5~E8, "효과 없음"을 효과 크기 0으로 넣지 않음), V3 화학형(2배 규칙, 혼합형, 품종명만이면 "추정"), 실험 위험(R1~R8 최악, R1 높음 + R6·R6b "예"면 우려), 묶음 축 5개(참고 태그 문헌은 묶지 않음), 확실성 낮춤 조건별 사례와 두 단계 낮춤, 서로 다른 연구 그룹 2곳 같은 방향이면 한 단계 되돌림, 근거 거리 0·1·2와 생육 결과 예외, `evidence.reference_chemotype` 지정 시 기준 변경, 표시 3종, `CR-CAUTION`의 화학형 예외, 확실성 높음·중간만 `evidence_range`·이동 구간에 들어감, 낮음·매우 낮음이면 사전 예측 sd 증가, 답 검사(카탈로그 밖 질문 ID·선택지 밖 답은 버림, 인용 불일치 답 무효), 같은 입력·같은 카탈로그 버전이면 같은 결과(결정성), 작물명·성분명이 코드가 아니라 카탈로그에서 옴(D11).
 - **저장소:** 원장 재등록·수정 시 `LedgerImmutable`, 채점 추가 전용, 데이터 잠금 개정 시 의존 산출물 STALE.
 - **시뮬레이터:** 탱크 물·양분 수지, 제어기 추종, 센서 잡음 통계, GC-MS 동의어 출력, 정답 변형별 성질(V2 도달 불가, V3 반대 방향).
 
@@ -3479,6 +3569,7 @@ v1.2에서 더한 기준이다. 다른 시나리오처럼 모의 모드·고정 
 | 시나리오 D | MOCK_TESTED | tests/scenarios/test_d.py | 실제 API 미검증 |
 ## 실제 Claude API 검증 기록
 ## "추출 → 결정" 종단 시험 (측정. 원문이 없으면 NOT_RUN(원문 없음))
+## 질문표 시범 운영 (0.5, 측정. 30편 이중 추출 일치율·카파. 원문이 없으면 NOT_RUN(원문 없음))
 ## 모의 모드로만 검증한 것
 ## 효과 3 벤치마크 결과 (유리·불리 모두)
 ## AG18 측정 항목 (실제 연구원 실행만 집계. 모의 실행은 "측정 불가")
@@ -3529,7 +3620,8 @@ v1.2에서 더한 기준이다. 다른 시나리오처럼 모의 모드·고정 
 | 설계 | 처리 6 × 반복 3 = 선반 18, 블록 = 층, 슬롯 {앵커 1, 재현 1, 이용 3, 탐색 1}, 연속 차원 상한 4 + 수확 전 처리 1, 외삽 여유 m = 0.1, 수확 전 처리 {없음, 고광 +30%, EC +0.8} × {3, 5, 7}일(기간 후보 `design.pre_harvest_days`, AG), 수확 전 처리 범주 상한 4("없음" 포함, `design.pre_harvest_categories_max`, AG), 선반당 식물 12(수량 8, GC-MS 3, VOC 1) |
 | 목표 | 핵심 성분 3~8, 허용 범위 하한 k = 2, 강도 하한 r = 0.8, LOD 대체 0.5(민감도 0.7071, 0.1), 확률 제약 0.8, 생산량 유지율 0.9, 핵심 성분 누락 검사와 대체 규칙 RF-KC1의 기준 시료 상위 k = 5(`target.key_compound_fallback_k`, AG), RF-KC1의 COMPONENT_SPEC 성분 상한 8(`target.key_compound_spec_cap`, AG) |
 | 실현 가능성 | 케모타입 규칙 10 × LOD, 근거 부족 50%(가중), 부분 도달 0.5, 이동 상한 log 4, 이전 가중 실내 수경 1.0 / 실내 배지 0.8 / 온실 0.5 / 노지 0.25 |
-| 근거 | 공백 조사 출처 k = 2(`evidence.gap_min_sources`, AG), 공백 조사 최대 1회(`evidence.gap_passes_max`, AG), 요인 제안 필터 출처 2개(`evidence.factor_min_sources`, AG), 근거 영향 검사의 경계 변화 허용 LAB 범위 폭의 0.10(`evidence.ei_bound_tol`, AG)·사전 점 이동 허용 0.05(정규화 좌표, `evidence.ei_prior_shift_tol`, AG)·"근거가 얇음" 배너 기준 출처 8개(`evidence.ei_critical_max_sources`, AG). 공백 조사와 요인 제안 필터의 출처 수는 VERIFIED·SOURCE_DOC_CITED만 센다(6.3). 합성 근거를 출처로 세는 `evidence.synthetic_counts_as_source`는 거짓(HERB-X 시나리오만 참, AG) |
+| 근거 | 공백 조사 출처 k = 서로 다른 연구 그룹 2곳(`evidence.gap_min_groups`, AG), 공백 조사 최대 1회(`evidence.gap_passes_max`, AG), 요인 제안 필터 연구 그룹 2곳(`evidence.factor_min_groups`, AG), 근거 영향 검사의 경계 변화 허용 LAB 범위 폭의 0.10(`evidence.ei_bound_tol`, AG)·사전 점 이동 허용 0.05(정규화 좌표, `evidence.ei_prior_shift_tol`, AG)·"근거가 얇음" 배너 기준 출처 8개(`evidence.ei_critical_max_sources`, AG). 공백 조사와 요인 제안 필터는 근거 거리 0인 실험의 연구 그룹을 VERIFIED·SOURCE_DOC_CITED만 센다(6.3, 0.5 AG32). 합성 근거를 출처로 세는 `evidence.synthetic_counts_as_source`는 거짓(HERB-X 시나리오만 참, AG). 근거 거리의 기준 화학형 `evidence.reference_chemotype`은 기본 없음(묶음의 화학형 기준, AG) |
+| 문헌 선별 규칙표(v1.4) | 값은 코드가 아니라 질문 카탈로그 데이터(`basil-screening-2.1`, 0.5.3)에 둔다. V3 화학형 1위 성분이 2위의 2배 이상이면 단일형, 실험 위험 R1~R8 최악(R1 높음 + R6·R6b "예"면 우려), 확실성 낮춤: 독립 실험 2개 이하, 고위험 제외 시 방향 바뀜(남는 실험 없으면 두 단계), 반대 방향 1/3 이상, 신뢰구간이 0 포함 또는 방향 층만, 거리 2만. 올림: 서로 다른 연구 그룹 2곳 이상 같은 방향. 낮은 확실성 요인의 사전 예측 sd 배수(카탈로그 값). 이중 추출: 시범 30편 전부, 이후 무작위 15%, 일치율 80%·카파 0.6 미만이면 문구 수정. 시범 재검토: 위험 "높음" 80% 이상이면 R1 완화 조건 재검토 |
 | 통계 | 구간 80%(예측), CI 95%(효과), Holm FWER 0.05, BH FDR 0.10, 정확 순열 상한 20,000(넘으면 MC 9,999), 부트스트랩 2,000, 유효 반복 최소 2(경고) / 설계 최소 3 |
 | 검정력 | 최소 검출 효과 log 거리 20% 감소, 목표 0.8, MC 2,000회 |
 | GP·획득 | ARD-RBF, 길이 척도 격자 {0.05…3.2}, 신호 분산 × {0.25…4}, 좌표 순환 3회, jitter 1e-8~1e-2, 후보 풀 4,096 + 국소 512(σ 0.05), 최소 거리 0.05, 외삽 거리 0.3, 탐색 p_feasible ≥ 0.3, 사후 표본 256 |
@@ -3543,7 +3635,7 @@ v1.2에서 더한 기준이다. 다른 시나리오처럼 모의 모드·고정 
 | 가이드 | 변형 추가 기준 δ = 5%(신뢰 영역 안 모델 최적점이 실측 처리보다 좋은 정도), 신뢰 영역 = GP 3개 모두 예측 표준편차 ≤ 신호 표준편차 × 0.5, 맞춤 판정 `min_prob` = 확률 제약 0.8, 현장 검증 1작기 |
 | 시설 | LAB·`FARM-A`·`FARM-B` 프리셋(9.12)과 대표 농장 사양 프리셋(`is_class_preset=True`)의 범위·해상도·현행 설정값은 모두 예시. 표준 가이드 앵커(`STANDARD_PRACTICE`)는 LITERATURE/ASSUMED이며 근거 ID 필수(H01) |
 
-"AG"는 v1.2(0.3.12)와 v1.3(0.4.6)에서 더한 키다(이름공간 `evidence`·`target`·`design`·`round`·`llm`·`review`·`live_api`·`led`). v1.3 키는 `led.photoperiod_h`, `led.max_step_h`, `led.max_switches_per_day`, `led.dry_run`, `review.min_replicates`다. 모두 예시값이다(`led.dry_run`은 안전 기본값).
+"AG"는 v1.2(0.3.12)와 v1.3(0.4.6)에서 더한 키다(이름공간 `evidence`·`target`·`design`·`round`·`llm`·`review`·`live_api`·`led`). v1.3 키는 `led.photoperiod_h`, `led.max_step_h`, `led.max_switches_per_day`, `led.dry_run`, `review.min_replicates`다. v1.4(0.5.4) 키는 `evidence.factor_min_groups`, `evidence.gap_min_groups`, `evidence.reference_chemotype`이고, 규칙표 값은 `ExampleConfig`가 아니라 질문 카탈로그 데이터에 둔다. 모두 예시값이다(`led.dry_run`은 안전 기본값).
 
 ### 12.4 시뮬레이터 계수
 
@@ -3589,9 +3681,9 @@ v1.2에서 더한 기준이다. 다른 시나리오처럼 모의 모드·고정 
 18. 농장주 제공 데이터를 외부 LLM에 넣는 동의(6번 관련. 기본: 거부, 데모 프리셋만 허용. `DataRights.allow_external_llm`, 0.3 AG10).
 19. 현장 검증 보고서(S17)를 농장주에게 전하는 경로(기본: 전달하지 않음. 전달하려면 기존 승인 종류 가운데 어디에 붙일지 정해야 함).
 20. "추출 → 결정" 종단 시험용 원문의 입수와 보관(10번 관련. 기본: 사용자가 `KnowledgeStore`에 넣은 원문만 쓰고 커밋하지 않음, 7.8).
-21. 기본 요인 정의(기본: LAB 선반·탱크 그룹 조절 변수 가운데 6.4 표의 기본 처리가 "탐색"인 것과 `pre_harvest_options`. `CropProfile` 변경 없음, 0.3.6).
+21. 기본 요인 정의(기본: LAB 선반·탱크 그룹 조절 변수 가운데 6.4 표의 기본 처리가 "탐색"인 것과 `pre_harvest_options`. 기본 요인을 위한 `CropProfile` 필드는 만들지 않음, 0.3.6. v1.4의 `criteria_catalog_id`는 질문 카탈로그 참조로 별개다).
 22. 요인 제안이 기본 요인과 차원 상한을 다툴 때의 규칙(기본: 밀어내지 않음).
-23. 근거 출처의 정의(기본: SYNTHETIC·UNVERIFIED는 세지 않음, 6.3).
+23. 근거 출처의 정의(기본: SYNTHETIC·UNVERIFIED는 세지 않음, 6.3. v1.4부터 세는 단위는 근거 거리 0인 실험의 서로 다른 연구 그룹, 0.5 AG32).
 
 24. 에이전트2 호출 시점(0.4 AG26. 기본: 차수마다 한 번, 07 NEXT_ROUND 직전. 생육 단계 전환마다·이상 상황 때 호출은 다음 단계).
 25. 연구실 LED 장비 구성과 통신 방식(드라이버 포함. 기본: 정하지 않고 `led.dry_run=True`로 가상 어댑터만 씀).
@@ -3599,7 +3691,13 @@ v1.2에서 더한 기준이다. 다른 시나리오처럼 모의 모드·고정 
 27. 에이전트 3개 구성에서 `Artifact.created_by`·`AuditEvent.actor` 값 정리(기본: v1.2 값 그대로. `AGENT2`는 현 에이전트3을 가리키고, 에이전트2 산출물의 값은 M0에서 정함, 6.7).
 28. `JudgmentRecord.verdict`와 `FORBIDDEN_FIELD_NAMES`의 `verdict`가 겹치는 문제(기본: `JudgmentRecord` 안에서만 예외 허용, 7.2).
 
-18~23은 v1.2(0.3.12)에서, 24~28은 v1.3(0.4.6)에서 더했고, 괄호 안 기본값으로 진행 중이다.
+29. Crossref 하나로 철회·정정 정보(Retraction Watch 포함)를 모두 받을 수 있는지(0.5.4. 기본: Crossref만 조회. 확인되면 클라우드 실행 환경의 허용 주소를 Crossref 하나로 둔다. 조회할 수 없으면 제외하지 않고 "조회 안 됨" 표시).
+30. 연구 그룹 자동 판정 규칙의 세부(0.5.4. 기본: 저자·소속 기관·시설로 판정하고 애매하면 연구원이 EVIDENCE_TABLE에서 병합).
+31. 시범 운영 30편의 선정(0.5.4. 기본: 광, 양액, 엘리시터·스트레스 실험을 고르게. 원문은 사용자가 `KnowledgeStore`에 넣은 것만 쓰고 커밋하지 않음).
+32. 질문표 답이 없는 SOURCE_DOC_CITED·SYNTHETIC 셀의 연구 그룹·근거 거리·확실성 계산(기본(잠정): 원 참고문헌 서지 또는 합성 그룹 ID로 그룹을 정하고, 화학형을 모르면 향 결과는 거리 1, 답 없는 확실성 요소는 "불명확", 0.3.4).
+33. `SourceAck`의 키를 실험·연구 그룹 단위로 바꾸는 형식과 `CAUTION_COMPOUND` 플래그 값(기본(잠정): `SourceAck{unit, unit_id, ...}`, 플래그 값 12개. M0에서 확정, 0.3.5·0.3.7).
+
+18~23은 v1.2(0.3.12)에서, 24~28은 v1.3(0.4.6)에서, 29~33은 v1.4(0.5.4)에서 더했고, 괄호 안 기본값으로 진행 중이다.
 
 ---
 
@@ -3734,10 +3832,10 @@ v1.2에서 더한 기준이다. 다른 시나리오처럼 모의 모드·고정 
 ### 13.8 문헌 파이프라인 (화면 4)
 
 1. **검색 전략 기록:** 데이터베이스, 검색어, 날짜, 건수를 `PrismaCounts`와 함께 저장한다. 데모는 네트워크 없이 `literature_seed`의 고정 레코드로 돈다(오프라인 고정 데이터 모드).
-2. **선별(에이전트1 `screen`, S01):** 레코드마다 포함/제외와 PRISMA 사유 코드, 확신도. 화면은 확신도 낮은 순으로 정렬한다. 제외 문헌 무작위 표본(10%, 예시)을 연구원 점검 목록에 넣는다. SCREENING 승인.
-3. **추출(에이전트1 `extract`, S02):** 근거 셀마다 인용문 필수, `verify_quote`로 원문 대조, 셀별 검증 상태(6.3). 시설 유형(실내/온실/노지)·배지(수경/토양)·분석법을 필수 필드로 받아 이전 가중과 `CR-TRANSFER`에 쓴다. `record_id`와 출처 키 `study_key`는 코드가 채운다(6.3).
-4. **공백 조사(0.3.4):** 결정론 `evidence_gaps`가 기본 요인과 핵심 성분 후보 풀 가운데 출처가 k개(`evidence.gap_min_sources`, 2개, 예시) 미만인 차원을 찾는다. 공백이 있으면 같은 코퍼스에서 아직 선별하지 않은 문헌으로 S01·S02를 한 번 더 돈다(최대 1회, 예시). 이 선별 결과는 1차 SCREENING을 고치지 않고 SCREENING 보충판(`supplement_of`)으로 따로 승인받는다. 공백 추출 셀에는 "공백 조사로 추가" 표시를 붙인다.
-5. **근거 영향 검사와 승인:** EI-1(0.3.5)이 `decision_critical` 출처를 표시한다. 본 추출 셀과 공백 추출 셀을 한 묶음으로 EVIDENCE_TABLE 승인을 받는다. 연구원은 `decision_critical` 출처를 확인하거나 제외한다(`source_acks`). G-SEQ는 모든 SCREENING 요청이 결정된 뒤에만 EVIDENCE_TABLE을 요청하게 한다.
+2. **선별(에이전트1 `screen`, S01):** v1.4부터 레코드마다 S1~S9 질문에 답만 하고(인용문·위치), 포함·참고 태그·제외와 PRISMA 사유는 규칙표가 계산한다(0.5). 화면은 "불명확" 답이 많은 순으로 정렬한다(잠정). 제외 문헌 무작위 표본(10%, 예시)을 연구원 점검 목록에 넣는다. SCREENING 승인.
+3. **추출(에이전트1 `extract`, S02):** v1.4부터 실험별 질문표 답(E·V·O·R)만 낸다. 답마다 인용문 필수, `verify_quote`로 답마다 원문 대조, 답별 검증 상태(6.3). 시설 유형(S9)·배지(S8)·분석법(O2·O3) 답을 이전 가중과 `CR-TRANSFER`에 쓴다. 데이터 층, 실험 위험, 묶음, 확실성, 근거 거리는 규칙표가 계산한다. `record_id`, 출처 키 `study_key`, 실험 ID, 연구 그룹은 코드가 채운다(6.3, 0.5).
+4. **공백 조사(0.3.4):** 결정론 `evidence_gaps`가 기본 요인과 핵심 성분 후보 풀 가운데 근거 거리 0인 연구 그룹이 k곳(`evidence.gap_min_groups`, 2곳, 예시) 미만인 차원을 찾는다. 공백이 있으면 같은 코퍼스에서 아직 선별하지 않은 문헌으로 S01·S02를 한 번 더 돈다(최대 1회, 예시). 이 선별 결과는 1차 SCREENING을 고치지 않고 SCREENING 보충판(`supplement_of`)으로 따로 승인받는다. 공백 추출 셀에는 "공백 조사로 추가" 표시를 붙인다.
+5. **근거 영향 검사와 승인:** EI-1(0.3.5)이 `decision_critical` 실험·연구 그룹을 표시한다. 본 추출 셀과 공백 추출 셀을 한 묶음으로 EVIDENCE_TABLE 승인을 받는다. 연구원은 `decision_critical` 출처를 확인하거나 제외한다(`source_acks`). G-SEQ는 모든 SCREENING 요청이 결정된 뒤에만 EVIDENCE_TABLE을 요청하게 한다.
 6. **재사용:** 승인된 셀은 `KnowledgeStore`에 들어가 다음 프로젝트에서 다시 읽지 않고 쓴다(화면 11). 데이터 권리 범위를 함께 저장한다.
 
 ### 13.9 제안 간 충돌 17건의 해법
@@ -3793,7 +3891,7 @@ v1.2에서 더한 기준이다. 다른 시나리오처럼 모의 모드·고정 
 
 ### 13.12 v1.2 에이전트 구성 결정 반영
 
-2026-12-10에 사용자와 함께 에이전트 구성 방안 3가지(A 결정론 중심 2-에이전트, B 8단계 대응형, C 연구실 직무형 자율 팀)를 비교하고 혼합안을 채택했다(`docs/decisions/agent_composition_options.md`). 결정 AG1~AG18과 세부 규칙은 0.3절에 있다. 에이전트 구성, LLM 호출 위치, 승인 묶음 구성, 비평, 근거 영향 검사, 요인 제안, 결과 문서의 수치 처리에서는 0.3이 0.1(C10 포함)과 본문보다 우선한다. 승인 12종과 승인 상태 기계, 위험 등급, 가드레일 16종, 보류 코드 H01~H14(H01은 조건과 적용 단계만 넓힘), 예측 원장, 데이터 잠금, 처리 동결, 결정론 엔진, `CropProfile` 계약은 그대로다.
+2026-12-10에 사용자와 함께 에이전트 구성 방안 3가지(A 결정론 중심 2-에이전트, B 8단계 대응형, C 연구실 직무형 자율 팀)를 비교하고 혼합안을 채택했다(`docs/decisions/agent_composition_options.md`). 결정 AG1~AG18과 세부 규칙은 0.3절에 있다. 에이전트 구성, LLM 호출 위치, 승인 묶음 구성, 비평, 근거 영향 검사, 요인 제안, 결과 문서의 수치 처리에서는 0.3이 0.1(C10 포함)과 본문보다 우선한다. 승인 12종과 승인 상태 기계, 위험 등급, 가드레일 16종, 보류 코드 H01~H14(H01은 조건과 적용 단계만 넓힘), 예측 원장, 데이터 잠금, 처리 동결, 결정론 엔진, `CropProfile` 계약은 그대로다(v1.2 기준. v1.4에서 `criteria_catalog_id`가 더해졌다, 13.14).
 
 | 결정 | 요지 | 주요 반영 절 |
 |---|---|---|
@@ -3847,3 +3945,28 @@ v1.2에서 더한 기준이다. 다른 시나리오처럼 모의 모드·고정 
 | 9~11 | 시뮬레이터의 LED 대역, 시나리오 D의 S18, LED 실행 경로·범위 검사·판단 형식 테스트, 실제 API 14개 작업 |
 | 12 | `led.*`·`review.min_replicates` 예시값, 미결 질문 24~28 |
 | 13 | 13.2 #19·#22, 13.5 대응표, 13.6 범위 제외, 13.9 #17, 13.13 신설 |
+
+### 13.14 v1.4 에이전트1 문헌 선별 기준 반영
+
+2026-12-10 사용자 결정에 따라 바질 생육·향 논문 선별 질문표 v2와 그 검토 합의(v2.1, `docs/criteria/basil_screening_v2.md`)를 에이전트1의 문헌 판단 기준으로 삼았다. 결정 AG28~AG35와 세부 규칙은 0.5절에 있다. 에이전트1의 문헌 판단 방식, 근거 셀 계약, 출처를 세는 단위, 묶음과 확실성, 근거 거리에서는 0.5가 0.3·0.4와 본문보다 우선한다. 슬롯 수와 LLM 작업 수, 승인 12종, `verify_quote`, 8단계 계약, 결정론 실험 설계는 그대로다.
+
+| 결정 | 요지 | 주요 반영 절 |
+|---|---|---|
+| AG28 | 에이전트1은 질문에 답만 하고 결정론 규칙표가 포함·제외와 등급을 계산한다 | 1.1~1.3, 2 P8, 4.2, 7.1, 7.2, 7.6, 13.8 |
+| AG29 | 범용 답 레코드 `CriterionAnswer`(M0 고정), 질문표는 버전 데이터 | 0.3.12, 6.3, 6.6, 8.1 |
+| AG30 | 질문 카탈로그 전체가 작물 프로파일 데이터(`CropProfile.criteria_catalog_id`) | 6.6, 8.1, 8.3 D11, 9.12 |
+| AG31 | 분석 단위는 독립 실험, 중복 연결, 연구 그룹 ID(`ExperimentRecord`) | 0.3.4, 4.2, 6.3, 6.6 |
+| AG32 | 세는 단위: 확실성은 독립 실험 수, "출처 k"는 거리 0 연구 그룹 수, EI는 실험·연구 그룹 빼기. 예시값 키 `evidence.factor_min_groups`·`evidence.gap_min_groups` | 0.3.4~0.3.6, 0.3.10, 0.3.12, 0.4.3, 4.1, 4.2, 4.5, 5.2, 6.3, 6.6, 8.2, 9.12, 10, 11.2, 12.3 |
+| AG33 | 묶음 축 5개와 확실성 4단계, 관측·분석법·기전·종설은 묶지 않음 | 6.6 `EvidenceBundle`(잠정), 11.2, 12.3 |
+| AG34 | 근거 거리 0·1·2, 기준 화학형은 묶음의 화학형(`evidence.reference_chemotype`, 기본 없음) | 6.3, 12.3 |
+| AG35 | 확실성 높음·중간만 탐색 범위 근거·이동 구간, 낮음은 사전 sd 증가. `CR-CAUTION`과 표시 3종 | 0.3.7, 4.1, 4.5, 4.6, 5.2, 10, 11.2 |
+
+| 절 | 바뀐 내용 |
+|---|---|
+| 0 | 문서 정보(v1.4), 0.1 우선순위 주석, 0.3 AG7·AG8·AG15, 슬롯 표 S01·S02 입력, 0.3.4 세는 단위와 답 없는 셀(잠정), 0.3.5 확인 단위, 0.3.6 필터 (b)·(e), 0.3.7 `CR-CAUTION`·표시, 0.3.10 모의 규칙·합격 기준, 0.3.12 계약 대체와 `CropProfile` 서술, 0.4.3 입력 정리, 0.5 신설 |
+| 1~4 | 요약·구성도·역할 분담의 문헌 선별 서술, P8, 4.1 근거 범위·필터·차원 상한·이동 구간·EI-2, 4.2 규칙표 단계·실패 모드·승인 게이트, 4.5 사전 모델·EI-3·EI-4, 4.6 `CR-CAUTION`과 표시 |
+| 5~6 | SCREENING·EVIDENCE_TABLE 묶음 내용, `SourceAck` 단위(잠정), 6.3 답 레코드·실험·연구 그룹·근거 거리, 6.4 `CropProfile` 서술, 6.6 새 엔터티(`CriteriaCatalog`, `CriterionAnswer`, `ExperimentRecord`, `EvidenceBundle`) |
+| 7~8 | `screen`·`extract` 출력 스키마, 원칙 1·2, 모의 규칙, 답 단위 인용 대조, 시범 운영(측정), `knowledge/criteria.py`·`retractions.py`, 질문 카탈로그 위치, D11·D12 |
+| 9~11 | HERB-X 픽스처의 합성 연구 그룹, 추가 합격 기준(문헌 선별 기준), 규칙표 단위 테스트, STATUS 시범 운영 절 |
+| 12 | 예시값 키 이름(`evidence.factor_min_groups`·`evidence.gap_min_groups`), `evidence.reference_chemotype`, 규칙표 값, 미결 질문 29~33 |
+| 13 | 13.8 문헌 파이프라인, 13.12 `CropProfile` 주석, 13.14 신설 |

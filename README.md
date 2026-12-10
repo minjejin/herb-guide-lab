@@ -15,6 +15,6 @@
 | 문서 | 내용 |
 |---|---|
 | [`docs/HANDOFF.md`](docs/HANDOFF.md) | 현재 상태와 다음 할 일 |
-| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | 아키텍처 명세 v1.3 |
-| [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md) | 구현 계획 v0.5 (M0~M6) |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | 아키텍처 명세 v1.4 |
+| [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md) | 구현 계획 v0.6 (M0~M6) |
 | [`docs/source/`](docs/source/README.md) | 사용자 원천 문서와 우선순위 |
