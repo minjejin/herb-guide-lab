@@ -6,7 +6,7 @@
 
 - 의사결정 흐름: 01 목표 확인 → 02 현재 상태 인식 → 03 상태 평가 → 04 원인 추론 → 05 대응 방안 생성 → 06 비교·검증 → 07 결정·실행 → 08 결과 관찰·재평가
 - 판단·계산·실행은 결정론 Python, Claude는 근거 ID가 달린 초안만, 확정은 연구원 승인
-- 실제 장비 제어 없음(가상 재배 시설 시뮬레이터와 설정 파일 내보내기만)
+- 실제 장비 작동은 연구실 LED ON/OFF만(범위 검사와 연구원 승인 후, 기본 드라이런). 그 밖의 장비는 가상 재배 시설 시뮬레이터와 설정 파일 내보내기만
 
 ## 상태 (2026-12-10)
 
@@ -15,6 +15,6 @@
 | 문서 | 내용 |
 |---|---|
 | [`docs/HANDOFF.md`](docs/HANDOFF.md) | 현재 상태와 다음 할 일 |
-| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | 아키텍처 명세 v1.2 |
-| [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md) | 구현 계획 v0.4 (M0~M6) |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | 아키텍처 명세 v1.4 |
+| [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md) | 구현 계획 v0.6 (M0~M6) |
 | [`docs/source/`](docs/source/README.md) | 사용자 원천 문서와 우선순위 |
