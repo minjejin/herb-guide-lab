@@ -4,7 +4,7 @@
 
 | 항목 | 내용 |
 |---|---|
-| 기준 문서 | `docs/ARCHITECTURE.md` v1.1 (이하 [명세]). v1.1 변경의 단일 기준은 [명세 0.1](컨셉 전환)과 [명세 0.2](보완 결정 B1~B21)이다. 이 계획서와 0.2가 다르면 0.2를 따른다. 원천 문서는 `docs/source/` 4개(01~03과 `04_컨셉_전환.md`·그림. 04가 01의 위탁 연구 전제보다 우선한다) |
+| 기준 문서 | `docs/ARCHITECTURE.md` v1.1 (이하 [명세]). v1.1 변경의 단일 기준은 [명세 0.1](컨셉 전환)과 [명세 0.2](보완 결정 B1~B20)이다. 이 계획서와 0.2가 다르면 0.2를 따른다. 원천 문서는 `docs/source/` 4개(01~03과 `04_컨셉_전환.md`·그림. 04가 01의 위탁 연구 전제보다 우선한다) |
 | 계획서 버전 | **v0.3** (2026-12-10). v1.1 컨셉 전환(허브 생장 가이드 연구실 자동화, [명세 0.1])을 반영했다. v0.2(2026-12-09)는 v0.1 초안을 독립 검토자 2명(명세 대비 누락 / 실행 가능성)이 검토했고, 지적 33건(겹치는 것을 합쳐 30항목)을 반영했다(부록 C) |
 | 상태 | **계획(구현 전).** 이 문서의 어떤 기능도 아직 구현되지 않았다 |
 | 범위 | 저장소 `herb-guide-lab` 전체(이 프로젝트만 담는다) |
@@ -162,8 +162,8 @@
 - **핵심 내용:**
   - **오프라인 문헌 파이프라인:** `literature_seed` → 모의 `screen`·`extract` → `verify_quote`·`CitationVerifier` → PRISMA 건수 → SCREENING·EVIDENCE_TABLE 승인(TARGET의 선행 조건). 합성 근거(`LIT-SYNTH`)는 항상 SYNTHETIC으로 표시.
   - **LLM 계약 고정:** 14개 작업 스키마(`draft_guide_text` 포함), `FORBIDDEN_FIELD_NAMES` 검사, `SYSTEM_PROMPTS`·`render_input`, `validate_draft` 6단계(스키마 → 근거 ID → 인용 대조 → 수치 접지 → 인과 등급 → 필수 절·제거율)를 모의 출력에도 똑같이 적용한다.
-  - 01: 목표 향·단일 목적(기본 = 목표 향 근접 min 향 거리 + 확률 제약 2개, [명세 0.2 B21]. 전력·수량·이익은 추가 변형)·실현 가능성(R-F1~R-F3, H07)·차수 상한. 0차 예측용 **문헌 사전 모델**(소유: `stages/s05_generate.py`).
-  - 01 v1.1 [명세 0.1 C4·C5·C8]: 0차 탐색 공간 = LAB 범위(`lab_range`) ∩ 근거 범위(± 여유) ∩ 가이드 대상 농장 범위(`farm_range`. 맞춤 가이드는 그 농장, 표준 가이드는 대표 농장 사양 프리셋). LAB만 조절할 수 있는 변수(원적색 등)는 탐색하되 `EquipmentRequirement`를 만든다. 앵커는 `AnchorSpec`(맞춤: 농장 현행 설정값 USER_INPUT, 표준: 관행 기준 조건 LITERATURE/ASSUMED·근거 ID 필수·H01 대상). 주 목적 기본값 `AROMA_DISTANCE` 최소([명세 0.2 B21])와 추가 변형 템플릿 3종(`KWH_PER_KG`·`YIELD_FW_PER_PLANT`·`PROFIT_PER_PLANT`)과 이익 목적 검증기(판매 단가·전기 요금이 USER_INPUT일 때만 허용, ASSUMED면 목적 거부·참고값 표시. 7장 #10).
+  - 01: 목표 향·단일 목적(기본 min kWh/kg + 확률 제약 3개)·실현 가능성(R-F1~R-F3, H07)·차수 상한. 0차 예측용 **문헌 사전 모델**(소유: `stages/s05_generate.py`).
+  - 01 v1.1 [명세 0.1 C4·C5·C8]: 0차 탐색 공간 = LAB 범위(`lab_range`) ∩ 근거 범위(± 여유) ∩ 가이드 대상 농장 범위(`farm_range`. 맞춤 가이드는 그 농장, 표준 가이드는 대표 농장 사양 프리셋). LAB만 조절할 수 있는 변수(원적색 등)는 탐색하되 `EquipmentRequirement`를 만든다. 앵커는 `AnchorSpec`(맞춤: 농장 현행 설정값 USER_INPUT, 표준: 관행 기준 조건 LITERATURE/ASSUMED·근거 ID 필수·H01 대상). 목적 템플릿 3종(`KWH_PER_KG`·`YIELD_FW_PER_PLANT`·`PROFIT_PER_PLANT`)과 이익 목적 검증기(판매 단가·전기 요금이 USER_INPUT일 때만 허용, ASSUMED면 목적 거부·참고값 표시. 7장 #10).
   - 02~04: GC-MS 적재·성분명 정규화·QC 보정, L1 품질 표시 → `RoundSnapshot`(F6), 처리별 성적표, `check_measurement_artifacts` 6종(QC_BATCH_CONFOUND, SAMPLE_SWAP, IS_RECOVERY, POSITION_EFFECT, EVENT_OVERLAP, LOD_SENSITIVITY), 분석 단위 규칙(EC = 탱크 그룹 split-plot, 방 요인 NOT_IDENTIFIABLE + H06), 블록 OLS·정확 순열검정·Holm/BH, 성분 기여, 문헌 대조, INTERPRETATION 승인에서 제외 확정.
   - 05~06: 0차 maximin LHS + 앵커, n차 GP 3개(수량·log 향 거리·log 강도). 후보 풀(4,096 + 국소 512)의 실현 확률·cEI는 **점별 사후 평균·분산**에서 계산하고, 결합 표본은 같은 점의 지표 사이에서만 뽑는다(4,608×4,608 공분산 분해를 피한다). kriging believer 배치, 슬롯 배분, 설계 타당성(반복·블록·교락·검정력 MC), 모든 후보 차단 시 재생성 1회 후 H11.
   - 07~08: `compile_plan` 확장(배치 무작위화·측정·시료 계획·사전 등록·비용), 예측 원장 등록·채점, VOC 일치도(매 차수), 관능 불일치 → 지표 재검토 플래그.
