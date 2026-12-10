@@ -1,4 +1,4 @@
-# 구현 계획서: 허브 생장 가이드 연구실 자동화 8단계 의사결정 AI (basil-decision-ai)
+# 구현 계획서: 허브 생장 가이드 연구실 자동화 8단계 의사결정 AI (herb-guide-lab)
 
 ## 0. 문서 정보
 
@@ -7,7 +7,7 @@
 | 기준 문서 | `docs/ARCHITECTURE.md` v1.1 (이하 [명세]). v1.1 변경의 단일 기준은 [명세 0.1](컨셉 전환)과 [명세 0.2](보완 결정 B1~B20)이다. 이 계획서와 0.2가 다르면 0.2를 따른다. 원천 문서는 `docs/source/` 4개(01~03과 `04_컨셉_전환.md`·그림. 04가 01의 위탁 연구 전제보다 우선한다) |
 | 계획서 버전 | **v0.3** (2026-12-10). v1.1 컨셉 전환(허브 생장 가이드 연구실 자동화, [명세 0.1])을 반영했다. v0.2(2026-12-09)는 v0.1 초안을 독립 검토자 2명(명세 대비 누락 / 실행 가능성)이 검토했고, 지적 33건(겹치는 것을 합쳐 30항목)을 반영했다(부록 C) |
 | 상태 | **계획(구현 전).** 이 문서의 어떤 기능도 아직 구현되지 않았다 |
-| 범위 | `basil-decision-ai/` 아래 새 코드만 다룬다. 저장소의 이전 프로젝트는 참고하지 않는다 |
+| 범위 | 저장소 `herb-guide-lab` 전체(이 프로젝트만 담는다) |
 | 상태 표기 | `NOT_STARTED` → `IMPLEMENTED`(코드만 있음) → `MOCK_TESTED`(모의 모드 테스트 통과) → `REAL_TESTED`(실제 Claude API 검증). 코드를 썼다는 이유만으로 완료라고 하지 않는다 |
 
 ---
@@ -307,7 +307,7 @@
 | 6 | analytics 모듈 [명세 8.1] | `analytics/nutrient_expectation.py` 추가(증발·흡수 기대 범위) | NUTRIENT_DRIFT 판정(B-1)에 필요하지만 D1 때문에 시뮬레이터 모델을 쓸 수 없다 |
 | 7 | 관제 UI 12화면 [03] | 화면은 만들지 않는다. 화면별 데이터 묶음 `runs/<run_id>/screens/<번호>.json`을 정의하고, F (4)·G 같은 "화면 데이터" 기준은 이 파일로 판정한다 | 사용자 요청의 중심은 AI 아키텍처다. 화면은 다음 단계 후보다 |
 | 8 | pandas | 쓰지 않는다(설치돼 있어도, AST 검사) | 명세 D10 |
-| 9 | 설치 | `pip install` 없이 `basil-decision-ai/`에서 `python -m demo.run_demo`, `python -m pytest`로 실행. `pyproject.toml`은 선택 설치용 | 현재 환경에 numpy·pydantic·anthropic·pytest가 있다 |
+| 9 | 설치 | `pip install` 없이 저장소 루트에서 `python -m demo.run_demo`, `python -m pytest`로 실행. `pyproject.toml`은 선택 설치용 | 현재 환경에 numpy·pydantic·anthropic·pytest가 있다 |
 | 10 | 이익 목적 `PROFIT_PER_PLANT` [명세 0.1 C8] | 새 GP를 추가하지 않는다. `KWH_PER_KG`처럼 수량 GP 예측과 결정론 전력 모델(`analytics/energy.py`)에서 파생해 계산한다. 판매 단가·전기 요금이 USER_INPUT일 때만 목적으로 허용하고, ASSUMED면 각 변형에 참고값(ASSUMED 표시)으로만 붙인다 | GP 3개 구조[명세 4.5]와 대리 모델 계약을 바꾸지 않는다. 가격 근거가 약한 값이 최적화 방향을 정하지 않게 한다 |
 | 11 | 내보내기 시점 [명세 0.2 B1] | GUIDE_RELEASE 묶음은 가이드 JSON + 연구 보고서 + 가이드 설명문이고, 농장 제어기용 설정 파일은 FARM_ADAPTATION 승인 후 맞춤판(`adapted_recipe`)으로만 쓴다 | 농장 제어기가 읽는 파일은 그 농장의 범위·해상도에 맞춰야 하고, 맞춤판 승인 전에 농장용 파일이 나가면 안 된다. 명세 0.2 B1로 확정 |
 
@@ -334,7 +334,7 @@
 
 ## 9. 진행과 보고
 
-- 작업 브랜치: `claude/basil-decision-ai`. 마일스톤 게이트마다 커밋·푸시한다.
+- 작업 브랜치: 마일스톤마다 `claude/<마일스톤>-<주제>` 브랜치에서 작업하고 `main`으로 병합한다(`main` 직접 push 금지). 마일스톤 게이트마다 커밋·푸시한다.
 - 마일스톤이 끝날 때마다 짧은 진행 보고를 남긴다: 완료 기준 충족 여부(4.9 배정표 기준 번호별), 상태 표기, 실패하거나 미룬 항목, 계약·계수 변경.
 - 순서: M0 → M1 → M2 → M3a → M3b → M4 → M5 → M6. M1(시뮬레이터)과 M0 후반(store·governance)은 서로 독립이라 겹쳐 진행할 수 있다.
 

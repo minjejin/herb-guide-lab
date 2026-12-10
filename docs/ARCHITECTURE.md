@@ -4,14 +4,14 @@
 
 | 항목 | 내용 |
 |---|---|
-| 문서 | `basil-decision-ai/docs/ARCHITECTURE.md` |
+| 문서 | `docs/ARCHITECTURE.md` (저장소 `herb-guide-lab`) |
 | 버전·상태 | **v1.1 설계안**(v1.1 변경: 0.1절 컨셉 전환 — 위탁 연구 → 허브 생장 가이드 연구실 자동화. v1.0.1 변경: 7.4 서버 측 대체 모델 기본 켬. 구현 계획에 따른 조정은 `docs/IMPLEMENTATION_PLAN.md` 7장). 구현 기준 문서다. 여기 적힌 기능은 아직 구현·검증되지 않았다(IMPLEMENTED 아님). 구현·검증 상태는 `docs/STATUS.md`에 따로 적는다. |
 | 작성 기준일 | 2026-12-09 (v1.1: 2026-12-10) |
 | 원천 문서 | `docs/source/01_시나리오.md`(이하 [01]), `docs/source/02_AI_활용_구체화.md`([02]), `docs/source/03_관제_UI_화면구성.md`([03]), `docs/source/04_컨셉_전환.md`·`04_시나리오_그림.png`([04], 2026-12-10 컨셉 전환. [01]의 위탁 연구·고객 시설 전제보다 우선한다) |
 | 종합 대상 | 설계 제안 3건(control: 폐루프 제어·의사결정 과학, research: 연구 타당성, governance: 안전·거버넌스·구현 가능성)과 비판적 검토 의견 1건. 반영 내역은 13장에 있다. |
 | 골격 | 사용자가 정한 전체 의사결정 흐름 8단계: 01 목표 확인 → 02 현재 상태 인식 → 03 상태 평가 → 04 원인 추론 → 05 대응 방안 생성 → 06 대응 방안 비교 및 검증 → 07 최종 의사결정 및 실행 → 08 결과 관찰 및 재평가 |
-| 이전 프로젝트와의 관계 | 저장소의 `smartfarm-ai-demo/`, `docs/smartfarm-ai/`, `final-check/`, `review/`, `main` 브랜치 내용은 **이전 프로젝트이며 이 설계와 무관하다.** 참고하지 않았고 코드·용어·데이터 구조를 가져오지 않는다. 루트 `CLAUDE.md`의 이전 프로젝트 지시도 적용하지 않는다. |
-| 구현 위치 | `basil-decision-ai/herb_ai/`(의사결정 AI), `basil-decision-ai/virtual_farm/`(가상 재배 시설(연구실 시험 시설·농장)), `basil-decision-ai/demo/`(연결·평가) |
+| 이전 프로젝트와의 관계 | 이 저장소(`herb-guide-lab`)는 이 프로젝트만 담는다. 설계 초기(2026-12-09~10)에는 다른 저장소의 하위 폴더에서 작성했고, 그 저장소의 다른 프로젝트(스마트팜 바질 향 데모)는 참고하지 않았으며 코드·용어·데이터 구조를 가져오지 않았다. 이 저장소로 옮긴 것은 2026-12-10이다. |
+| 구현 위치 | `herb_ai/`(의사결정 AI), `virtual_farm/`(가상 재배 시설(연구실 시험 시설·농장)), `demo/`(연결·평가) |
 | 구현 제약 | Python 3.13, numpy, pydantic 2, anthropic SDK(선택), pytest. scipy·sklearn·matplotlib·pandas는 쓰지 않는다(통계·GP는 numpy로 직접 구현). API 키가 없어도 동작하는 모의 모드가 필수다. 실제 장비 제어 명령은 내보내지 않는다. |
 
 **표기 규칙**
@@ -1760,7 +1760,7 @@ LLM 산출물마다 provenance가 붙는다. 보고서와 `docs/STATUS.md`는 �
 ### 8.1 파일 트리
 
 ```text
-basil-decision-ai/
+herb-guide-lab/
 ├── pyproject.toml                # 필수 의존: numpy, pydantic>=2 / 선택 [claude]: anthropic / [dev]: pytest
 ├── README.md                     # 실행 방법, 데모 시나리오, 현재 상태
 ├── .gitignore                    # runs/, .env, __pycache__/
@@ -2150,7 +2150,7 @@ L6 orchestrator
 
 ```toml
 [project]
-name = "basil-decision-ai"
+name = "herb-guide-lab"
 version = "0.1.0"
 requires-python = ">=3.13"
 dependencies = ["numpy>=2.0", "pydantic>=2.7"]
@@ -2160,7 +2160,7 @@ claude = ["anthropic>=2.16"]
 dev = ["pytest>=8"]
 
 [project.scripts]
-basil-demo = "demo.run_demo:main"
+herb-demo = "demo.run_demo:main"
 
 [tool.setuptools.packages.find]
 include = ["herb_ai*", "virtual_farm*", "demo*"]
@@ -2496,7 +2496,7 @@ P_room  = P_light + P_hvac + P_base                (P_base 0.5 kW, ASSUMED)
 | 벤치마크 | `tests/scenarios/test_effect3_benchmark.py` | 효과 3 가설 | `slow` |
 | 실제 API | `tests/live_api/` | LLM 작업 14개 1회씩 | `live_api` (키 필요) |
 
-실행: `cd basil-decision-ai && python -m pytest -q`(기본, `slow`·`live_api` 제외), `python -m pytest -q -m slow`, `python -m pytest -q -m live_api`.
+실행: `python -m pytest -q`(저장소 루트)(기본, `slow`·`live_api` 제외), `python -m pytest -q -m slow`, `python -m pytest -q -m live_api`.
 
 ### 11.2 단위 테스트 주요 항목
 
@@ -2650,7 +2650,7 @@ P_room  = P_light + P_hvac + P_base                (P_base 0.5 kW, ASSUMED)
 
 ### 13.1 공통 골격 채택
 
-세 제안이 일치한 다섯 골격(이중 시간 척도, 작기 중 처리 동결, GC-MS 정답 + BME688 보조, 단일 목적 + 확률 제약, 연구원 승인)을 그대로 채택했다(2장 P1~P4, P8). `basil-decision-ai/CLAUDE.md`의 "위험 등급에 따라 연구원 승인", "측정·추정·설정·파생값 구분", 테스트 명령과 충돌하지 않으므로 CLAUDE.md는 고칠 필요가 없다.
+세 제안이 일치한 다섯 골격(이중 시간 척도, 작기 중 처리 동결, GC-MS 정답 + BME688 보조, 단일 목적 + 확률 제약, 연구원 승인)을 그대로 채택했다(2장 P1~P4, P8). `CLAUDE.md`의 "위험 등급에 따라 연구원 승인", "측정·추정·설정·파생값 구분", 테스트 명령과 충돌하지 않으므로 CLAUDE.md는 고칠 필요가 없다.
 
 ### 13.2 체크리스트 25개 대응
 
