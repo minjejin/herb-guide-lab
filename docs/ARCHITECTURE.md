@@ -1,17 +1,17 @@
-# 스위트바질 향 품질 위탁 연구: 8단계 의사결정 AI 아키텍처 명세서
+# 허브 생장 가이드 연구실 자동화: 8단계 의사결정 AI 아키텍처 명세서
 
 ## 0. 문서 정보
 
 | 항목 | 내용 |
 |---|---|
 | 문서 | `basil-decision-ai/docs/ARCHITECTURE.md` |
-| 버전·상태 | **v1.0.1 설계 확정안**(v1.0 대비 변경: 7.4 서버 측 대체 모델 기본 켬. 구현 계획에 따른 조정은 `docs/IMPLEMENTATION_PLAN.md` 7장). 구현 기준 문서다. 여기 적힌 기능은 아직 구현·검증되지 않았다(IMPLEMENTED 아님). 구현·검증 상태는 `docs/STATUS.md`에 따로 적는다. |
-| 작성 기준일 | 2026-12-09 |
-| 원천 문서 | `docs/source/01_시나리오.md`(이하 [01]), `docs/source/02_AI_활용_구체화.md`([02]), `docs/source/03_관제_UI_화면구성.md`([03]) |
+| 버전·상태 | **v1.1 설계안**(v1.1 변경: 0.1절 컨셉 전환 — 위탁 연구 → 허브 생장 가이드 연구실 자동화. v1.0.1 변경: 7.4 서버 측 대체 모델 기본 켬. 구현 계획에 따른 조정은 `docs/IMPLEMENTATION_PLAN.md` 7장). 구현 기준 문서다. 여기 적힌 기능은 아직 구현·검증되지 않았다(IMPLEMENTED 아님). 구현·검증 상태는 `docs/STATUS.md`에 따로 적는다. |
+| 작성 기준일 | 2026-12-09 (v1.1: 2026-12-10) |
+| 원천 문서 | `docs/source/01_시나리오.md`(이하 [01]), `docs/source/02_AI_활용_구체화.md`([02]), `docs/source/03_관제_UI_화면구성.md`([03]), `docs/source/04_컨셉_전환.md`·`04_시나리오_그림.png`([04], 2026-12-10 컨셉 전환. [01]의 위탁 연구·고객 시설 전제보다 우선한다) |
 | 종합 대상 | 설계 제안 3건(control: 폐루프 제어·의사결정 과학, research: 연구 타당성, governance: 안전·거버넌스·구현 가능성)과 비판적 검토 의견 1건. 반영 내역은 13장에 있다. |
 | 골격 | 사용자가 정한 전체 의사결정 흐름 8단계: 01 목표 확인 → 02 현재 상태 인식 → 03 상태 평가 → 04 원인 추론 → 05 대응 방안 생성 → 06 대응 방안 비교 및 검증 → 07 최종 의사결정 및 실행 → 08 결과 관찰 및 재평가 |
 | 이전 프로젝트와의 관계 | 저장소의 `smartfarm-ai-demo/`, `docs/smartfarm-ai/`, `final-check/`, `review/`, `main` 브랜치 내용은 **이전 프로젝트이며 이 설계와 무관하다.** 참고하지 않았고 코드·용어·데이터 구조를 가져오지 않는다. 루트 `CLAUDE.md`의 이전 프로젝트 지시도 적용하지 않는다. |
-| 구현 위치 | `basil-decision-ai/basil_ai/`(의사결정 AI), `basil-decision-ai/virtual_farm/`(가상 수직농장), `basil-decision-ai/demo/`(연결·평가) |
+| 구현 위치 | `basil-decision-ai/herb_ai/`(의사결정 AI), `basil-decision-ai/virtual_farm/`(가상 수직농장), `basil-decision-ai/demo/`(연결·평가) |
 | 구현 제약 | Python 3.13, numpy, pydantic 2, anthropic SDK(선택), pytest. scipy·sklearn·matplotlib·pandas는 쓰지 않는다(통계·GP는 numpy로 직접 구현). API 키가 없어도 동작하는 모의 모드가 필수다. 실제 장비 제어 명령은 내보내지 않는다. |
 
 **표기 규칙**
@@ -35,6 +35,154 @@
 | 초안(draft) | AI 산출물의 초기 상태. 연구원 승인 전에는 다음 단계로 넘어가지 않는다 [03/공통 원칙] |
 | 모의 연구원 | 데모를 끝까지 돌리기 위한 스크립트 승인자. 감사 로그에 `SIMULATED_RESEARCHER`로 남겨 실제 승인과 구분한다 |
 
+### 0.1 v1.1 컨셉 전환: 허브 생장 가이드 연구실 자동화
+
+**근거.** 사용자 지시(2026-12-10, 원문은 `docs/source/04_컨셉_전환.md`[04])와 함께 제시된 그림(`docs/source/04_시나리오_그림.png`). v1.0은 [01]의 "수직농장 설계·시공 기업이 **고객 시설 조건**에서 위탁 연구를 한다"는 전제로 쓰였다. v1.1부터 기준은 다음과 같다.
+
+> **연구실이 자체 시험 시설에서 허브류를 자동화된 반복 실험으로 연구해 "최적 생장 가이드"를 만들고, 농장주에게 (농장 시설에 맞춰) 제공한다.**
+
+이 절은 v1.1 변경의 **단일 기준**이다. 다른 절과 충돌하면 이 절이 우선한다.
+
+**그대로인 것.** 8단계 계약, 루프 구조(L1·L1-D·L3·L4)와 처리 동결, GC-MS 정답 위계와 BME688 PoC, 단일 목적 + 확률 제약, 실현 가능성 우선 판정, 통계·GP·제약 BO, 위험 등급·가드레일·보류·승인·예측 원장·데이터 잠금·감사, LLM 경계(초안만, 근거 접지), 시뮬레이터 격리, 시나리오 A~H의 판단 내용, 문제 의식(품질 목표가 연구 업무량을 키우고 연구 인력은 부족하다)과 근거 문헌.
+
+**바뀐 것 (C1~C12)**
+
+| # | 항목 | v1.0 | v1.1 |
+|---|---|---|---|
+| C1 | 주체·사업 흐름 | 농장 설계·시공 기업의 위탁 연구. 고객 시설 조건을 시험 구획에 재현 | **허브 생장 연구실**(이하 연구실)이 자체 시험 시설(LAB)에서 실험한다. 농장 구성·시공, 고객 시설 재현은 범위 밖 |
+| C2 | 고객·요청 | 고객 1곳의 위탁 과제 | **농장주**. 요청 유형 2가지: **표준 가이드**(연구실이 작물별 대표 품질 목표로 만든다. 대상은 "대표 농장 사양" 프리셋) / **맞춤 가이드**(농장주가 목표 향(기준 시료 또는 성분 사양)·목적·농장 시설 정보를 준다). 프로젝트 단위는 **가이드 프로젝트** = 작물 프로파일 × 목표 향 |
+| C3 | 시설 | `FacilitySpec.role ∈ {CUSTOMER, TEST}` | `role ∈ {LAB, FARM}`. LAB 1개 필수, FARM 0개 이상. `FARM`에는 실제 농장과 대표 농장 사양 프리셋(`is_class_preset=True`, 예시값)이 있다 |
+| C4 | 앵커 | 고객 현행 설정값 | **관행 기준 조건** `AnchorSpec{source: FARM_CURRENT \| STANDARD_PRACTICE}`. 맞춤 가이드는 그 농장의 현행 설정값(USER_INPUT), 표준 가이드는 문헌·관행 기반 표준 조건(LITERATURE/ASSUMED, 근거 ID 필수, H01 대상). 역할(차수 효과 추정, 생산량 유지율 분모)은 같다 |
+| C5 | 탐색 공간 | 고객 범위 ∩ 시험 범위 ∩ 근거 범위 | **LAB 범위 ∩ 근거 범위(± 여유) ∩ 가이드 대상 농장 범위**(맞춤: 그 농장, 표준: 대표 농장 사양). LAB만 조절할 수 있는 변수(원적색 등)는 탐색할 수 있지만, 그 변수를 쓰는 가이드 변형에는 `EquipmentRequirement`(농장 설비 요구 사항)가 붙는다. `ConstructionSuggestion`은 `EquipmentRequirement`로 대체한다. `SearchDimension`의 `customer_range`/`test_range`는 `farm_range`/`lab_range`로 바꾼다 |
+| C6 | 작물 | 스위트바질 고정 | **허브류 일반.** `CropProfile`(아래)로 작물을 데이터로 받는다. 첫 대상은 스위트바질(문헌 근거가 가장 많다 [01/3.2]). 패키지 이름은 `basil_ai` → `herb_ai`. `herb_ai/` 코드에 작물 고유 문자열(작물명·성분명 상수)을 하드코딩하지 않는다(아키텍처 테스트 D11). 시뮬레이터는 바질 정답 V0~V3에 더해, 일반성 검사용 합성 작물 `HERB-X`(계수만 다른 가상 허브, ASSUMED) 프로파일 1개를 둔다 |
+| C7 | 결과물 | `Recipe` + 보고서 + 고객 제어기용 내보내기 + 현장 검증 계획 | **`GrowthGuide`(생장 가이드)**가 최상위 결과물이다. 목적별 `GuideVariant`(각각 생육 단계별 설정값 `stage_recipe` = 기존 Recipe의 단계별 설정값), 적용 범위(`ValidityDomain`), 농장주용 이탈 점검 규칙(`FarmerRule`, 정보 제공만), 현장 검증 절차를 담는다. 농장별 맞춤판은 `FarmAdaptation`이다. 내보내기는 **농장 제어기용 설정 파일**(ExportOnlyAdapter, 쓰기만). 그림의 "맞춤형 생육 AI 제공 · 자동 제어"는 "가이드 + 농장 기존 제어기가 읽는 설정 파일"로 구현하고, AI 제어기를 농장에 넘기는 것은 다음 단계다 [02/4.1⑤] |
+| C8 | 목적 | 단일 목적 3종(전력 최소·수량 최대·향 거리 최소). 이익은 표시만 | 단일 목적 원칙(P4)은 유지한다. 템플릿은 **전력 최소(`KWH_PER_KG`) · 수량 최대(`YIELD_FW_PER_PLANT`) · 이익 최대(`PROFIT_PER_PLANT`)**, 향은 항상 제약(허용 범위·강도 하한)이다(그림 8번 상자 "목표별 최적 생육 AI"와 9번 상자 "목표 향을 만족하면서 생산량·경제성 고려"를 함께 만족). `AROMA_DISTANCE` 목적은 유지하되 연구실 내부 용도(목표 근접성 탐색)로만 쓴다. **이익 목적은 판매 단가·전기 요금이 농장주 입력(USER_INPUT)일 때만 허용**한다. ASSUMED 단가면 표시만 한다(가격 근거 약함 [01/7][21]). `PROFIT_PER_PLANT = 단가 × 주당 생체중 − 주당 전력량 × 요금 − 주당 기타 변동비(USER_INPUT 또는 ASSUMED)` |
+| C9 | 승인 | 11종. REPORT = 레시피 + 보고서 + 내보내기 | 12종. `REPORT` → **`GUIDE_RELEASE`**(가이드 + 연구 보고서 + 내보내기 파일, 농장주 전달 전 최종 승인). **`FARM_ADAPTATION`** 신설(농장별 맞춤판, R3, 화면 10). `REQUIREMENTS`는 이름을 유지하고 내용을 "가이드 요청 등록(작물 프로파일, 요청 유형, LAB·FARM 시설, 앵커, 데이터 권리)"으로 바꾼다. `FIELD_PLAN`의 선행 조건은 `FARM_ADAPTATION` |
+| C10 | LLM 작업 | 13개 | 14개. **`draft_guide_text`**(Agent 2) 신설: 농장주용 가이드 설명문(쉬운 말, 단계별 설정·기대 범위·주의점·적용 조건). 모든 수치는 `GrowthGuide`/`FarmAdaptation` 페이로드에 접지하고, "예시·추정·현장 검증 필요" 표시가 빠지면 검증 실패다. `draft_report`는 연구 보고서만 쓴다 |
+| C11 | 루프 | L1 시험 시설 운영, L3 차수, L4 고객 시설 현장 검증, L5 지식 저장소 | L1 = **연구실 시험 시설 운영**(작기 내). L3 = **연구실 자율 실험 루프**(연구실 자동화의 중심). L4 = **농장 현장 검증**(승인된 `FarmAdaptation`으로 농장 1작기). **가이드 재사용 경로** 신설: 같은 작물 프로파일·목표 버전의 가이드가 있으면 새 농장 요청은 L3 차수 없이 `adapt_guide`만 실행한다(새 작기 0건). 지식 저장소는 연구실의 핵심 자산이다. 연구실 실험 데이터는 연구실 소유로 프로젝트 간 재사용을 기본 허용하고(ASM), 농장주 제공 데이터(기준 시료·시설 정보·현장 검증 데이터)는 동의 범위 안에서만 쓴다(ASM) |
+| C12 | 보류 | H01~H13 | **H14 가이드 외삽** 추가: 맞춤판 조건이 실험 탐색 범위 밖이거나 신뢰 영역 밖(GP 예측 표준편차가 기준 초과, 예시)이면 해당 맞춤판 HELD, 기본 동작은 "연구실 확인 차수 제안" |
+
+**용어 대응표** (v1.0 표현 → v1.1 표현)
+
+| v1.0 | v1.1 |
+|---|---|
+| 위탁 연구, 위탁 과제 | 가이드 프로젝트(연구실 자동화) |
+| 고객 | 농장주(요청자). 문맥상 요청 주체를 가리키면 "요청자" |
+| 고객 시설 (`CUSTOMER`) | 농장 시설 (`FARM`) 또는 대표 농장 사양 프리셋 |
+| 시험 시설 (`TEST`) | 연구실 시험 시설 (`LAB`) |
+| 고객 현행 설정값(앵커) | 관행 기준 조건(앵커, `AnchorSpec`) |
+| 고객 품종 | 대상 품종(작물 프로파일) |
+| 레시피 (`Recipe`) | 생장 가이드(`GrowthGuide`)의 목적별 변형(`GuideVariant`)과 그 단계별 설정값(`stage_recipe`) |
+| 고객 제어기용 설정 파일 | 농장 제어기용 설정 파일 |
+| 고객 조정 필요 | 요청자 조정 필요 |
+| 고객 수용 기준 | 현장 검증 수용 기준(농장주와 합의, USER_INPUT) |
+| 시공 제안 (`ConstructionSuggestion`) | 농장 설비 요구 사항 (`EquipmentRequirement`) |
+| 고객 시설 시뮬레이터 | 농장 시뮬레이터 프리셋(`FARM-A`, `FARM-B`) |
+
+**신규 자료구조** (`herb_ai/domain/`. 필드 이름은 구현 기준이다)
+
+```python
+class StageDef(BaseModel):
+    stage: str                             # "NURSERY" | "VEGETATIVE" | "PRE_HARVEST" | 작물별 추가 단계
+    days: Quantity                         # 예시. 작물 프로파일이 정한다
+
+class CropProfile(BaseModel):              # knowledge/crops/<crop_id>.json 에서 읽는다
+    crop_id: str                           # 예: "OCIMUM_BASILICUM__GENOVESE". 코드 상수로 두지 않는다
+    species: str; cultivar: str; chemotype: str | None
+    candidate_compound_ids: list[str]      # 성분 사전 부분집합(핵심 성분 후보 풀)
+    stages: list[StageDef]
+    cycle_days: Quantity                   # 작기 일수(바질 50일, 예시 [3])
+    harvest_measures: list[str]            # 생체중·건물중·잎 면적 …
+    pre_harvest_options: list[str]
+    baseline_profile_ref: str | None       # 대상 품종 기준 조건 향 프로파일(MEASURED 또는 LITERATURE/ASSUMED)
+    evidence_ids: list[str]
+
+class AnchorSpec(BaseModel):
+    source: Literal["FARM_CURRENT", "STANDARD_PRACTICE"]
+    farm_facility_id: str | None           # FARM_CURRENT일 때
+    setpoints: dict[str, Quantity]         # USER_INPUT 또는 LITERATURE/ASSUMED
+    evidence_ids: list[str]
+
+class GuideScope(BaseModel):
+    request_type: Literal["STANDARD", "CUSTOM"]
+    target_farm_ids: list[str]             # CUSTOM이면 1개 이상
+    farm_class_id: str | None              # STANDARD면 대표 농장 사양 프리셋 ID
+
+class EquipmentRequirement(BaseModel):     # 농장 설비 요구 사항 (v1.0 ConstructionSuggestion 대체)
+    variable: str; required_range: tuple[float, float]; reason: str; evidence_ids: list[str]
+
+class GuideVariant(BaseModel):
+    variant_id: str; objective: ObjectiveSpec; is_primary: bool
+    stage_recipe: list[StageSetpoints]     # 6.4절 변환을 그대로 쓴다
+    expected: dict[str, Quantity]          # ESTIMATED, 80% 구간 (수량·향 거리·강도·kWh/kg·(이익))
+    constraint_probs: dict[str, float]
+    basis: Literal["MEASURED_CONFIRMED", "MEASURED_TREATMENT", "MODEL_ESTIMATED"]
+    supporting_treatment_ids: list[str]
+    equipment_requirements: list[EquipmentRequirement]
+    requires_field_validation: bool        # 항상 True(현장 검증 전). MODEL_ESTIMATED면 추가로 "연구실 확인 권장"
+
+class ValidityDomain(BaseModel):
+    crop_profile_id: str; cultivation_method: str           # 수경/배지
+    explored_ranges: dict[str, tuple[float, float]]         # 실측 처리의 변수별 최소~최대
+    fixed_conditions: dict[str, Quantity]                    # 연구실에서 고정한 변수(습도·방 단위 변수 등)
+    target_id: str; target_version: int
+    measurement_basis: str                                   # 분석법·측정 시점(TargetSpec)
+    data_lock_ids: list[str]; model_version: str
+
+class FarmerRule(BaseModel):               # 농장주용 이탈 점검 규칙. 정보 제공이며 제어 명령이 아니다
+    rule_id: str; trigger: str             # 예: "EC가 단계 설정값 ± 대역을 24시간 넘게 벗어남"
+    check: str; suggested_response: str
+    derived_from: str                      # L1 진단 종류(4.4) 또는 플레이북 조치(4.5)
+
+class FieldValidationProtocol(BaseModel):
+    cycles: int = 1; acceptance: dict[str, Quantity]        # 농장주와 합의(USER_INPUT)
+    gcms_samples: int; records_required: list[str]
+
+class GrowthGuide(BaseModel):
+    guide_id: str; version: int; crop_profile_id: str
+    target_id: str; target_version: int; scope: GuideScope
+    variants: list[GuideVariant]           # 주 목적 변형 1개 + 다른 목적 변형 0개 이상
+    validity: ValidityDomain
+    deviation_playbook: list[FarmerRule]
+    field_validation: FieldValidationProtocol
+    limitations: list[str]; evidence_ids: list[str]
+
+class AdaptationChange(BaseModel):
+    variable: str; stage: str; guide_value: Quantity; adapted_value: Quantity
+    reason: Literal["RANGE_CLIP", "RESOLUTION_ROUND", "UNSUPPORTED_VARIABLE", "FIXED_CONDITION_MISMATCH"]
+
+class FarmAdaptation(BaseModel):
+    adaptation_id: str; guide_id: str; guide_version: int; variant_id: str; farm_facility_id: str
+    adapted_recipe: list[StageSetpoints]
+    changes: list[AdaptationChange]
+    equipment_requirements: list[EquipmentRequirement]
+    predicted: dict[str, Quantity]         # ESTIMATED (같은 대리 모델, 80% 구간)
+    constraint_probs: dict[str, float]
+    in_explored_range: bool; in_trust_region: bool
+    status: Literal["READY_FOR_FIELD_VALIDATION", "NEEDS_LAB_CONFIRMATION", "HELD"]
+```
+
+**가이드 생성 규칙** (`herb_ai/guide/variants.py`, 결정론)
+1. **주 목적 변형:** 실험을 이끈 목적(`ObjectiveSpec`)의 FINALIZE 결과(4.7 확정 규칙: 2개 이상 차수 실측 충족 + 확인 차수)다. `basis=MEASURED_CONFIRMED`.
+2. **다른 목적 변형:** 요청된 다른 목적마다 같은 목표 버전의 실측 처리 중 그 목적이 가장 좋고 실측·모델 제약을 모두 충족한 처리를 고른다(`MEASURED_TREATMENT`). 신뢰 영역 안의 모델 최적점이 그 처리보다 δ 이상(예시 5%) 좋으면 `MODEL_ESTIMATED` 변형을 추가로 붙이고 "연구실 확인 권장"을 표시한다. 신뢰 영역 밖 점은 만들지 않는다.
+3. 이익 목적 변형은 C8 조건(단가·요금 USER_INPUT)을 충족할 때만 만든다. 아니면 각 변형에 이익을 참고값(ASSUMED 표시)으로만 붙인다.
+4. `deviation_playbook`은 L1 진단 트리(4.4)와 플레이북(4.5)에서 템플릿으로 만든다. LLM을 쓰지 않는다.
+
+**농장 맞춤 규칙** (`herb_ai/guide/adapt.py`, 결정론)
+1. 변형의 단계별 설정값을 농장 `VariableSpec`의 범위로 자르고(`RANGE_CLIP`) 해상도로 반올림한다(`RESOLUTION_ROUND`). 농장이 조절하지 못하는 변수는 농장 기본값으로 두고 `EquipmentRequirement`를 붙인다(`UNSUPPORTED_VARIABLE`).
+2. 연구실 고정 조건(습도·방 단위 변수)을 농장이 맞출 수 없으면 `FIXED_CONDITION_MISMATCH`로 기록하고 `in_explored_range=False`.
+3. 조정된 설정으로 대리 모델 예측·제약 확률을 다시 계산한다(ESTIMATED).
+4. 판정: 탐색 범위 안 + 신뢰 영역 안 + 모든 제약 확률 ≥ min_prob → `READY_FOR_FIELD_VALIDATION`. 신뢰 영역 안이지만 제약 확률 미달 → `NEEDS_LAB_CONFIRMATION`(연구실 확인 차수 제안). 탐색 범위 밖 또는 신뢰 영역 밖 → `HELD`(H14).
+5. 맞춤판은 `FARM_ADAPTATION` 승인을 거쳐 `FIELD_PLAN` → L4로 간다.
+
+**시나리오 영향.** A~H는 판단 내용이 같고 시설 이름만 바뀐다(시험 시설 → 연구실 시설, 고객 시설 → 농장). D의 결과물 기준은 가이드 기준으로 바뀐다. 필수 시나리오 **I(가이드 생성과 농장 맞춤, 실험 재사용)**와 작물 일반성 테스트(`HERB-X`)를 추가한다(10장).
+
+**기본값으로 정한 해석 (사용자 확인 전, 12.6에 질문으로 남김)**
+- 첫 작물은 스위트바질이다. 다른 허브는 작물 프로파일을 추가해 확장한다.
+- 가이드는 문서(JSON + 농장주용 설명문) + 농장 제어기용 설정 파일이다. 농장에서 도는 AI 제어기 제공은 다음 단계다.
+- 연구실 실제 장비(재배 챔버)도 제어하지 않는다. 데모의 실행 대상은 가상 연구실 시설뿐이다.
+- 데모는 연구실 구획을 한 가이드 프로젝트가 쓴다. 여러 프로젝트의 연구실 구획 동시 배정은 다음 단계다(구획 소유 검사는 유지).
+
 ---
 
 ## 1. 아키텍처 개요
@@ -51,7 +199,7 @@
 │              · 데이터 확정(7) · 분석 해석(8) · 다음 조건(9) · 보고서(10) · 현장 검증 계획(10)
 │   기록: AI 원안 대비 수정 diff · 사유 · 검토 시간 (모의 승인은 SIMULATED_RESEARCHER)
 ▼
-basil_ai (의사결정 AI) ── virtual_farm·demo를 import하지 않는다
+herb_ai (의사결정 AI) ── virtual_farm·demo를 import하지 않는다
 │
 ├─ [L3 차수 루프] 8단계 완전 구현 · 트리거: 요구사항 고정(0차) / 데이터 잠금(n차)
 │
@@ -129,7 +277,7 @@ basil_ai (의사결정 AI) ── virtual_farm·demo를 import하지 않는다
 | **L1 운영** | 감시 tick 10분(예시). 결정 사이클은 사건 구동 | 탐지기가 사건을 열 때, 조치의 `check_at`이 도래할 때 | 축약 8단계 | R1(승인 설정값 복구) | 없음 |
 | **L1-D 일일 점검** | 하루 1회(시뮬레이터 시각 00:00) | 일 경계 | 02·03만 (경보·품질 표시) | 없음 | 없음(요약문은 템플릿) |
 | **L3 차수** | 작기 50일 + GC-MS 회신 14일 + 분석·승인 7일 ≈ 71일(모두 예시) | 0차: REQUIREMENTS 승인 / n차: DATA_LOCK 승인 | 완전 8단계 | 없음. 모든 실행은 R3 승인 | Agent 1·2 |
-| **L4 현장 검증** | 고객 시설 1작기 | REPORT 승인 + 현장 검증 계획 승인 | 완전 8단계(현장 모드) | 없음 | Agent 2(보고서) |
+| **L4 현장 검증** | 고객 시설 1작기 | GUIDE_RELEASE 승인 + 현장 검증 계획 승인 | 완전 8단계(현장 모드) | 없음 | Agent 2(보고서) |
 | L5 지식 축적 | 프로젝트 종료 | 프로젝트 DELIVERED | **결정 루프가 아니다.** 지식 저장소에 쓰기만 한다 | – | 유사 프로젝트 요약(선택) |
 
 번호 L2는 비워 둔다. 제안 문서들의 "작기 점검 루프"는 L1-D로 흡수했고, 제안·검토 문서와 번호가 호환되도록 L3/L4를 유지한다.
@@ -213,7 +361,7 @@ rounds_max = floor( (deadline − start − field_validation_days − report_day
 
 ## 4. 8단계 상세 명세
 
-모든 단계는 `Stage` 프로토콜(8장)을 따른다. `run(ctx, inp) -> StageResult[O]`이며, 결과 상태는 `OK | HELD | NEEDS_APPROVAL | ESCALATED | FAILED` 중 하나다. 각 단계는 끝날 때 보류 규칙(5.4)을 평가하고 감사 로그에 한 건을 남긴다. 아래 자료구조는 pydantic 모델의 필드 정의이며, 8장 `basil_ai/domain/`에 그대로 구현한다. 공통 필드(`*_id`, `created_at`, `evidence_ids`)는 필요한 곳만 적었다.
+모든 단계는 `Stage` 프로토콜(8장)을 따른다. `run(ctx, inp) -> StageResult[O]`이며, 결과 상태는 `OK | HELD | NEEDS_APPROVAL | ESCALATED | FAILED` 중 하나다. 각 단계는 끝날 때 보류 규칙(5.4)을 평가하고 감사 로그에 한 건을 남긴다. 아래 자료구조는 pydantic 모델의 필드 정의이며, 8장 `herb_ai/domain/`에 그대로 구현한다. 공통 필드(`*_id`, `created_at`, `evidence_ids`)는 필요한 곳만 적었다.
 
 ### 4.1 01 목표 확인: 어떤 품질의 바질을 생산하고자 하는가?
 
@@ -1023,7 +1171,7 @@ class Recipe(BaseModel):
    - `plan_hash` = 정렬된 계획 JSON의 SHA-256. DESIGN 승인(화면 5) 후 실험 계획서 문서를 생성한다(Agent 1 `draft_plan_rationale`의 근거 문장 + 결정론 표).
 3. **예측 등록(`register_round_predictions`).** 처리 × 지표(수량, 향 거리, 강도, kWh/kg)마다 평균·표준편차·80% 구간·관측 기한(수확일 + 회신 예정 + 7일, 예시)·모델/목표/잠금 버전·계획 해시를 원장에 넣는다. 0차와 사전 모델 예측은 `prior_only=True`, GC-MS 미반영 예외 경로(3.5)는 향 지표 예측 없이 `aroma_pending=True`다.
 4. **실행(`Executor.execute_schedule`).** 승인 DESIGN의 `plan_hash`와 실행할 스케줄의 해시가 같은지, 원장에 그 결정의 예측이 있는지 확인한 뒤 `SimulatorAdapter`에 스케줄을 적용한다. 적용 후 `readback`으로 어댑터가 보고하는 적용 설정값을 계획과 대조하고, 다르면 원자적으로 되돌린 뒤 H12 + NOTIFY다. `ExportOnlyAdapter`의 readback은 쓴 파일을 다시 읽어 해시를 대조하는 것이다. `RealEquipmentAdapter`는 어떤 입력에도 `ControlNotPermitted`를 던진다.
-5. **확정(`finalize_recipe`).** FINALIZE가 승인되면 현 최적을 `Recipe`로 만든다. **레시피 설정값은 서로 다른 2개 이상 차수에서 실측으로 목표를 충족한 처리의 설정값 그대로다.** GP가 제안했지만 실측 확인되지 않은 조건은 레시피가 될 수 없다. 기대 범위는 GP 80% 구간(ESTIMATED 표시)과 실측 반복 범위(DERIVED)를 함께 적고, 확인 차수와 관능 확인 여부를 기록한다. Agent 2 `draft_report`로 보고서 초안(목표, 근거 문헌, 설계, 결과, 한계)을 만든다. REPORT 승인(화면 10, 선택적으로 2인) 후 `ExportOnlyAdapter`가 고객 제어기용 설정 파일(JSON·CSV, `runs/<run_id>/exports/`)을 쓴다. FIELD_PLAN 승인 후 L4를 시작한다.
+5. **확정(`finalize_recipe`).** FINALIZE가 승인되면 현 최적을 `Recipe`로 만든다. **레시피 설정값은 서로 다른 2개 이상 차수에서 실측으로 목표를 충족한 처리의 설정값 그대로다.** GP가 제안했지만 실측 확인되지 않은 조건은 레시피가 될 수 없다. 기대 범위는 GP 80% 구간(ESTIMATED 표시)과 실측 반복 범위(DERIVED)를 함께 적고, 확인 차수와 관능 확인 여부를 기록한다. Agent 2 `draft_report`로 보고서 초안(목표, 근거 문헌, 설계, 결과, 한계)을 만든다. GUIDE_RELEASE 승인(화면 10, 선택적으로 2인) 후 `ExportOnlyAdapter`가 고객 제어기용 설정 파일(JSON·CSV, `runs/<run_id>/exports/`)을 쓴다. FIELD_PLAN 승인 후 L4를 시작한다.
 6. **목표 조정·종료.** ADJUST_TARGET이 선택되면 01의 목표 조정안 → TARGET 승인. STOP이면 현재 최선 조건을 "제약 미충족" 표시와 함께 보고서로 넘기고 부정적 결과도 그대로 보고한다.
 
 **판단 알고리즘 (L4).** 현장 오프셋 후보 중 06을 통과한 것을 FIELD_PLAN 묶음으로 승인받아 고객 시설 시뮬레이터(`SimulatorAdapter`, 고객 시설 프리셋)에 적용한다. 레시피 자체는 바꾸지 않는다.
@@ -1032,7 +1180,7 @@ class Recipe(BaseModel):
 
 **담당.** 결정론 결정·컴파일·원장·Executor, 연구원(승인), 어댑터(가상 농장/내보내기).
 
-**승인 게이트.** OPERATION_EVENT(R2, 화면 6·12), NEXT_ROUND(R3, 화면 9), DESIGN(R3, 화면 5), REPORT(R3, 화면 10), FIELD_PLAN(R3, 화면 10), TARGET(목표 조정 시, 화면 3). R1 자동 복구는 승인 없이 실행되지만 감사 기록과 연구원 알림(일일 요약)이 남는다.
+**승인 게이트.** OPERATION_EVENT(R2, 화면 6·12), NEXT_ROUND(R3, 화면 9), DESIGN(R3, 화면 5), GUIDE_RELEASE(R3, 화면 10), FIELD_PLAN(R3, 화면 10), TARGET(목표 조정 시, 화면 3). R1 자동 복구는 승인 없이 실행되지만 감사 기록과 연구원 알림(일일 요약)이 남는다.
 
 **실패 모드와 대응**
 
@@ -1109,7 +1257,7 @@ class Reevaluation(BaseModel):
 
 **담당.** 결정론 채점·보정·정지 규칙.
 
-**승인 게이트.** 이 단계 자체에는 없다. 권고는 화면 9에 표시되고, 다음 사이클의 NEXT_ROUND·TARGET·REPORT 승인으로 이어진다. 원장 채점 결과는 수정할 수 없다(재잠금 시에는 새 채점을 추가하고 이전 채점에 `stale=True`).
+**승인 게이트.** 이 단계 자체에는 없다. 권고는 화면 9에 표시되고, 다음 사이클의 NEXT_ROUND·TARGET·GUIDE_RELEASE 승인으로 이어진다. 원장 채점 결과는 수정할 수 없다(재잠금 시에는 새 채점을 추가하고 이전 채점에 `stale=True`).
 
 **실패 모드와 대응**
 
@@ -1136,7 +1284,7 @@ class Reevaluation(BaseModel):
 | R0 | 기록·알림 | MAINTAIN, FLAG, NOTIFY, INSPECT 작업 생성, 경보 | 자동. 감사 기록 |
 | R1 | 승인 프로토콜 복구 | PB-RESTORE (적용 설정값 → 승인 설정값) | 아래 조건을 **모두** 만족할 때만 자동. 하나라도 어기면 R2 |
 | R2 | 운영 사건 조치 | SENSOR_SWAP, NUTRIENT_SERVICE, SAFE_FALLBACK, EXTRA_SAMPLING, EXCLUDE_PROPOSAL, ABORT_ROUND, 조건 미충족 RESTORE | 연구원 1인 승인(OPERATION_EVENT) |
-| R3 | 연구 결정 | 목표 확정·조정, 설계, 다음 차수 조건, 데이터 잠금, 해석, 레시피·보고서, 내보내기, 현장 검증 계획 | 연구원 1인 승인(해당 종류). REPORT만 2인 승인 선택 |
+| R3 | 연구 결정 | 목표 확정·조정, 설계, 다음 차수 조건, 데이터 잠금, 해석, 레시피·보고서, 내보내기, 현장 검증 계획 | 연구원 1인 승인(해당 종류). GUIDE_RELEASE만 2인 승인 선택 |
 | R4 | 금지 | 작기 중 처리 수준 변경, 보상 제어, 고정 관리 변수 변경, 안전 한계 밖 설정, 다른 프로젝트 구획 변경, 실제 장비 제어, 승인 해시와 다른 실행 | **누구도 시스템으로 실행할 수 없다.** 시도는 감사 기록 |
 
 **R1 조건(`classify_risk`, 수치는 예시)**
@@ -1163,8 +1311,8 @@ class Reevaluation(BaseModel):
 | OPERATION_EVENT | 6 | L1 R2 조치 + 진단 + 비교 | 진행 중 차수 | R2 | 4시간 |
 | DATA_LOCK | 7 | 차수 데이터 + 완결성 보고 + QC 보정 적용 여부 | 수확·GC-MS 회신 | R3 | 3일 |
 | INTERPRETATION | 8 | 성적표 + 효과 + 제외 제안 + 해석문 | DATA_LOCK | R3 | 3일 |
-| REPORT | 10 | 레시피 + 보고서 + 내보내기 파일 | FINALIZE 또는 STOP | R3 | 5일 |
-| FIELD_PLAN | 10 | 현장 검증 1작기 계획 / 현장 오프셋 | REPORT | R3 | 3일 |
+| GUIDE_RELEASE | 10 | 레시피 + 보고서 + 내보내기 파일 | FINALIZE 또는 STOP | R3 | 5일 |
+| FIELD_PLAN | 10 | 현장 검증 1작기 계획 / 현장 오프셋 | GUIDE_RELEASE | R3 | 3일 |
 
 **상태 기계**
 
@@ -1176,7 +1324,7 @@ DRAFT ──validate──▶ VALIDATED ──submit──▶ PENDING ──▶ 
 APPROVED ──▶ EXECUTED | SUPERSEDED (새 버전) | STALE (참조 잠금 개정)
 ```
 
-- 승인자 정책은 1인(연구원)이다. 원안 작성자가 AI이므로 연구원 1인 승인만으로 작성자와 승인자가 분리된다. 위탁 연구 현장의 인력 규모를 고려해 2인 승인은 기본으로 쓰지 않고, REPORT에서만 프로젝트 설정으로 켤 수 있다.
+- 승인자 정책은 1인(연구원)이다. 원안 작성자가 AI이므로 연구원 1인 승인만으로 작성자와 승인자가 분리된다. 위탁 연구 현장의 인력 규모를 고려해 2인 승인은 기본으로 쓰지 않고, GUIDE_RELEASE에서만 프로젝트 설정으로 켤 수 있다.
 - `ApprovalRecord{approval_id, kind, artifact_ids, artifact_hashes, approver, approver_kind: HUMAN | SIMULATED_RESEARCHER, status, reason, diff, opened_at, decided_at, review_seconds}`. `review_seconds`는 화면을 연 시각부터 결정 시각까지다. 모의 연구원의 `review_seconds`는 `None`이고 효과 1(인시 감소) 집계에서 제외한다.
 - 모의 연구원(`SimulatedResearcher`)은 데모 시나리오의 정책(예: "모두 승인", "DESIGN에서 반복 4로 수정", "R2 거부")을 스크립트로 수행한다. 화면·감사·보고서 어디에서든 실제 승인과 구분해 표시한다.
 - 승인 대상 산출물의 해시를 승인 기록에 남긴다. 승인 후 산출물이 바뀌면 승인이 무효가 된다.
@@ -1443,7 +1591,7 @@ runs/<run_id>/                    # git에 커밋하지 않는다 (.gitignore)
 ├── exports/                      # 고객 제어기용 설정 파일 (JSON, CSV)
 ├── reports/                      # 보고서·실험 계획서 (Markdown)
 ├── metrics.json                  # 시나리오 평가 지표 (demo가 작성)
-└── sim_truth/                    # 정답 모델 기록. demo/evaluate만 쓰고 읽는다. basil_ai는 접근 경로가 없다
+└── sim_truth/                    # 정답 모델 기록. demo/evaluate만 쓰고 읽는다. herb_ai는 접근 경로가 없다
 runs/_knowledge/                  # 프로젝트 간 지식 저장소 (데이터 권리 필터)
 ```
 
@@ -1551,10 +1699,10 @@ basil-decision-ai/
 │   ├── source/                   # 원천 문서 3개 (수정 금지)
 │   ├── ARCHITECTURE.md           # 이 문서
 │   └── STATUS.md                 # 구현·검증 상태 (IMPLEMENTED / MOCK_TESTED / REAL_TESTED)
-├── basil_ai/                     # 의사결정 AI. virtual_farm·demo를 import하지 않는다
+├── herb_ai/                     # 의사결정 AI. virtual_farm·demo를 import하지 않는다
 │   ├── __init__.py
 │   ├── ports.py                  # Clock, TimeDriver, FarmDataSource, LabService, CultivationOps, ControlAdapter (Protocol)
-│   ├── core/                     # L0: 다른 basil_ai 패키지를 import하지 않는다
+│   ├── core/                     # L0: 다른 herb_ai 패키지를 import하지 않는다
 │   │   ├── values.py             # ValueKind, KIND_STRENGTH, QualityFlag, MeasurementConditions, Quantity, raw(), derive()
 │   │   ├── units.py              # UNITS, convert, require_unit
 │   │   ├── ids.py                # IdFactory.new_id, evidence_id, parse_evidence_id
@@ -1590,7 +1738,7 @@ basil-decision-ai/
 │   │   │                         # FeasibilityRecheck, FeedbackRoute, Reevaluation
 │   │   ├── recipe.py             # Recipe, ReportBundle, ExportFile
 │   │   └── governance.py         # ApprovalKind, ApprovalStatus, ApprovalRecord, HoldDecision, AuditEvent
-│   ├── analytics/                # L2: numpy + basil_ai.core만 (domain을 import하지 않는 순수 수치 함수)
+│   ├── analytics/                # L2: numpy + herb_ai.core만 (domain을 import하지 않는 순수 수치 함수)
 │   │   ├── basic.py              # robust_sigma, t_quantile(표), wilson_interval, bootstrap_ci, sha256_json
 │   │   ├── aroma.py              # replace_lod, closure, clr, aitchison_distance, compound_contributions, spec_violation
 │   │   ├── spc.py                # BandDetector(대역·지속·히스테리시스), Ewma, Cusum, stuck_mask, spike_mask, disagree_mask
@@ -1660,7 +1808,7 @@ basil-decision-ai/
 │       ├── field_loop.py         # FieldLoop(start, checkpoint, finish)
 │       ├── feedback.py           # FeedbackRouter.route(reevaluation) -> list[FeedbackRoute]
 │       └── project.py            # ProjectPhase 전이, ProjectRunner(run, step)
-├── virtual_farm/                 # 가상 수직농장. basil_ai.core·basil_ai.domain·basil_ai.ports만 import
+├── virtual_farm/                 # 가상 수직농장. herb_ai.core·herb_ai.domain·herb_ai.ports만 import
 │   ├── params.py                 # Coef(값, 단위, 출처 또는 ASSUMED), DEFAULT_COEFS
 │   ├── truth.py                  # TruthVariant(V0~V3), AromaTruth, make_truth
 │   ├── facility_presets.py       # customer_facility(), test_facility()
@@ -1674,7 +1822,7 @@ basil-decision-ai/
 │   ├── faults.py                 # FaultKind, Fault, FaultSchedule
 │   ├── farm.py                   # VirtualVerticalFarm (상태 진행, numpy 벡터화)
 │   └── adapter.py                # SimulatorAdapter (ports의 모든 Protocol 구현)
-├── demo/                         # 연결·평가. basil_ai와 virtual_farm을 함께 import하는 유일한 곳
+├── demo/                         # 연결·평가. herb_ai와 virtual_farm을 함께 import하는 유일한 곳
 │   ├── scenarios.py              # Scenario, SCENARIOS (A~F 필수, G·H 선택)
 │   ├── baselines.py              # literature_grid, ofat (효과 3 비교 기준선)
 │   ├── evaluate.py               # evaluate_scenario, benchmark_effect3
@@ -1690,7 +1838,7 @@ basil-decision-ai/
 ### 8.2 핵심 인터페이스 시그니처
 
 ```python
-# basil_ai/ports.py
+# herb_ai/ports.py
 class Clock(Protocol):
     def now(self) -> datetime: ...
 class TimeDriver(Protocol):
@@ -1716,7 +1864,7 @@ class ControlAdapter(Protocol):
     def set_control_sensor(self, variable: str, scope: str, sensor_id: str, *, plan_hash: str) -> ExecutionRecord: ...
     def readback(self, targets: list[str]) -> dict[tuple[str, str], float]: ...    # (target, variable) → 적용 설정값
 
-# basil_ai/core/contracts.py
+# herb_ai/core/contracts.py
 class LoopScale(StrEnum): L1 = "L1"; L1D = "L1D"; L3 = "L3"; L4 = "L4"
 class StageId(StrEnum): S01 = "01"; S02 = "02"; S03 = "03"; S04 = "04"; S05 = "05"; S06 = "06"; S07 = "07"; S08 = "08"
 class StageStatus(StrEnum): OK = "ok"; HELD = "held"; NEEDS_APPROVAL = "needs_approval"; ESCALATED = "escalated"; FAILED = "failed"
@@ -1730,20 +1878,20 @@ class Stage(Protocol[I, O]):
     stage_id: StageId
     def run(self, ctx: CycleContext, inp: I) -> StageResult[O]: ...
 
-# basil_ai/core/values.py
+# herb_ai/core/values.py
 def raw(value: float, unit: str, kind: ValueKind, evidence_id: str, **kw) -> Quantity: ...
 def derive(value: float, unit: str, inputs: Sequence[Quantity], method_id: str, *,
            sd: float | None = None, interval80: tuple[float, float] | None = None,
            force_kind: ValueKind | None = None, allow_quarantined: bool = False) -> Quantity: ...
 
-# basil_ai/analytics/aroma.py  (성분 축 = 마지막 축)
+# herb_ai/analytics/aroma.py  (성분 축 = 마지막 축)
 def replace_lod(x: np.ndarray, lod: np.ndarray, below: np.ndarray, factor: float = 0.5) -> np.ndarray: ...
 def closure(x: np.ndarray) -> np.ndarray: ...
 def clr(x: np.ndarray) -> np.ndarray: ...
 def aitchison_distance(x: np.ndarray, target: np.ndarray, weights: np.ndarray | None = None) -> np.ndarray: ...
 def compound_contributions(x: np.ndarray, target: np.ndarray, weights: np.ndarray) -> np.ndarray: ...
 
-# basil_ai/analytics/spc.py
+# herb_ai/analytics/spc.py
 class BandDetector:
     def __init__(self, band: float, dwell_steps: int, release_ratio: float = 0.5): ...
     def update(self, residual: np.ndarray) -> np.ndarray: ...                  # 구획별 이탈 상태 (bool)
@@ -1754,14 +1902,14 @@ class Cusum:
     def __init__(self, k: float, h: float, sigma: np.ndarray): ...
     def update(self, residual: np.ndarray) -> np.ndarray: ...
 
-# basil_ai/analytics/stats.py
+# herb_ai/analytics/stats.py
 def block_ols(y: np.ndarray, treatment: np.ndarray, block: np.ndarray, *, reference: int) -> OlsResult: ...
 def permutation_test(y: np.ndarray, treatment: np.ndarray, block: np.ndarray, contrast: tuple[int, int], *,
                      max_exact: int = 20_000, n_mc: int = 9_999, rng: np.random.Generator) -> float: ...
 def holm(p: np.ndarray) -> np.ndarray: ...
 def benjamini_hochberg(p: np.ndarray) -> np.ndarray: ...
 
-# basil_ai/analytics/gp.py
+# herb_ai/analytics/gp.py
 class GaussianProcess:
     def __init__(self, *, noise_floor: float, prior_mean: Callable[[np.ndarray], np.ndarray] | None = None): ...
     def fit(self, X: np.ndarray, y: np.ndarray, *, noise_var: np.ndarray | None = None,
@@ -1774,14 +1922,14 @@ class GaussianProcess:
     def hyperparams(self) -> dict[str, np.ndarray | float]: ...
 def loo_diagnostics(gp: GaussianProcess) -> LooResult: ...                     # 표준화 잔차, 80% 포함률
 
-# basil_ai/analytics/surrogate.py
+# herb_ai/analytics/surrogate.py
 class SurrogateBundle:
     def fit(self, X: np.ndarray, targets: dict[str, tuple[np.ndarray, np.ndarray]], *, rng: np.random.Generator) -> "SurrogateBundle": ...
     def predict(self, Xs: np.ndarray) -> dict[str, tuple[np.ndarray, np.ndarray]]: ...
     def sample(self, Xs: np.ndarray, n: int, rng: np.random.Generator) -> dict[str, np.ndarray]: ...
     version: str; diagnostics: dict[str, LooResult]
 
-# basil_ai/analytics/acquisition.py
+# herb_ai/analytics/acquisition.py
 def joint_feasibility(samples: dict[str, np.ndarray], constraints: Sequence[ConstraintSpec]) -> np.ndarray: ...
 def constrained_ei(obj_samples: np.ndarray, feasible: np.ndarray, best: float | None, *, sense: str) -> np.ndarray: ...
 def kriging_believer(pool: np.ndarray, bundle: SurrogateBundle, k: int,
@@ -1789,7 +1937,7 @@ def kriging_believer(pool: np.ndarray, bundle: SurrogateBundle, k: int,
 def batch_quota(n_units: int, reps: int, *, round_no: int, has_incumbent: bool, model_ok: bool) -> BatchQuota: ...
 def extrapolation_distance(Xs: np.ndarray, X_train: np.ndarray) -> np.ndarray: ...
 
-# basil_ai/governance
+# herb_ai/governance
 def check_command(cmd: ControlCommand, ctx: SafetyContext) -> list[GuardrailResult]: ...
 def check_treatment(t: TreatmentProposal, ctx: SafetyContext) -> list[GuardrailResult]: ...
 def check_plan(plan: ExperimentPlan, ctx: SafetyContext) -> list[GuardrailResult]: ...
@@ -1806,7 +1954,7 @@ class AuditLog:
     def read(self, *, since_seq: int = 0) -> list[AuditEvent]: ...
 def json_diff(before: dict, after: dict) -> list[dict]: ...
 
-# basil_ai/llm/client.py
+# herb_ai/llm/client.py
 class LLMClient(Protocol):
     mode: LLMMode
     def structured(self, task: str, schema: type[TModel], payload: dict, *,
@@ -1814,10 +1962,10 @@ class LLMClient(Protocol):
 def resolve_api_key() -> str | None: ...                                       # SMARTFARM_ANTHROPIC_API_KEY → ANTHROPIC_API_KEY
 def get_llm_client(mode: LLMMode = LLMMode.AUTO, config: LlmConfig | None = None) -> LLMClient: ...
 
-# basil_ai/llm/grounding.py
+# herb_ai/llm/grounding.py
 def validate_draft(task: str, draft: BaseModel, ctx: GroundingContext) -> ValidationReport: ...
 
-# basil_ai/store/ledger.py
+# herb_ai/store/ledger.py
 class PredictionLedger:
     def register(self, records: Sequence[PredictionRecord]) -> None: ...        # 같은 ID 재등록·수정 → LedgerImmutable
     def get(self, prediction_id: str) -> PredictionRecord: ...
@@ -1826,7 +1974,7 @@ class PredictionLedger:
     def scores(self, *, decision_ids: Sequence[str] | None = None) -> list[PredictionScore]: ...
     def overdue(self, now: datetime) -> list[PredictionRecord]: ...
 
-# basil_ai/store/datalock.py
+# herb_ai/store/datalock.py
 class DataLockService:
     def lock(self, round_id: str, records: Sequence[BaseModel], *, approval_id: str) -> DataLockManifest: ...
     def amend(self, lock_id: str, changes: Sequence[BaseModel], *, reason: str, approval_id: str) -> DataLockManifest: ...
@@ -1834,7 +1982,7 @@ class DataLockService:
     def dependents(self, lock_id: str, version: int) -> list[str]: ...           # 참조 산출물 ID
     def mark_stale(self, lock_id: str, version: int) -> list[str]: ...
 
-# basil_ai/control/executor.py
+# herb_ai/control/executor.py
 class Executor:
     def __init__(self, ledger: PredictionLedger, approvals: ApprovalService, audit: AuditLog): ...
     def execute(self, decision: Decision, commands: list[ControlCommand], adapter: ControlAdapter) -> ExecutionRecord: ...
@@ -1843,7 +1991,7 @@ class Executor:
     #               adapter가 RealEquipmentAdapter가 아님. 하나라도 어기면 ControlNotPermitted + 감사 기록
     # 실행 후 확인: readback 값 = 명령값. 다르면 원자적 롤백 + H12
 
-# basil_ai/orchestrator
+# herb_ai/orchestrator
 class OperationLoop:
     def tick(self, now: datetime) -> list[StageResult]: ...          # 탐지 → 사건이 열리면 02~07
     def daily(self, day: date) -> StageResult: ...                    # L1-D
@@ -1879,11 +2027,11 @@ L6 orchestrator
 
 | 규칙 | 내용 | 검사 |
 |---|---|---|
-| D1 | `basil_ai`의 어떤 모듈도 `virtual_farm`, `demo`를 import하지 않는다 | `test_architecture.py`가 AST로 모든 import 검사 |
-| D2 | `analytics`는 `numpy`, 표준 라이브러리, `basil_ai.core`만 import한다(domain 금지) | AST |
+| D1 | `herb_ai`의 어떤 모듈도 `virtual_farm`, `demo`를 import하지 않는다 | `test_architecture.py`가 AST로 모든 import 검사 |
+| D2 | `analytics`는 `numpy`, 표준 라이브러리, `herb_ai.core`만 import한다(domain 금지) | AST |
 | D3 | `agents`는 `llm`, `knowledge`, `domain`, `core`만 import한다(stages·governance·control 금지) | AST |
 | D4 | `ControlAdapter.apply*`·`set_control_sensor` 호출은 `control/executor.py`에만 있다 | AST 호출 위치 검사 |
-| D5 | `virtual_farm`은 `basil_ai.core`, `basil_ai.domain`, `basil_ai.ports`만 import한다 | AST |
+| D5 | `virtual_farm`은 `herb_ai.core`, `herb_ai.domain`, `herb_ai.ports`만 import한다 | AST |
 | D6 | `eval`, `exec`, `compile`, `__import__`, `subprocess`, `os.system`, `pickle.loads` 사용 금지 | AST |
 | D7 | `anthropic`은 `llm/claude_client.py`의 함수 안에서만 지연 import한다(미설치여도 패키지 import 가능) | AST + 미설치 가정 테스트 |
 | D8 | L2 안에서 `store`·`knowledge`·`llm`·`ports`는 `core`·`domain`만 import한다(서로 import 금지). L3 안에서 `governance`와 `agents`는 서로 import하지 않는다 | AST |
@@ -1907,7 +2055,7 @@ dev = ["pytest>=8"]
 basil-demo = "demo.run_demo:main"
 
 [tool.setuptools.packages.find]
-include = ["basil_ai*", "virtual_farm*", "demo*"]
+include = ["herb_ai*", "virtual_farm*", "demo*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -1928,7 +2076,7 @@ addopts = "-m 'not slow and not live_api'"
 
 - 실제 농장의 대역이다. 기존 자동 제어기, 센서, 재배 작업, GC-MS·관능 실험실을 흉내 내고, 숨은 정답(작물 반응)을 가진다.
 - **검증된 작물 모델이 아니다.** 방향성만 원천 문서 근거([3] 작기 50일, [4] 원적색광 시트랄 +371%, [7]·[8] 스트레스 시 정유↑·생장↓, [22] 향 성분↑ ↔ 생장↓, [02/4.1①] BME688 습도 교차 감도·센서 간 기준값 차이)를 따르고, 계수 대부분은 ASSUMED다. 모든 계수는 `Coef(value, unit, source)`로 정의하고 `source`는 참고문헌 번호 또는 `"ASSUMED"`다.
-- `basil_ai`는 `virtual_farm`을 import하지 않는다(D1). 정답은 `SimulatorAdapter`가 공개하는 포트(측정·작업·실험실 결과)로만 새어 나간다. 정답 기록(`sim_truth/`)은 `demo/evaluate.py`만 쓴다.
+- `herb_ai`는 `virtual_farm`을 import하지 않는다(D1). 정답은 `SimulatorAdapter`가 공개하는 포트(측정·작업·실험실 결과)로만 새어 나간다. 정답 기록(`sim_truth/`)은 `demo/evaluate.py`만 쓴다.
 
 ### 9.2 상태 변수와 시간 진행
 
@@ -1983,7 +2131,7 @@ dpH/dt = δ_pH · (N_up 비율) + η_t                                     (드�
 ### 9.5 기존 자동 제어기
 
 - `ExistingController`는 `load_schedule`로 받은 설정값을 **적용 설정값**으로 보관하고 PI로 공조를, 도징 펌프로 EC를 추종한다. 조명은 스케줄 그대로(실제 PPFD = 설정 × (1 − 램프 열화) × (1 + 잡음)).
-- SETPOINT_DRIFT 고장은 적용 설정값만 바꾼다(예: 제어기 재시작 후 공장 기본값 복귀, 오입력). 승인 설정값은 basil_ai 쪽 계획에 있으므로 L1이 둘의 차이로 탐지한다.
+- SETPOINT_DRIFT 고장은 적용 설정값만 바꾼다(예: 제어기 재시작 후 공장 기본값 복귀, 오입력). 승인 설정값은 herb_ai 쪽 계획에 있으므로 L1이 둘의 차이로 탐지한다.
 - 고객 시설 프리셋은 추종 편차를 가진다(예: 점등 직후 온도가 설정보다 +0.8 °C, LED 열화로 PPFD 92%, 모두 ASSUMED). L4 현장 편향의 원천이다.
 
 ### 9.6 작물 생장
@@ -2030,7 +2178,7 @@ log c_pk = log base_k(chemotype) + Σ_j β_kj · g_j(x) + Σ_{j<l} β_kjl · g_j
 | V2 케모타입 불가 | 고객 품종에서 목표의 핵심 성분 하나(eugenol)가 LOD 근처, 어떤 조건에서도 목표 비율 도달 불가 | 실현 가능성 DIFFICULT(시나리오 E), ADJUST_TARGET |
 | V3 문헌 반대 | 문헌이 지지하는 한 효과(예: 광주기 ↑ → linalool ↑)가 이 품종에서는 반대 | SURPRISE·문헌 상충(F3) |
 
-정답 변형과 시드는 시나리오가 정하고, basil_ai는 어떤 변형인지 알 수 없다.
+정답 변형과 시드는 시나리오가 정하고, herb_ai는 어떤 변형인지 알 수 없다.
 
 ### 9.8 센서와 BME688
 
@@ -2161,7 +2309,7 @@ P_room  = P_light + P_hvac + P_base                (P_base 0.5 kW, ASSUMED)
   - 05: GP 3개 적합 → 후보 풀 → cEI(현 최적 없으면 실현 가능성 우선) → kriging believer → 슬롯 {ANCHOR 1, INCUMBENT_REPLICATE 또는 EXPLOIT, EXPLOIT 3, EXPLORE 1}.
   - 06: 가드레일·설계 검사·설계안 비교(6×3 vs 4×4)·Agent 2 비평 플래그.
   - 07: NEXT_ROUND에서 모의 연구원이 EXPLOIT 하나의 PPFD를 20 낮춰 승인 → 재검증 통과 → diff 기록 → DESIGN 승인 → 예측 등록 → 2차 실행.
-  - 2~4차 반복, 08 `stop_rule`이 확인 차수와 관능 확인을 거쳐 FINALIZE 권고 → 레시피·보고서(REPORT) → 내보내기 → FIELD_PLAN → L4 고객 시설 1작기(추종 편차 오프셋 보정).
+  - 2~4차 반복, 08 `stop_rule`이 확인 차수와 관능 확인을 거쳐 FINALIZE 권고 → 레시피·보고서(GUIDE_RELEASE) → 내보내기 → FIELD_PLAN → L4 고객 시설 1작기(추종 편차 오프셋 보정).
 - **합격 기준:** (1) 매 차수 앵커 포함, 현 최적이 생긴 뒤에는 재현 포함. (2) 모든 실행 전에 원장 예측 존재. (3) VOC가 목적·제약·학습·채점에 쓰이지 않음. (4) 연구원 수정 diff와 재검증 기록 존재. (5) 레시피가 단계별 설정값·기대 범위(80%)·적용 전제를 가짐, 합성 근거 목록이 보고서에 포함. (6) L4에서 체계적 편향이 탐지되고 오프셋 후 재확인. (7) 효과 3은 이 시나리오로 판정하지 않는다(11.6 벤치마크에서 별도 보고).
 
 ### 시나리오 E: 목표 실현 불가(케모타입) 판정과 목표 조정 요청 (요구 e)
@@ -2311,7 +2459,7 @@ P_room  = P_light + P_hvac + P_base                (P_base 0.5 kW, ASSUMED)
 | GP·획득 | ARD-RBF, 길이 척도 격자 {0.05…3.2}, 신호 분산 × {0.25…4}, 좌표 순환 3회, jitter 1e-8~1e-2, 후보 풀 4,096 + 국소 512(σ 0.05), 최소 거리 0.05, 외삽 거리 0.3, 탐색 p_feasible ≥ 0.3, 사후 표본 256 |
 | 재평가 | SURPRISE \|z\| > 2.5, BIASED \|평균 z\| > 0.5, 보정 판단 최소 n = 10, LOO 포함률 H08 < 0.6, 실현 불가 권고 p_feasible_max < 0.2 × 2차수, FINALIZE: 2개 차수 MEETS + 모델 p_feasible ≥ 0.8 + 최대 cEI < 현 최적 2% + 관능 확인 |
 | VOC | 게이트 통과: 짝 시료 30쌍·2차수·판별 정확도 0.8, 강등 0.7 |
-| 거버넌스 | 승인 마감(종류별 5.2 표), 해시 체인 꺼짐, 2인 승인 꺼짐(REPORT만 선택) |
+| 거버넌스 | 승인 마감(종류별 5.2 표), 해시 체인 꺼짐, 2인 승인 꺼짐(GUIDE_RELEASE만 선택) |
 | LLM | effort `medium`, max_tokens 16,000, 스키마 재요청 1회, 수치 접지 상대오차 1%, 문장 제거 30% 초과 시 실패, 서버 측 대체 모델 켬(v1.0.1) |
 | 비용 | GC-MS 단가·전력 단가는 입력값. 미입력 시 ASSUMED 예시값(아래 12.5)으로 계산하고 비용을 ESTIMATED로 표시 |
 
@@ -2343,7 +2491,7 @@ P_room  = P_light + P_hvac + P_base                (P_base 0.5 kW, ASSUMED)
 4. 관능평가 패널 구성·척도·일정, 확정 차수에서의 합격 기준.
 5. 납기와 차수 상한, 현장 검증 일정.
 6. 프로젝트 간 데이터 사용 권리 범위(지식 저장소 사전 분포 사용 여부).
-7. REPORT 2인 승인 사용 여부.
+7. GUIDE_RELEASE 2인 승인 사용 여부.
 8. 성분별 GP 옵션(핵심 성분 3개 이하) 도입 여부. v1.0은 GP 3개(수량, log 거리, log 강도)만 둔다.
 9. 원적색 등 광질의 시공 단계 제안을 사업 흐름에 연결할지.
 10. 실제 문헌 원문 입수 방식(저작권 범위)과 합성 근거(`LIT-SYNTH`)를 실제 근거로 바꾸는 계획.
@@ -2411,7 +2559,7 @@ P_room  = P_light + P_hvac + P_base                (P_base 0.5 kW, ASSUMED)
 | R-6 | 3 대 3 순열 + Holm의 p 하한 | 정확 열거, "검정력 한계" 표시, 효과 크기·CI 중심 보고(4.4) |
 | R-7 | 토양 가뭄 근거를 수경에 적용 | 이전 가중(실내 수경 1.0 … 노지 0.25), 실현 가능성 계산에 반영(4.1) |
 | R-8 | 결과 단정 | 효과 3은 검증할 가설, 시나리오 D 합격 기준에서 제외(10, 11.6) |
-| G-1 | 2인 승인 | 1인 기본, REPORT만 선택(5.2) |
+| G-1 | 2인 승인 | 1인 기본, GUIDE_RELEASE만 선택(5.2) |
 | G-2 | 습도 대역 내 조정(R2) | 플레이북에서 제외(4.5) |
 | G-3 | 작기 중 R3 처리 변경 해석 | 작기 중 처리 변경은 R4. 작기 중 가능한 큰 결정은 ABORT_ROUND(R2, 사전 등록 규칙)뿐(4.5, 5.1) |
 | G-4 | 목적 입력 MEASURED만 | 학습·채점 관측값 제한으로 좁히고 VOC만 배제, ESTIMATED 목적은 표기 후 허용(5.3 G-VOC, 6.1) |
@@ -2460,7 +2608,7 @@ P_room  = P_light + P_hvac + P_base                (P_base 0.5 kW, ASSUMED)
 | 데이터 확정 | 02 (n차) | 결정론 + Agent 2 `map_compounds` | 7 | DATA_LOCK |
 | 5 분석 | 03·04 (n차) | 결정론 통계 + Agent 2 `draft_hypotheses`·`draft_interpretation` | 8 | INTERPRETATION |
 | 6 다음 조건·최적 조건 | 08 → 05·06·07 (n차) | 결정론 BO + Agent 2 `draft_rationales`·`critique` | 9 | NEXT_ROUND |
-| 결과물 | 07 (FINALIZE) | 결정론 레시피 + Agent 2 `draft_report` | 10 | REPORT, FIELD_PLAN |
+| 결과물 | 07 (FINALIZE) | 결정론 레시피 + Agent 2 `draft_report` | 10 | GUIDE_RELEASE, FIELD_PLAN |
 | 현장 검증 | L4 01~08 | 결정론 | 10, 6 | FIELD_PLAN |
 | 지식 축적 | (저장소) | 결정론 | 11 | – |
 
@@ -2470,7 +2618,7 @@ P_room  = P_light + P_hvac + P_base                (P_base 0.5 kW, ASSUMED)
 
 구현 순서: (1) `core`·`domain`·근거 레지스트리·승인·감사·원장·데이터 잠금 → (2) `virtual_farm`(시설 프리셋, 기후·양액·제어기·센서, 작물·향, 실험실, 고장) → (3) L1(02~08, 플레이북, 가드레일, Executor) → (4) L3(통계, 향 거리, GP·BO, 설계, 원장 채점) → (5) 에이전트(Mock → FaultyMock → Claude) → (6) 데모·시나리오·벤치마크·`docs/STATUS.md`.
 
-범위에서 제외하거나 미룬 것: L2·L5 독립 결정 사이클, 해시 체인(선택 기능, 기본 꺼짐), 2인 승인(REPORT 선택만), coverage 기반 구간 자동 확대, 방 요인 split-plot BO, 성분별 GP, 습도 처리 실험, 실제 장비 연동, 외부 문헌 검색 API 호출(오프라인 고정 데이터 모드만).
+범위에서 제외하거나 미룬 것: L2·L5 독립 결정 사이클, 해시 체인(선택 기능, 기본 꺼짐), 2인 승인(GUIDE_RELEASE 선택만), coverage 기반 구간 자동 확대, 방 요인 split-plot BO, 성분별 GP, 습도 처리 실험, 실제 장비 연동, 외부 문헌 검색 API 호출(오프라인 고정 데이터 모드만).
 
 ### 13.7 처리 동결 아래 BME688의 쓰임
 
@@ -2498,7 +2646,7 @@ P_room  = P_light + P_hvac + P_base                (P_base 0.5 kW, ASSUMED)
 | 9 | GC-MS 지연 | 기본 대기, 향 미반영 초안만, 엇갈림 일정은 선택지(3.5) |
 | 10 | 값 구분 | 7종 + 최약 승계 + ASSUMED owner(6.1) |
 | 11 | 목적 입력 타입 제한 | 학습·채점 관측값으로 한정, VOC만 배제, ESTIMATED 목적 허용·표기 |
-| 12 | 시뮬레이터 위치 | 별도 `virtual_farm`, 어댑터도 그 안, import 금지 테스트. 패키지 이름은 `basil_ai` 하나로 통일 |
+| 12 | 시뮬레이터 위치 | 별도 `virtual_farm`, 어댑터도 그 안, import 금지 테스트. 패키지 이름은 `herb_ai` 하나로 통일 |
 | 13 | 감사 로그 | append-only JSONL + diff + 사유 + review_seconds, 해시 체인 선택(6.8) |
 | 14 | L1 이상 탐지 | 대역 + 지속 + 히스테리시스, 악화는 잔차 EWMA/CUSUM, 충실도는 이탈 적분(4.3) |
 | 15 | GC-MS 파싱 | 결정론 + 미등록 성분명만 Agent 2(4.2) |
@@ -2513,4 +2661,4 @@ P_room  = P_light + P_hvac + P_base                (P_base 0.5 kW, ASSUMED)
 | 성분별 GP | 성분 3개 이하일 때 옵션 | v1.0에서 제외, 미결(12.6) | 구현 범위 축소. 성분 기여는 결정론 분해로 제공 |
 | 비상 설정 | 언급 없음 | PB-SAFE-FALLBACK(R2) 추가 | 공조 고장이 안전 한계에 접근할 때 작물 보호 수단이 필요하다. 실험 계획서에 사전 등록하고 모든 처리에 같은 규칙으로 적용해 처리 동결과 충돌하지 않게 했다 |
 | 센서 교체 | 언급 없음 | PB-SENSOR-SWAP(R2) 추가 | 제어 센서 드리프트는 실제 환경을 이탈시키므로(시나리오 B-2) 승인 설정값을 지키는 복구 수단이다 |
-| 패키지 이름 | 예: `basil_decision_ai` | `basil_ai` | 짧은 이름 하나로 통일. 문서·코드·테스트 전체에서 같은 이름을 쓴다 |
+| 패키지 이름 | 예: `basil_decision_ai` | `herb_ai` | 짧은 이름 하나로 통일. 문서·코드·테스트 전체에서 같은 이름을 쓴다 |
