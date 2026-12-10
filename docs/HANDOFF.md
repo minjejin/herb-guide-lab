@@ -10,18 +10,24 @@
 
 | 항목 | 상태 |
 |---|---|
-| 아키텍처 명세 `docs/ARCHITECTURE.md` | v1.1 설계안. 0.1절 컨셉 전환, 0.2절 보완 결정(B1~B21) |
-| 구현 계획 `docs/IMPLEMENTATION_PLAN.md` | v0.3. 마일스톤 M0~M6 |
+| 아키텍처 명세 `docs/ARCHITECTURE.md` | v1.2 설계안. 0.1절 컨셉 전환, 0.2절 보완 결정(B1~B21), 0.3절 에이전트 구성 결정(AG1~AG18: 도구 없는 LLM 2개, 작업 13개·슬롯 17개, 결정론 전이표) |
+| 구현 계획 `docs/IMPLEMENTATION_PLAN.md` | v0.4(명세 v1.2 기준). 마일스톤 M0~M6 |
+| 에이전트 구성 비교 보고서 `docs/decisions/agent_composition_options.md` | 방안 A·B·C 비교 자료. 결정과 그 뒤의 보완은 명세 0.3절이 기준이다 |
 | 코드 | **없음(NOT_STARTED)** |
 | 실제 Claude API | 호출 경로만 확인함(`beta.messages.parse` + `fallbacks="default"` + Pydantic 구조화 출력, `claude-opus-5-5` 응답). 기능 검증은 아직 없음 |
 
 ## 3. 다음 할 일
 
 **M0(기반 계약)부터 구현한다.** 범위·완료 기준은 계획서 4.1절. 요약:
-1. `herb_ai/core`(값 래퍼·단위·ID·근거·산출물·설정·오류) → `tests/test_architecture.py`(D1~D11) 골격
-2. `herb_ai/domain`(0.1·0.2 신규 자료구조 포함) + `herb_ai/ports.py`
+1. `herb_ai/core`(값 래퍼·단위·ID·근거·산출물·설정·오류) → `tests/test_architecture.py`(D1~D12) 골격
+2. `herb_ai/domain`(0.1·0.2 신규 자료구조와 명세 0.3.12의 M0 고정 계약 포함) + `herb_ai/ports.py`
 3. `herb_ai/store` ∥ `herb_ai/governance`(가드레일·위험 등급·보류 H01~H14·승인 12종·감사)
 4. `docs/STATUS.md`, `pyproject.toml`(이름 `herb-guide-lab`), `.gitignore`에 `runs/`·`.env` 추가
+
+**M0에 들어가는 v1.2 변경(명세 0.3.12, 계획서 4.1).**
+- 아키텍처 검사 D12(`stages`·`guide`·`reporting`·`orchestrator/evidence_audit.py`는 `agents`·`llm` import 금지, `LLMClient.structured` 호출은 `orchestrator/llm_slots.py`에만)와 D6 확장(템플릿 엔진 금지).
+- M0 고정 계약 변경: `StageResult.approval_needed`(승인 요청은 오케스트레이터가 연다), `ApprovalRecord`의 `session_id`·`bundle_hash`·`summary_hash`·`flag_acks`·`source_acks`·`self_authored`, `AuditEvent`의 `stage`·`slot_id`·`session_id`·`graph_hash`·`trace_hash`, H01 확장, `SearchDimension.origin`·`SearchSpace`, `EvidenceCell`의 `study_key` 등, `DataRights.allow_external_llm`, `DraftLink`·`StageTrace`·`ReviewSession`, `FORBIDDEN_FIELD_NAMES` 확장, `CritiqueFlag` 저장 타입과 LLM 스키마 분리, `LlmConfig.effort_by_task`와 provenance `slot_id`.
+- 바꾸지 않는 것: `CropProfile`, `ApprovalKind` 12종, `Artifact.created_by`·`AuditEvent.actor` 값.
 
 마일스톤마다 구현 → 검토 → 전체 테스트 → `python tools/check_concept_terms.py` → 커밋·PR.
 
@@ -34,12 +40,17 @@
 - GC-MS가 정답, BME688은 검증 대상 보조 지표(PoC)
 - Claude 호출은 서버 측 대체 모델 기본 켬, 응답 모델 기록
 - 범위: 시나리오 A~F·I + 작물 일반성 테스트(HERB-X) + 효과 3 벤치마크 필수, G·H 선택. 관제 UI는 화면별 JSON만
+- 에이전트 구성: **혼합안**(사용자 결정 2026-12-10, 명세 0.3). 도구 없는 LLM 에이전트 2개(Agent 1 근거·설계 작업 8개, Agent 2 분석·문서 작업 5개)만 둔다. 다음 단계는 결정론 전이표가 정하고, LLM은 슬롯 표의 17곳에서만 부른다. 비교 자료는 `docs/decisions/agent_composition_options.md`
+- 질문 1 = (가): 승인 12종 구조는 그대로 둔다. 검토 시간은 승인 세션 묶음과 검토 요약지로만 줄인다
+- 질문 2 = (가): 0차부터 Agent 1이 문헌에서 새 요인·수확 전 처리 후보를 제안한다. 결정론 필터와 연구원 채택(기본 미채택)을 통과한 것만 반영한다
+- 질문 3 = 동의: LLM 도구(방안 B)·LLM 플래너(방안 C)는 M4 실제 API 측정 뒤로 미룬다. 재검토 조건(명세 0.3.11)과 측정 항목(AG18)은 처음부터 기록한다
 
 ## 5. 사용자 확인 대기 (기본값으로 진행 중)
 
-명세 12.6 미결 질문과 계획서 10장. 주요 기본값: 첫 작물 바질, 미확정 수치는 예시값 표시, 단일 가이드 프로젝트, 시나리오 D가 확정에 못 이르면 예시 임계값 조정 후 그래도 안 되면 사용자에게 질문.
+명세 12.6 미결 질문과 계획서 10장. 주요 기본값: 첫 작물 바질, 미확정 수치는 예시값 표시, 단일 가이드 프로젝트, 시나리오 D가 확정에 못 이르면 예시 임계값 조정 후 그래도 안 되면 사용자에게 질문. 명세 0.3.12의 새 질문 기본값: 농장주 데이터는 외부 LLM에 넣지 않음(데모 프리셋만 허용), 현장 검증 보고서 초안(S17)은 농장주에게 전하지 않음, 종단 시험 원문은 사용자가 넣은 것만 쓰고 커밋하지 않음.
 
 ## 6. 이력
 
 - 2026-12-09: 설계(명세 v1.0)와 구현 계획(v0.2), 독립 검토 반영
 - 2026-12-10: 사용자 컨셉 전환 → 명세 v1.1·계획 v0.3. 다른 프로젝트와 섞인 저장소에서 이 저장소로 분리(이 프로젝트의 커밋 이력만 가져옴)
+- 2026-12-10: 에이전트 구성 3가지 방안 비교(`docs/decisions/agent_composition_options.md`) → 사용자가 혼합안과 질문 1-(가)·2-(가)·3 동의를 결정 → 명세 v1.2(0.3절 AG1~AG18)·계획 v0.4
