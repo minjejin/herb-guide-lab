@@ -1,0 +1,1136 @@
+{
+ "catalog_id": "basil-screening-2.2",
+ "version": "2.2",
+ "is_example": true,
+ "note": "바질 논문 선별 질문표 v2.1(docs/criteria/basil_screening_v2.md)의 데이터판. v2.2는 V2N(미검출 성분)과 Y1~Y4(결과값)를 더했다. 규칙표의 모든 수치는 예시값이며 시범 운영 뒤 조정한다.",
+ "genus": "Ocimum",
+ "reference_species": "Ocimum basilicum",
+ "other_species": [
+  "Ocimum tenuiflorum",
+  "Ocimum sanctum",
+  "Ocimum americanum",
+  "Ocimum gratissimum",
+  "Ocimum × africanum",
+  "Ocimum × citriodorum",
+  "Ocimum kilimandscharicum"
+ ],
+ "questions": [
+  {
+   "id": "S1",
+   "phases": [
+    "SCREEN"
+   ],
+   "kind": "CHOICE",
+   "text": "대상 식물이 Ocimum 속인가?",
+   "choices": [
+    "YES",
+    "NO",
+    "UNCLEAR"
+   ],
+   "level": "PUBLICATION",
+   "decision_relevant": true
+  },
+  {
+   "id": "S2",
+   "phases": [
+    "SCREEN"
+   ],
+   "kind": "CHOICE",
+   "text": "정유, 향 성분, 생육량 가운데 하나 이상을 측정했는가?",
+   "choices": [
+    "YES",
+    "NO",
+    "UNCLEAR"
+   ],
+   "level": "PUBLICATION",
+   "decision_relevant": true
+  },
+  {
+   "id": "S3",
+   "phases": [
+    "SCREEN"
+   ],
+   "kind": "CHOICE",
+   "text": "수확 후 처리(건조, 저장, 가공)만 조작한 연구인가?",
+   "choices": [
+    "YES",
+    "NO",
+    "UNCLEAR"
+   ],
+   "level": "PUBLICATION",
+   "decision_relevant": true
+  },
+  {
+   "id": "S4",
+   "phases": [
+    "SCREEN",
+    "CHEMOTYPE",
+    "EXTRACT"
+   ],
+   "kind": "VALUE",
+   "text": "종(학명)과 품종명은 무엇인가? value에 학명을 원문 그대로 적는다",
+   "level": "PUBLICATION"
+  },
+  {
+   "id": "S5",
+   "phases": [
+    "SCREEN"
+   ],
+   "kind": "CHOICE",
+   "text": "연구 유형은 무엇인가?",
+   "choices": [
+    "TREATMENT",
+    "OBSERVATIONAL",
+    "REVIEW_META",
+    "METHOD_MECHANISM",
+    "OTHER",
+    "UNCLEAR"
+   ],
+   "level": "PUBLICATION",
+   "decision_relevant": true
+  },
+  {
+   "id": "S6",
+   "phases": [
+    "SCREEN"
+   ],
+   "kind": "LIST",
+   "text": "조작한 요인은 무엇인가? 항목마다 답 하나",
+   "term_list": "factors",
+   "level": "PUBLICATION"
+  },
+  {
+   "id": "S7",
+   "phases": [
+    "SCREEN",
+    "EXTRACT"
+   ],
+   "kind": "CHOICE",
+   "text": "재배 대상의 생육 단계는?",
+   "choices": [
+    "MICROGREEN",
+    "VEGETATIVE",
+    "FLOWERING_INCLUDED",
+    "UNCLEAR"
+   ],
+   "decision_relevant": true
+  },
+  {
+   "id": "S8",
+   "phases": [
+    "SCREEN",
+    "EXTRACT"
+   ],
+   "kind": "CHOICE",
+   "text": "재배 방식은?",
+   "choices": [
+    "HYDRO_NFT",
+    "HYDRO_DFT",
+    "HYDRO_OTHER",
+    "SUBSTRATE",
+    "POT_SOIL",
+    "FIELD_SOIL",
+    "UNCLEAR"
+   ]
+  },
+  {
+   "id": "S9",
+   "phases": [
+    "SCREEN",
+    "EXTRACT"
+   ],
+   "kind": "CHOICE",
+   "text": "시설 유형은?",
+   "choices": [
+    "PLANT_FACTORY_CHAMBER",
+    "GREENHOUSE",
+    "FIELD",
+    "UNCLEAR"
+   ]
+  },
+  {
+   "id": "E1",
+   "phases": [
+    "EXTRACT"
+   ],
+   "kind": "VALUE",
+   "text": "이 논문에 독립 실험이 몇 개 있는가?",
+   "numeric": true,
+   "level": "PUBLICATION",
+   "decision_relevant": true
+  },
+  {
+   "id": "E2",
+   "phases": [
+    "EXTRACT"
+   ],
+   "kind": "CHOICE",
+   "text": "실험들은 같은 처리를 시기만 달리해 반복한 것인가, 서로 다른 처리를 시험한 것인가?",
+   "choices": [
+    "REPEAT",
+    "SEPARATE",
+    "SINGLE"
+   ],
+   "decision_relevant": true
+  },
+  {
+   "id": "E3",
+   "phases": [
+    "EXTRACT"
+   ],
+   "kind": "CHOICE",
+   "text": "같은 저자·시설·재배 기간의 다른 출판물과 데이터가 겹치는가?",
+   "choices": [
+    "YES",
+    "NO",
+    "UNCLEAR"
+   ],
+   "level": "PUBLICATION",
+   "decision_relevant": true
+  },
+  {
+   "id": "E5",
+   "phases": [
+    "EXTRACT"
+   ],
+   "kind": "CHOICE",
+   "text": "처리별 평균값이 표나 본문에 수치로 있는가?",
+   "choices": [
+    "YES",
+    "NO"
+   ],
+   "decision_relevant": true
+  },
+  {
+   "id": "E6",
+   "phases": [
+    "EXTRACT"
+   ],
+   "kind": "CHOICE",
+   "text": "반복 수(n)와 분산(SD, SE, 신뢰구간)이 있는가? value에 n, unit에 n이 센 단위(plant, pot, bed, chamber)",
+   "choices": [
+    "YES",
+    "NO"
+   ],
+   "decision_relevant": true
+  },
+  {
+   "id": "E7",
+   "phases": [
+    "EXTRACT"
+   ],
+   "kind": "CHOICE",
+   "text": "수치 없이 그림만 있는가?",
+   "choices": [
+    "YES",
+    "NO"
+   ],
+   "decision_relevant": true
+  },
+  {
+   "id": "E8",
+   "phases": [
+    "EXTRACT"
+   ],
+   "kind": "CHOICE",
+   "text": "'유의차 없음' 같은 문장만 있는가?",
+   "choices": [
+    "YES",
+    "NO"
+   ],
+   "decision_relevant": true
+  },
+  {
+   "id": "V1",
+   "phases": [
+    "CHEMOTYPE",
+    "EXTRACT"
+   ],
+   "kind": "VALUE",
+   "text": "품종명 또는 계통명은?"
+  },
+  {
+   "id": "V2",
+   "phases": [
+    "CHEMOTYPE",
+    "EXTRACT"
+   ],
+   "kind": "VALUE",
+   "text": "대조구(관행 조건) 정유의 주성분과 각각의 함량은? 성분마다 답 하나, item.outcome에 성분명",
+   "multi_item": true,
+   "item_keys": [
+    "outcome",
+    "basis"
+   ],
+   "numeric": true,
+   "decision_relevant": true
+  },
+  {
+   "id": "V2N",
+   "phases": [
+    "CHEMOTYPE",
+    "EXTRACT"
+   ],
+   "kind": "LIST",
+   "text": "대조구(관행 조건)에서 미검출(nd, 검출 한계 미만)로 보고한 성분은? 성분마다 답 하나",
+   "term_list": "compounds",
+   "decision_relevant": true
+  },
+  {
+   "id": "V4",
+   "phases": [
+    "EXTRACT"
+   ],
+   "kind": "CHOICE",
+   "text": "잎 색은?",
+   "choices": [
+    "GREEN",
+    "PURPLE",
+    "UNCLEAR"
+   ]
+  },
+  {
+   "id": "V5",
+   "phases": [
+    "EXTRACT"
+   ],
+   "kind": "VALUE",
+   "text": "광 조건: PPFD, 광주기, 광원. 항목마다 답 하나, item.param에 PPFD / PHOTOPERIOD / LIGHT_SOURCE / LUX",
+   "multi_item": true,
+   "item_keys": [
+    "param"
+   ]
+  },
+  {
+   "id": "V6",
+   "phases": [
+    "EXTRACT"
+   ],
+   "kind": "VALUE",
+   "text": "주간·야간 기온, 상대습도, CO2 농도",
+   "multi_item": true,
+   "item_keys": [
+    "param"
+   ]
+  },
+  {
+   "id": "V7",
+   "phases": [
+    "EXTRACT"
+   ],
+   "kind": "VALUE",
+   "text": "양액: EC, pH, 조성",
+   "multi_item": true,
+   "item_keys": [
+    "param"
+   ]
+  },
+  {
+   "id": "V8",
+   "phases": [
+    "EXTRACT"
+   ],
+   "kind": "VALUE",
+   "text": "재식밀도와 용기·베드 크기",
+   "multi_item": true,
+   "item_keys": [
+    "param"
+   ]
+  },
+  {
+   "id": "V9",
+   "phases": [
+    "EXTRACT"
+   ],
+   "kind": "VALUE",
+   "text": "처리 요인별 수준(대조구 포함)과 단위. 수준마다 답 하나, item.factor·item.level·item.role(CONTROL/TREATMENT)",
+   "multi_item": true,
+   "item_keys": [
+    "factor",
+    "level",
+    "role"
+   ],
+   "numeric": true,
+   "decision_relevant": true
+  },
+  {
+   "id": "V10",
+   "phases": [
+    "EXTRACT"
+   ],
+   "kind": "VALUE",
+   "text": "대조구는 무엇인가?",
+   "decision_relevant": true
+  },
+  {
+   "id": "V11",
+   "phases": [
+    "EXTRACT"
+   ],
+   "kind": "CHOICE",
+   "text": "처리 기간과 시작 시점은? value에 원문 기간",
+   "choices": [
+    "WHOLE_PERIOD",
+    "PRE_HARVEST_SHORT",
+    "OTHER",
+    "UNCLEAR"
+   ]
+  },
+  {
+   "id": "V12",
+   "phases": [
+    "EXTRACT"
+   ],
+   "kind": "CHOICE",
+   "text": "요인이 2개 이상이면 요인 실험으로 배치했는가?",
+   "choices": [
+    "YES",
+    "NO",
+    "NOT_APPLICABLE"
+   ]
+  },
+  {
+   "id": "V13",
+   "phases": [
+    "EXTRACT"
+   ],
+   "kind": "CHOICE",
+   "text": "수확 시점의 생육 단계는? value에 정식 후 일수",
+   "choices": [
+    "VEGETATIVE",
+    "FLOWER_BUD",
+    "FLOWERING",
+    "UNCLEAR"
+   ],
+   "decision_relevant": true
+  },
+  {
+   "id": "V14",
+   "phases": [
+    "EXTRACT"
+   ],
+   "kind": "CHOICE",
+   "text": "하루 중 수확 시각을 보고했는가?",
+   "choices": [
+    "YES",
+    "NO"
+   ]
+  },
+  {
+   "id": "V15",
+   "phases": [
+    "EXTRACT"
+   ],
+   "kind": "CHOICE",
+   "text": "분석 전 시료 처리는?",
+   "choices": [
+    "FRESH",
+    "FROZEN",
+    "FREEZE_DRIED",
+    "HOT_AIR_DRIED",
+    "SHADE_DRIED",
+    "UNCLEAR"
+   ]
+  },
+  {
+   "id": "V16",
+   "phases": [
+    "EXTRACT"
+   ],
+   "kind": "VALUE",
+   "text": "다회 수확이면 몇 번째 수확의 결과인가?"
+  },
+  {
+   "id": "O1",
+   "phases": [
+    "EXTRACT"
+   ],
+   "kind": "CHOICE",
+   "text": "무엇을 측정했는가?",
+   "choices": [
+    "EO_TOTAL",
+    "COMPOUNDS",
+    "SENSORY",
+    "MULTIPLE",
+    "NONE"
+   ],
+   "decision_relevant": true
+  },
+  {
+   "id": "O2",
+   "phases": [
+    "CHEMOTYPE",
+    "EXTRACT"
+   ],
+   "kind": "CHOICE",
+   "text": "추출·포집 방법은?",
+   "choices": [
+    "STEAM_DISTILLATION",
+    "SOLVENT",
+    "HEADSPACE",
+    "OTHER",
+    "UNCLEAR"
+   ],
+   "decision_relevant": true
+  },
+  {
+   "id": "O3",
+   "phases": [
+    "CHEMOTYPE",
+    "EXTRACT"
+   ],
+   "kind": "CHOICE",
+   "text": "정량 방식은?",
+   "choices": [
+    "ABSOLUTE",
+    "RELATIVE",
+    "EO_YIELD",
+    "UNCLEAR"
+   ],
+   "decision_relevant": true
+  },
+  {
+   "id": "O4",
+   "phases": [
+    "EXTRACT"
+   ],
+   "kind": "CHOICE",
+   "text": "함량의 기준은?",
+   "choices": [
+    "FW",
+    "DW",
+    "PER_PLANT",
+    "PER_AREA",
+    "UNCLEAR"
+   ],
+   "decision_relevant": true
+  },
+  {
+   "id": "O5",
+   "phases": [
+    "EXTRACT"
+   ],
+   "kind": "LIST",
+   "text": "측정한 생육 지표는?",
+   "term_list": "growth_outcomes"
+  },
+  {
+   "id": "O6",
+   "phases": [
+    "EXTRACT"
+   ],
+   "kind": "CHOICE",
+   "text": "생육 측정 범위와 기준은?",
+   "choices": [
+    "WHOLE_SHOOT",
+    "LEAVES_PER_PLANT",
+    "PER_AREA",
+    "NOT_APPLICABLE",
+    "UNCLEAR"
+   ],
+   "decision_relevant": true
+  },
+  {
+   "id": "O7",
+   "phases": [
+    "EXTRACT"
+   ],
+   "kind": "LIST",
+   "text": "상품성 지표를 보고했는가?",
+   "term_list": "marketability"
+  },
+  {
+   "id": "O8",
+   "phases": [
+    "EXTRACT"
+   ],
+   "kind": "CHOICE",
+   "text": "향과 생육을 모두 측정했는가?",
+   "choices": [
+    "BOTH",
+    "AROMA_ONLY",
+    "GROWTH_ONLY"
+   ]
+  },
+  {
+   "id": "R1",
+   "phases": [
+    "EXTRACT"
+   ],
+   "kind": "CHOICE",
+   "text": "통계 분석의 반복 단위가 독립 단위(챔버·베드 등 처리 단위)와 일치하는가?",
+   "choices": [
+    "MATCH",
+    "MISMATCH",
+    "UNCLEAR"
+   ],
+   "decision_relevant": true
+  },
+  {
+   "id": "R2",
+   "phases": [
+    "EXTRACT"
+   ],
+   "kind": "CHOICE",
+   "text": "재배한 개체 수와 분석한 개체 수가 같은가?",
+   "choices": [
+    "SAME_OR_EXPLAINED",
+    "NOT_REPORTED",
+    "DIFFERENT_UNEXPLAINED"
+   ],
+   "decision_relevant": true
+  },
+  {
+   "id": "R3",
+   "phases": [
+    "EXTRACT"
+   ],
+   "kind": "CHOICE",
+   "text": "향 분석의 성분 동정 근거는?",
+   "choices": [
+    "STANDARD_OR_RI",
+    "LIBRARY_ONLY",
+    "NOT_REPORTED",
+    "NOT_APPLICABLE"
+   ],
+   "decision_relevant": true
+  },
+  {
+   "id": "R4",
+   "phases": [
+    "EXTRACT"
+   ],
+   "kind": "CHOICE",
+   "text": "정량에 내부표준을 썼는가?",
+   "choices": [
+    "YES",
+    "NO",
+    "NOT_APPLICABLE"
+   ],
+   "decision_relevant": true
+  },
+  {
+   "id": "R5",
+   "phases": [
+    "EXTRACT"
+   ],
+   "kind": "CHOICE",
+   "text": "검출한 성분 전체를 보고했는가?",
+   "choices": [
+    "ALL",
+    "PARTIAL_WITH_CRITERIA",
+    "PARTIAL_NO_CRITERIA",
+    "NOT_APPLICABLE"
+   ],
+   "decision_relevant": true
+  },
+  {
+   "id": "R6",
+   "phases": [
+    "EXTRACT"
+   ],
+   "kind": "CHOICE",
+   "text": "시기를 달리해 실험을 반복(재현)했는가?",
+   "choices": [
+    "YES",
+    "NO"
+   ],
+   "decision_relevant": true
+  },
+  {
+   "id": "R6b",
+   "phases": [
+    "EXTRACT"
+   ],
+   "kind": "CHOICE",
+   "text": "반복 실험에서 처리와 챔버를 교대했는가?",
+   "choices": [
+    "YES",
+    "NO",
+    "NOT_APPLICABLE"
+   ],
+   "decision_relevant": true
+  },
+  {
+   "id": "R7",
+   "phases": [
+    "EXTRACT"
+   ],
+   "kind": "CHOICE",
+   "text": "처리 외 조건이 처리구 사이에 같았다는 측정 근거가 있는가?",
+   "choices": [
+    "MATCHED_MEASURED",
+    "STATED_ONLY",
+    "DIFFERENT_OR_NOT_REPORTED"
+   ],
+   "decision_relevant": true
+  },
+  {
+   "id": "R8",
+   "phases": [
+    "EXTRACT"
+   ],
+   "kind": "CHOICE",
+   "text": "관능 평가자가 처리를 몰랐는가?",
+   "choices": [
+    "BLIND",
+    "NOT_BLIND_OR_NOT_REPORTED",
+    "NOT_APPLICABLE"
+   ],
+   "decision_relevant": true
+  },
+  {
+   "id": "Y1",
+   "phases": [
+    "EXTRACT"
+   ],
+   "kind": "VALUE",
+   "text": "[v2.2 추가] 처리별 결과 평균값. 처리 수준·결과마다 답 하나. item.factor, item.level, item.role(CONTROL/TREATMENT), item.outcome(성분 사전 ID 또는 생육 지표), item.basis",
+   "multi_item": true,
+   "item_keys": [
+    "factor",
+    "level",
+    "role",
+    "outcome",
+    "basis"
+   ],
+   "numeric": true,
+   "decision_relevant": true
+  },
+  {
+   "id": "Y2",
+   "phases": [
+    "EXTRACT"
+   ],
+   "kind": "VALUE",
+   "text": "[v2.2 추가] Y1 평균의 분산. unit에 SD 또는 SE. item은 Y1과 같게",
+   "multi_item": true,
+   "item_keys": [
+    "factor",
+    "level",
+    "role",
+    "outcome",
+    "basis"
+   ],
+   "numeric": true,
+   "decision_relevant": true
+  },
+  {
+   "id": "Y3",
+   "phases": [
+    "EXTRACT"
+   ],
+   "kind": "VALUE",
+   "text": "[v2.2 추가] Y1 평균의 반복 수 n. item은 Y1과 같게",
+   "multi_item": true,
+   "item_keys": [
+    "factor",
+    "level",
+    "role",
+    "outcome",
+    "basis"
+   ],
+   "numeric": true,
+   "decision_relevant": true
+  },
+  {
+   "id": "Y4",
+   "phases": [
+    "EXTRACT"
+   ],
+   "kind": "CHOICE",
+   "text": "[v2.2 추가] 수치가 없을 때 대조구 대비 결과 방향. item.factor, item.level, item.outcome",
+   "choices": [
+    "INCREASE",
+    "DECREASE",
+    "NO_EFFECT"
+   ],
+   "multi_item": true,
+   "item_keys": [
+    "factor",
+    "level",
+    "outcome"
+   ],
+   "decision_relevant": true
+  }
+ ],
+ "terms": {
+  "factors": [
+   "LIGHT_INTENSITY",
+   "LIGHT_QUALITY",
+   "PHOTOPERIOD",
+   "UV",
+   "TEMPERATURE",
+   "HUMIDITY",
+   "CO2",
+   "EC_NUTRIENT_CONC",
+   "INDIVIDUAL_NUTRIENT",
+   "IRRIGATION_DROUGHT",
+   "SALT",
+   "ELICITOR",
+   "BIOSTIMULANT",
+   "MICROBE",
+   "PLANTING_DENSITY",
+   "PINCHING_HARVEST",
+   "OTHER"
+  ],
+  "growth_outcomes": [
+   "FRESH_WEIGHT",
+   "DRY_WEIGHT",
+   "LEAF_AREA",
+   "HEIGHT_BRANCHING",
+   "MARKETABLE_YIELD"
+  ],
+  "marketability": [
+   "BOLTING",
+   "TIPBURN",
+   "LEAF_COLOR",
+   "LEAF_SIZE",
+   "SHELF_LIFE",
+   "NONE"
+  ],
+  "aroma_outcomes": [
+   "eo_total"
+  ]
+ },
+ "compounds": [
+  {
+   "id": "linalool",
+   "names": [
+    "linalool",
+    "리날룰"
+   ],
+   "ko_name": "리날룰"
+  },
+  {
+   "id": "eugenol",
+   "names": [
+    "eugenol",
+    "유제놀"
+   ],
+   "ko_name": "유제놀"
+  },
+  {
+   "id": "eucalyptol",
+   "names": [
+    "1,8-cineole",
+    "eucalyptol",
+    "1,8-시네올"
+   ],
+   "ko_name": "시네올"
+  },
+  {
+   "id": "estragole",
+   "names": [
+    "estragole",
+    "methyl chavicol",
+    "메틸차비콜",
+    "에스트라골"
+   ],
+   "ko_name": "메틸차비콜"
+  },
+  {
+   "id": "methyl_cinnamate",
+   "names": [
+    "methyl cinnamate",
+    "(E)-methyl cinnamate",
+    "메틸신나메이트"
+   ],
+   "ko_name": "메틸신나메이트"
+  },
+  {
+   "id": "methyleugenol",
+   "names": [
+    "methyl eugenol",
+    "methyleugenol",
+    "메틸유제놀"
+   ],
+   "ko_name": "메틸유제놀"
+  },
+  {
+   "id": "citral",
+   "names": [
+    "citral",
+    "geranial",
+    "neral",
+    "시트랄"
+   ],
+   "ko_name": "시트랄"
+  },
+  {
+   "id": "beta_caryophyllene",
+   "names": [
+    "β-caryophyllene",
+    "beta-caryophyllene",
+    "caryophyllene"
+   ],
+   "ko_name": "카리오필렌"
+  },
+  {
+   "id": "alpha_bergamotene",
+   "names": [
+    "α-bergamotene",
+    "alpha-bergamotene",
+    "trans-α-bergamotene"
+   ],
+   "ko_name": "베르가모텐"
+  },
+  {
+   "id": "germacrene_d",
+   "names": [
+    "germacrene D",
+    "germacrene-D"
+   ],
+   "ko_name": "게르마크렌D"
+  },
+  {
+   "id": "tau_cadinol",
+   "names": [
+    "τ-cadinol",
+    "tau-cadinol",
+    "epi-α-cadinol"
+   ],
+   "ko_name": "카디놀"
+  },
+  {
+   "id": "camphor",
+   "names": [
+    "camphor"
+   ],
+   "ko_name": "캄포"
+  },
+  {
+   "id": "ocimene",
+   "names": [
+    "β-ocimene",
+    "ocimene",
+    "(E)-β-ocimene"
+   ],
+   "ko_name": "오시멘"
+  },
+  {
+   "id": "eo_total",
+   "names": [
+    "essential oil",
+    "essential oil content",
+    "essential oil yield",
+    "정유"
+   ],
+   "ko_name": "정유"
+  }
+ ],
+ "target_compounds": [
+  "eo_total",
+  "linalool",
+  "eugenol",
+  "eucalyptol",
+  "methyl_cinnamate"
+ ],
+ "caution_compounds": [
+  {
+   "id": "methyleugenol",
+   "exception_chemotypes": []
+  },
+  {
+   "id": "estragole",
+   "exception_chemotypes": [
+    "메틸차비콜형"
+   ]
+  }
+ ],
+ "growth_outcomes": [
+  "FRESH_WEIGHT",
+  "DRY_WEIGHT",
+  "LEAF_AREA",
+  "HEIGHT_BRANCHING",
+  "MARKETABLE_YIELD"
+ ],
+ "search_terms": {
+  "crop": [
+   "Ocimum",
+   "basil"
+  ],
+  "factors": [
+   "LED",
+   "light intensity",
+   "light quality",
+   "far-red",
+   "UV",
+   "photoperiod",
+   "nutrient solution",
+   "EC",
+   "nitrogen",
+   "temperature",
+   "elicitor",
+   "salinity"
+  ],
+  "outcomes": [
+   "essential oil",
+   "volatile",
+   "linalool",
+   "eugenol",
+   "yield",
+   "biomass"
+  ]
+ },
+ "rules": {
+  "rule_version": "basil-rules-2.2.0",
+  "screen_exclude": [
+   {
+    "q": "S1",
+    "a": "NO",
+    "reason": "S1: Ocimum 속이 아님"
+   },
+   {
+    "q": "S2",
+    "a": "NO",
+    "reason": "S2: 정유·향·생육 미측정"
+   },
+   {
+    "q": "S3",
+    "a": "YES",
+    "reason": "S3: 수확 후 처리만 조작"
+   }
+  ],
+  "study_type_question": "S5",
+  "study_type_map": {
+   "TREATMENT": "INCLUDE",
+   "UNCLEAR": "INCLUDE",
+   "REVIEW_META": "TAG_CITATION_TRACE",
+   "OBSERVATIONAL": "TAG_REFERENCE",
+   "METHOD_MECHANISM": "TAG_REFERENCE",
+   "OTHER": "TAG_REFERENCE"
+  },
+  "scope_tags": [
+   {
+    "q": "S7",
+    "a": "MICROGREEN",
+    "tag": "MICROGREEN_SCOPE"
+   }
+  ],
+  "v3_ratio": 2.0,
+  "risk": {
+   "R1": {
+    "MATCH": "LOW",
+    "MISMATCH": "HIGH",
+    "UNCLEAR": "CONCERN"
+   },
+   "R2": {
+    "SAME_OR_EXPLAINED": "LOW",
+    "NOT_REPORTED": "CONCERN",
+    "DIFFERENT_UNEXPLAINED": "HIGH"
+   },
+   "R3": {
+    "STANDARD_OR_RI": "LOW",
+    "LIBRARY_ONLY": "CONCERN",
+    "NOT_REPORTED": "HIGH"
+   },
+   "R4": {
+    "YES": "LOW",
+    "NO": "CONCERN"
+   },
+   "R5": {
+    "ALL": "LOW",
+    "PARTIAL_WITH_CRITERIA": "CONCERN",
+    "PARTIAL_NO_CRITERIA": "HIGH"
+   },
+   "R7": {
+    "MATCHED_MEASURED": "LOW",
+    "STATED_ONLY": "CONCERN",
+    "DIFFERENT_OR_NOT_REPORTED": "HIGH"
+   },
+   "R8": {
+    "BLIND": "LOW",
+    "NOT_BLIND_OR_NOT_REPORTED": "CONCERN"
+   }
+  },
+  "risk_only_if": {
+   "R4": {
+    "O3": [
+     "ABSOLUTE"
+    ]
+   },
+   "R8": {
+    "O1": [
+     "SENSORY",
+     "MULTIPLE"
+    ]
+   }
+  },
+  "r1_mitigation": {
+   "question": "R1",
+   "from": "HIGH",
+   "if_all": {
+    "R6": "YES",
+    "R6b": "YES"
+   },
+   "to": "CONCERN"
+  },
+  "certainty": {
+   "few_experiments_max": 2,
+   "inconsistency_share": 0.3333,
+   "upgrade_min_groups": 2,
+   "null_effect_abs_lnrr": 0.01
+  },
+  "transfer_weights": [
+   {
+    "facility": [
+     "PLANT_FACTORY_CHAMBER"
+    ],
+    "medium": [
+     "HYDRO_NFT",
+     "HYDRO_DFT",
+     "HYDRO_OTHER"
+    ],
+    "weight": 1.0
+   },
+   {
+    "facility": [
+     "PLANT_FACTORY_CHAMBER"
+    ],
+    "medium": null,
+    "weight": 0.8
+   },
+   {
+    "facility": [
+     "GREENHOUSE"
+    ],
+    "medium": null,
+    "weight": 0.5
+   },
+   {
+    "facility": [
+     "FIELD"
+    ],
+    "medium": null,
+    "weight": 0.25
+   }
+  ],
+  "transfer_weight_default": 0.25,
+  "feasibility": {
+   "rf1_lod_multiple": 10,
+   "below_lod_relative_pct": 0.1,
+   "cap_log_ratio": 4,
+   "rf2_missing_share": 0.5,
+   "rf3_partial_share": 0.5,
+   "lod_replacement_factor": 0.5,
+   "usable_certainty": [
+    "HIGH",
+    "MODERATE"
+   ]
+  },
+  "flowering_split_question": "V13",
+  "stage_question": "S7",
+  "outcome_definition_questions": [
+   "O2",
+   "O3",
+   "O4",
+   "O6"
+  ],
+  "other_side_question": "O8",
+  "other_side_flag_answers": [
+   "AROMA_ONLY",
+   "GROWTH_ONLY"
+  ]
+ }
+}
