@@ -1,0 +1,63 @@
+{
+ "run_date": "2026-12-11",
+ "catalog_version": "basil-screening-2.1",
+ "sources": [
+  {
+   "source": "OpenAlex",
+   "query_id": "Q-BROAD(참고, 선별 안 함)",
+   "filter": "title_and_abstract.search:(Ocimum OR basil) AND (LED OR LEDs OR \"light quality\" OR \"light intensity\" OR photoperiod OR \"far-red\" OR \"blue light\" OR \"red light\" OR \"light spectrum\" OR \"daily light integral\" OR \"supplemental lighting\" OR UV OR ultraviolet OR PPFD OR \"nutrient solution\" OR \"electrical conductivity\" OR nitrogen OR nitrate OR ammonium OR fertilization OR fertilizer OR potassium OR \"nutrient concentration\" OR elicitor OR elicitation OR jasmonate OR \"jasmonic acid\" OR \"salicylic acid\" OR salinity OR NaCl OR drought OR \"water deficit\" OR \"water stress\" OR chitosan OR biostimulant OR chilling OR temperature OR CO2 OR \"carbon dioxide\" OR humidity OR \"vapor pressure deficit\" OR \"plant density\" OR \"planting density\" OR harvest OR pinching OR mycorrhiza OR mycorrhizal OR rhizobacteria OR PGPR) AND (\"essential oil\" OR volatile OR volatiles OR aroma OR linalool OR eugenol OR estragole OR \"methyl chavicol\" OR yield OR biomass OR \"fresh weight\"),type:article",
+   "count": 2641,
+   "date": "2026-12-11"
+  },
+  {
+   "source": "OpenAlex",
+   "query_id": "Q-LIGHT",
+   "filter": "title.search:(Ocimum OR basil),title_and_abstract.search:(LED OR LEDs OR \"light quality\" OR \"light intensity\" OR photoperiod OR \"far-red\" OR \"blue light\" OR \"red light\" OR \"light spectrum\" OR \"daily light integral\" OR \"supplemental lighting\" OR UV OR ultraviolet OR PPFD) AND (\"essential oil\" OR volatile OR volatiles OR aroma OR linalool OR eugenol OR estragole OR \"methyl chavicol\" OR yield OR biomass OR \"fresh weight\") AND (hydroponic OR hydroponics OR \"growth chamber\" OR \"plant factory\" OR \"vertical farm\" OR \"vertical farming\" OR \"controlled environment\" OR indoor OR greenhouse OR \"climate chamber\" OR \"growth room\"),type:article",
+   "count": 124,
+   "date": "2026-12-11"
+  },
+  {
+   "source": "OpenAlex",
+   "query_id": "Q-NUTRIENT",
+   "filter": "title.search:(Ocimum OR basil),title_and_abstract.search:(\"nutrient solution\" OR \"electrical conductivity\" OR nitrogen OR nitrate OR ammonium OR fertilization OR fertilizer OR potassium OR \"nutrient concentration\") AND (\"essential oil\" OR volatile OR volatiles OR aroma OR linalool OR eugenol OR estragole OR \"methyl chavicol\" OR yield OR biomass OR \"fresh weight\") AND (hydroponic OR hydroponics OR \"growth chamber\" OR \"plant factory\" OR \"vertical farm\" OR \"vertical farming\" OR \"controlled environment\" OR indoor OR greenhouse OR \"climate chamber\" OR \"growth room\"),type:article",
+   "count": 184,
+   "date": "2026-12-11"
+  },
+  {
+   "source": "OpenAlex",
+   "query_id": "Q-STRESS",
+   "filter": "title.search:(Ocimum OR basil),title_and_abstract.search:(elicitor OR elicitation OR jasmonate OR \"jasmonic acid\" OR \"salicylic acid\" OR salinity OR NaCl OR drought OR \"water deficit\" OR \"water stress\" OR chitosan OR biostimulant OR chilling OR temperature) AND (\"essential oil\" OR volatile OR volatiles OR aroma OR linalool OR eugenol OR estragole OR \"methyl chavicol\" OR yield OR biomass OR \"fresh weight\") AND (hydroponic OR hydroponics OR \"growth chamber\" OR \"plant factory\" OR \"vertical farm\" OR \"vertical farming\" OR \"controlled environment\" OR indoor OR greenhouse OR \"climate chamber\" OR \"growth room\"),type:article",
+   "count": 134,
+   "date": "2026-12-11"
+  },
+  {
+   "source": "OpenAlex",
+   "query_id": "Q-OTHER",
+   "filter": "title.search:(Ocimum OR basil),title_and_abstract.search:(CO2 OR \"carbon dioxide\" OR humidity OR \"vapor pressure deficit\" OR \"plant density\" OR \"planting density\" OR harvest OR pinching OR mycorrhiza OR mycorrhizal OR rhizobacteria OR PGPR) AND (\"essential oil\" OR volatile OR volatiles OR aroma OR linalool OR eugenol OR estragole OR \"methyl chavicol\" OR yield OR biomass OR \"fresh weight\") AND (hydroponic OR hydroponics OR \"growth chamber\" OR \"plant factory\" OR \"vertical farm\" OR \"vertical farming\" OR \"controlled environment\" OR indoor OR greenhouse OR \"climate chamber\" OR \"growth room\"),type:article",
+   "count": 139,
+   "date": "2026-12-11"
+  },
+  {
+   "source": "PubMed",
+   "query_id": "Q-PUBMED",
+   "query": "(Ocimum[ti] OR basil[ti]) AND ((LED[tiab] OR LEDs[tiab] OR \"light quality\"[tiab] OR \"light intensity\"[tiab] OR photoperiod[tiab] OR \"far-red\"[tiab] OR \"blue light\"[tiab] OR \"red light\"[tiab] OR \"light spectrum\"[tiab] OR \"daily light integral\"[tiab] OR \"supplemental lighting\"[tiab] OR UV[tiab] OR ultraviolet[tiab] OR PPFD[tiab]) OR (\"nutrient solution\"[tiab] OR \"electrical conductivity\"[tiab] OR nitrogen[tiab] OR nitrate[tiab] OR ammonium[tiab] OR fertilization[tiab] OR fertilizer[tiab] OR potassium[tiab] OR \"nutrient concentration\"[tiab]) OR (elicitor[tiab] OR elicitation[tiab] OR jasmonate[tiab] OR \"jasmonic acid\"[tiab] OR \"salicylic acid\"[tiab] OR salinity[tiab] OR NaCl[tiab] OR drought[tiab] OR \"water deficit\"[tiab] OR \"water stress\"[tiab] OR chitosan[tiab] OR biostimulant[tiab] OR chilling[tiab] OR temperature[tiab]) OR (CO2[tiab] OR \"carbon dioxide\"[tiab] OR humidity[tiab] OR \"vapor pressure deficit\"[tiab] OR \"plant density\"[tiab] OR \"planting density\"[tiab] OR harvest[tiab] OR pinching[tiab] OR mycorrhiza[tiab] OR mycorrhizal[tiab] OR rhizobacteria[tiab] OR PGPR[tiab])) AND (\"essential oil\"[tiab] OR volatile[tiab] OR volatiles[tiab] OR aroma[tiab] OR linalool[tiab] OR eugenol[tiab] OR estragole[tiab] OR \"methyl chavicol\"[tiab] OR yield[tiab] OR biomass[tiab] OR \"fresh weight\"[tiab]) AND (hydroponic[tiab] OR hydroponics[tiab] OR \"growth chamber\"[tiab] OR \"plant factory\"[tiab] OR \"vertical farm\"[tiab] OR \"vertical farming\"[tiab] OR \"controlled environment\"[tiab] OR indoor[tiab] OR greenhouse[tiab] OR \"climate chamber\"[tiab] OR \"growth room\"[tiab])",
+   "count": 82,
+   "date": "2026-12-11",
+   "status": 200
+  },
+  {
+   "source": "Europe PMC",
+   "query_id": "Q-EPMC",
+   "query": "TITLE:(Ocimum OR basil) AND (((LED OR LEDs OR \"light quality\" OR \"light intensity\" OR photoperiod OR \"far-red\" OR \"blue light\" OR \"red light\" OR \"light spectrum\" OR \"daily light integral\" OR \"supplemental lighting\" OR UV OR ultraviolet OR PPFD) OR (\"nutrient solution\" OR \"electrical conductivity\" OR nitrogen OR nitrate OR ammonium OR fertilization OR fertilizer OR potassium OR \"nutrient concentration\") OR (elicitor OR elicitation OR jasmonate OR \"jasmonic acid\" OR \"salicylic acid\" OR salinity OR NaCl OR drought OR \"water deficit\" OR \"water stress\" OR chitosan OR biostimulant OR chilling OR temperature) OR (CO2 OR \"carbon dioxide\" OR humidity OR \"vapor pressure deficit\" OR \"plant density\" OR \"planting density\" OR harvest OR pinching OR mycorrhiza OR mycorrhizal OR rhizobacteria OR PGPR)) AND (\"essential oil\" OR volatile OR volatiles OR aroma OR linalool OR eugenol OR estragole OR \"methyl chavicol\" OR yield OR biomass OR \"fresh weight\") AND (hydroponic OR hydroponics OR \"growth chamber\" OR \"plant factory\" OR \"vertical farm\" OR \"vertical farming\" OR \"controlled environment\" OR indoor OR greenhouse OR \"climate chamber\" OR \"growth room\"))",
+   "count": null,
+   "date": "2026-12-11",
+   "status": 503,
+   "note": "검색 서비스 응답 없음(503 등). 보완 검색 미실시"
+  }
+ ],
+ "notes": [
+  "PubMed에서만 찾은 논문 5편을 OpenAlex 메타데이터로 보충"
+ ],
+ "deduplicated_total": 386,
+ "with_abstract": 329
+}

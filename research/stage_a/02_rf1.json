@@ -1,0 +1,672 @@
+{
+ "rule_version": "stage-a-rules-0.1(예시값)",
+ "lod_rel_percent": 0.05,
+ "target": {
+  "linalool": 34.62,
+  "eugenol": 44.57,
+  "1,8-cineole": 15.92,
+  "methyl_eugenol": 4.89
+ },
+ "results": [
+  {
+   "pub_id": "W2737192869",
+   "cultivar": "Dark Green",
+   "n_samples": 3,
+   "samples": [
+    "‘Dark Green’ PC 1",
+    "‘Dark Green’ PC 2",
+    "‘Dark Green’ PC 3"
+   ],
+   "genovese_label": "no",
+   "V3": [
+    "메틸유제놀-유제놀형",
+    "메틸유제놀형"
+   ],
+   "baseline_share_pct": {
+    "linalool": 13.58,
+    "eugenol": 22.12,
+    "1,8-cineole": 10.81,
+    "methyl_eugenol": 53.49
+   },
+   "detected_in": {
+    "linalool": 3,
+    "eugenol": 3,
+    "1,8-cineole": 3,
+    "methyl_eugenol": 3
+   },
+   "verdict": "R-F1 통과(어려움 아님)",
+   "rule_trace": [
+    "R-F1 검사: LOD 미만 성분 없음, 걸린 성분 없음"
+   ],
+   "induction_evidence": "없음(1차 판정 시점에는 근거 표가 없다)"
+  },
+  {
+   "pub_id": "W2737192869",
+   "cultivar": "Lettuce Leaf",
+   "n_samples": 3,
+   "samples": [
+    "‘Lettuce Leaf’ PC 1",
+    "‘Lettuce Leaf’ PC 2",
+    "‘Lettuce Leaf’ PC 3"
+   ],
+   "genovese_label": "no",
+   "V3": [
+    "메틸차비콜(에스트라골)형"
+   ],
+   "baseline_share_pct": {
+    "linalool": 32.66,
+    "eugenol": 6.04,
+    "1,8-cineole": 13.82,
+    "methyl_eugenol": 40.28
+   },
+   "detected_in": {
+    "linalool": 3,
+    "eugenol": 2,
+    "1,8-cineole": 3,
+    "methyl_eugenol": 3
+   },
+   "verdict": "R-F1 통과(어려움 아님)",
+   "rule_trace": [
+    "R-F1 검사: LOD 미만 성분 없음, 걸린 성분 없음"
+   ],
+   "induction_evidence": "없음(1차 판정 시점에는 근거 표가 없다)"
+  },
+  {
+   "pub_id": "W2737192869",
+   "cultivar": "Mammolo Genovese",
+   "n_samples": 3,
+   "samples": [
+    "‘Mammolo Genovese’ PC 1",
+    "‘Mammolo Genovese’ PC 2",
+    "‘Mammolo Genovese’ PC 3"
+   ],
+   "genovese_label": "yes",
+   "V3": [
+    "메틸유제놀-유제놀형",
+    "메틸유제놀형",
+    "유제놀-메틸유제놀형"
+   ],
+   "baseline_share_pct": {
+    "linalool": 1.73,
+    "eugenol": 35.68,
+    "1,8-cineole": 13.12,
+    "methyl_eugenol": 49.47
+   },
+   "detected_in": {
+    "linalool": 3,
+    "eugenol": 3,
+    "1,8-cineole": 3,
+    "methyl_eugenol": 3
+   },
+   "verdict": "R-F1 통과(어려움 아님)",
+   "rule_trace": [
+    "R-F1 검사: LOD 미만 성분 없음, 걸린 성분 없음"
+   ],
+   "induction_evidence": "없음(1차 판정 시점에는 근거 표가 없다)"
+  },
+  {
+   "pub_id": "W2737192869",
+   "cultivar": "Mánes",
+   "n_samples": 3,
+   "samples": [
+    "‘Mánes’ PC 1",
+    "‘Mánes’ PC 2",
+    "‘Mánes’ PC 3"
+   ],
+   "genovese_label": "no",
+   "V3": [
+    "메틸유제놀형"
+   ],
+   "baseline_share_pct": {
+    "linalool": 2.44,
+    "eugenol": 9.23,
+    "1,8-cineole": 5.16,
+    "methyl_eugenol": 82.51
+   },
+   "detected_in": {
+    "linalool": 3,
+    "eugenol": 3,
+    "1,8-cineole": 3,
+    "methyl_eugenol": 3
+   },
+   "verdict": "R-F1 통과(어려움 아님)",
+   "rule_trace": [
+    "R-F1 검사: LOD 미만 성분 없음, 걸린 성분 없음"
+   ],
+   "induction_evidence": "없음(1차 판정 시점에는 근거 표가 없다)"
+  },
+  {
+   "pub_id": "W2737192869",
+   "cultivar": "Ohře",
+   "n_samples": 3,
+   "samples": [
+    "‘Ohře’ PC 1",
+    "‘Ohře’ PC 2",
+    "‘Ohře’ PC 3"
+   ],
+   "genovese_label": "no",
+   "V3": [
+    "리날룰-메틸유제놀형",
+    "메틸유제놀-리날룰형"
+   ],
+   "baseline_share_pct": {
+    "linalool": 43.73,
+    "eugenol": 12.56,
+    "1,8-cineole": 9.11,
+    "methyl_eugenol": 27.86
+   },
+   "detected_in": {
+    "linalool": 3,
+    "eugenol": 3,
+    "1,8-cineole": 3,
+    "methyl_eugenol": 3
+   },
+   "verdict": "R-F1 통과(어려움 아님)",
+   "rule_trace": [
+    "R-F1 검사: LOD 미만 성분 없음, 걸린 성분 없음"
+   ],
+   "induction_evidence": "없음(1차 판정 시점에는 근거 표가 없다)"
+  },
+  {
+   "pub_id": "W2737192869",
+   "cultivar": "Purple Opaal",
+   "n_samples": 3,
+   "samples": [
+    "‘Purple Opaal’ PC 1",
+    "‘Purple Opaal’ PC 2",
+    "‘Purple Opaal’ PC 3"
+   ],
+   "genovese_label": "no",
+   "V3": [
+    "메틸유제놀형"
+   ],
+   "baseline_share_pct": {
+    "linalool": 14.7,
+    "eugenol": 5.07,
+    "1,8-cineole": 5.54,
+    "methyl_eugenol": 74.68
+   },
+   "detected_in": {
+    "linalool": 3,
+    "eugenol": 3,
+    "1,8-cineole": 3,
+    "methyl_eugenol": 3
+   },
+   "verdict": "R-F1 통과(어려움 아님)",
+   "rule_trace": [
+    "R-F1 검사: LOD 미만 성분 없음, 걸린 성분 없음"
+   ],
+   "induction_evidence": "없음(1차 판정 시점에는 근거 표가 없다)"
+  },
+  {
+   "pub_id": "W2737192869",
+   "cultivar": "Red Rubin",
+   "n_samples": 3,
+   "samples": [
+    "‘Red Rubin’ PC 1",
+    "‘Red Rubin’ PC 2",
+    "‘Red Rubin’ PC 3"
+   ],
+   "genovese_label": "no",
+   "V3": [
+    "메틸유제놀형"
+   ],
+   "baseline_share_pct": {
+    "linalool": 2.32,
+    "eugenol": 15.55,
+    "1,8-cineole": 4.34,
+    "methyl_eugenol": 75.42
+   },
+   "detected_in": {
+    "linalool": 3,
+    "eugenol": 3,
+    "1,8-cineole": 3,
+    "methyl_eugenol": 3
+   },
+   "verdict": "R-F1 통과(어려움 아님)",
+   "rule_trace": [
+    "R-F1 검사: LOD 미만 성분 없음, 걸린 성분 없음"
+   ],
+   "induction_evidence": "없음(1차 판정 시점에는 근거 표가 없다)"
+  },
+  {
+   "pub_id": "W4220728452",
+   "cultivar": "Fino Verde",
+   "n_samples": 2,
+   "samples": [
+    "Fino Verde, vegetative stage",
+    "Fino Verde, flowering stage"
+   ],
+   "genovese_label": "no",
+   "V3": [
+    "Germacrene D-리날룰형",
+    "리날룰-1,8-시네올형"
+   ],
+   "baseline_share_pct": {
+    "linalool": 77.43,
+    "eugenol": 0.0,
+    "1,8-cineole": 0.0,
+    "methyl_eugenol": 0.0
+   },
+   "detected_in": {
+    "linalool": 2,
+    "eugenol": 1,
+    "1,8-cineole": 1,
+    "methyl_eugenol": 1
+   },
+   "verdict": "어려움",
+   "rule_trace": [
+    "R-F1 검사: LOD 미만 성분 ['eugenol', '1,8-cineole', 'methyl_eugenol'], 걸린 성분 ['eugenol', '1,8-cineole', 'methyl_eugenol']"
+   ],
+   "induction_evidence": "없음(1차 판정 시점에는 근거 표가 없다)"
+  },
+  {
+   "pub_id": "W4220728452",
+   "cultivar": "Genovese",
+   "n_samples": 2,
+   "samples": [
+    "Genovese, vegetative stage",
+    "Genovese, flowering stage"
+   ],
+   "genovese_label": "yes",
+   "V3": [
+    "메틸신나메이트-리날룰형",
+    "메틸신나메이트형"
+   ],
+   "baseline_share_pct": {
+    "linalool": 73.82,
+    "eugenol": 0.0,
+    "1,8-cineole": 26.18,
+    "methyl_eugenol": 0.0
+   },
+   "detected_in": {
+    "linalool": 2,
+    "eugenol": 0,
+    "1,8-cineole": 2,
+    "methyl_eugenol": 0
+   },
+   "verdict": "어려움",
+   "rule_trace": [
+    "R-F1 검사: LOD 미만 성분 ['eugenol', 'methyl_eugenol'], 걸린 성분 ['eugenol', 'methyl_eugenol']"
+   ],
+   "induction_evidence": "없음(1차 판정 시점에는 근거 표가 없다)"
+  },
+  {
+   "pub_id": "W4296365560",
+   "cultivar": "O. basilicum var. genovese",
+   "n_samples": 1,
+   "samples": [
+    "OBGEO"
+   ],
+   "genovese_label": "yes",
+   "V3": [
+    "리날룰형"
+   ],
+   "baseline_share_pct": {
+    "linalool": 93.75,
+    "eugenol": 0.69,
+    "1,8-cineole": 5.56,
+    "methyl_eugenol": 0.0
+   },
+   "detected_in": {
+    "linalool": 1,
+    "eugenol": 1,
+    "1,8-cineole": 1,
+    "methyl_eugenol": 0
+   },
+   "verdict": "어려움",
+   "rule_trace": [
+    "R-F1 검사: LOD 미만 성분 ['methyl_eugenol'], 걸린 성분 ['methyl_eugenol']"
+   ],
+   "induction_evidence": "없음(1차 판정 시점에는 근거 표가 없다)"
+  },
+  {
+   "pub_id": "W4296365560",
+   "cultivar": "O. basilicum var. minimum",
+   "n_samples": 1,
+   "samples": [
+    "OBMEO"
+   ],
+   "genovese_label": "no",
+   "V3": [
+    "리날룰형"
+   ],
+   "baseline_share_pct": {
+    "linalool": 93.96,
+    "eugenol": 1.58,
+    "1,8-cineole": 4.47,
+    "methyl_eugenol": 0.0
+   },
+   "detected_in": {
+    "linalool": 1,
+    "eugenol": 1,
+    "1,8-cineole": 1,
+    "methyl_eugenol": 0
+   },
+   "verdict": "어려움",
+   "rule_trace": [
+    "R-F1 검사: LOD 미만 성분 ['methyl_eugenol'], 걸린 성분 ['methyl_eugenol']"
+   ],
+   "induction_evidence": "없음(1차 판정 시점에는 근거 표가 없다)"
+  },
+  {
+   "pub_id": "W4407413901",
+   "cultivar": "CV1",
+   "n_samples": 1,
+   "samples": [
+    "CV1"
+   ],
+   "genovese_label": "unclear",
+   "V3": [
+    "유제놀-리날룰형"
+   ],
+   "baseline_share_pct": {
+    "linalool": 23.55,
+    "eugenol": 42.77,
+    "1,8-cineole": 20.4,
+    "methyl_eugenol": 13.27
+   },
+   "detected_in": {
+    "linalool": 1,
+    "eugenol": 1,
+    "1,8-cineole": 1,
+    "methyl_eugenol": 1
+   },
+   "verdict": "R-F1 통과(어려움 아님)",
+   "rule_trace": [
+    "R-F1 검사: LOD 미만 성분 없음, 걸린 성분 없음"
+   ],
+   "induction_evidence": "없음(1차 판정 시점에는 근거 표가 없다)"
+  },
+  {
+   "pub_id": "W4407413901",
+   "cultivar": "CV2",
+   "n_samples": 1,
+   "samples": [
+    "CV2"
+   ],
+   "genovese_label": "unclear",
+   "V3": [
+    "유제놀-리날룰형"
+   ],
+   "baseline_share_pct": {
+    "linalool": 34.7,
+    "eugenol": 38.18,
+    "1,8-cineole": 19.14,
+    "methyl_eugenol": 7.98
+   },
+   "detected_in": {
+    "linalool": 1,
+    "eugenol": 1,
+    "1,8-cineole": 1,
+    "methyl_eugenol": 1
+   },
+   "verdict": "R-F1 통과(어려움 아님)",
+   "rule_trace": [
+    "R-F1 검사: LOD 미만 성분 없음, 걸린 성분 없음"
+   ],
+   "induction_evidence": "없음(1차 판정 시점에는 근거 표가 없다)"
+  },
+  {
+   "pub_id": "W4407413901",
+   "cultivar": "CV3",
+   "n_samples": 1,
+   "samples": [
+    "CV3"
+   ],
+   "genovese_label": "unclear",
+   "V3": [
+    "유제놀-리날룰형"
+   ],
+   "baseline_share_pct": {
+    "linalool": 37.52,
+    "eugenol": 38.8,
+    "1,8-cineole": 18.81,
+    "methyl_eugenol": 4.87
+   },
+   "detected_in": {
+    "linalool": 1,
+    "eugenol": 1,
+    "1,8-cineole": 1,
+    "methyl_eugenol": 1
+   },
+   "verdict": "R-F1 통과(어려움 아님)",
+   "rule_trace": [
+    "R-F1 검사: LOD 미만 성분 없음, 걸린 성분 없음"
+   ],
+   "induction_evidence": "없음(1차 판정 시점에는 근거 표가 없다)"
+  },
+  {
+   "pub_id": "W4407413901",
+   "cultivar": "CV4",
+   "n_samples": 1,
+   "samples": [
+    "CV4"
+   ],
+   "genovese_label": "unclear",
+   "V3": [
+    "유제놀-리날룰형"
+   ],
+   "baseline_share_pct": {
+    "linalool": 34.4,
+    "eugenol": 46.36,
+    "1,8-cineole": 14.36,
+    "methyl_eugenol": 4.88
+   },
+   "detected_in": {
+    "linalool": 1,
+    "eugenol": 1,
+    "1,8-cineole": 1,
+    "methyl_eugenol": 1
+   },
+   "verdict": "R-F1 통과(어려움 아님)",
+   "rule_trace": [
+    "R-F1 검사: LOD 미만 성분 없음, 걸린 성분 없음"
+   ],
+   "induction_evidence": "없음(1차 판정 시점에는 근거 표가 없다)"
+  },
+  {
+   "pub_id": "W4407413901",
+   "cultivar": "CV5",
+   "n_samples": 1,
+   "samples": [
+    "CV5"
+   ],
+   "genovese_label": "unclear",
+   "V3": [
+    "유제놀-리날룰형"
+   ],
+   "baseline_share_pct": {
+    "linalool": 38.98,
+    "eugenol": 44.57,
+    "1,8-cineole": 14.25,
+    "methyl_eugenol": 2.2
+   },
+   "detected_in": {
+    "linalool": 1,
+    "eugenol": 1,
+    "1,8-cineole": 1,
+    "methyl_eugenol": 1
+   },
+   "verdict": "R-F1 통과(어려움 아님)",
+   "rule_trace": [
+    "R-F1 검사: LOD 미만 성분 없음, 걸린 성분 없음"
+   ],
+   "induction_evidence": "없음(1차 판정 시점에는 근거 표가 없다)"
+  },
+  {
+   "pub_id": "W4407413901",
+   "cultivar": "CV6",
+   "n_samples": 1,
+   "samples": [
+    "CV6"
+   ],
+   "genovese_label": "unclear",
+   "V3": [
+    "유제놀-리날룰형"
+   ],
+   "baseline_share_pct": {
+    "linalool": 29.45,
+    "eugenol": 51.46,
+    "1,8-cineole": 15.92,
+    "methyl_eugenol": 3.17
+   },
+   "detected_in": {
+    "linalool": 1,
+    "eugenol": 1,
+    "1,8-cineole": 1,
+    "methyl_eugenol": 1
+   },
+   "verdict": "R-F1 통과(어려움 아님)",
+   "rule_trace": [
+    "R-F1 검사: LOD 미만 성분 없음, 걸린 성분 없음"
+   ],
+   "induction_evidence": "없음(1차 판정 시점에는 근거 표가 없다)"
+  },
+  {
+   "pub_id": "W4407413901",
+   "cultivar": "CV7",
+   "n_samples": 1,
+   "samples": [
+    "CV7"
+   ],
+   "genovese_label": "unclear",
+   "V3": [
+    "유제놀-리날룰형"
+   ],
+   "baseline_share_pct": {
+    "linalool": 36.93,
+    "eugenol": 44.39,
+    "1,8-cineole": 17.13,
+    "methyl_eugenol": 1.55
+   },
+   "detected_in": {
+    "linalool": 1,
+    "eugenol": 1,
+    "1,8-cineole": 1,
+    "methyl_eugenol": 1
+   },
+   "verdict": "R-F1 통과(어려움 아님)",
+   "rule_trace": [
+    "R-F1 검사: LOD 미만 성분 없음, 걸린 성분 없음"
+   ],
+   "induction_evidence": "없음(1차 판정 시점에는 근거 표가 없다)"
+  },
+  {
+   "pub_id": "W4407413901",
+   "cultivar": "CV8",
+   "n_samples": 1,
+   "samples": [
+    "CV8"
+   ],
+   "genovese_label": "unclear",
+   "V3": [
+    "유제놀-리날룰형"
+   ],
+   "baseline_share_pct": {
+    "linalool": 39.04,
+    "eugenol": 43.02,
+    "1,8-cineole": 15.85,
+    "methyl_eugenol": 2.08
+   },
+   "detected_in": {
+    "linalool": 1,
+    "eugenol": 1,
+    "1,8-cineole": 1,
+    "methyl_eugenol": 1
+   },
+   "verdict": "R-F1 통과(어려움 아님)",
+   "rule_trace": [
+    "R-F1 검사: LOD 미만 성분 없음, 걸린 성분 없음"
+   ],
+   "induction_evidence": "없음(1차 판정 시점에는 근거 표가 없다)"
+  },
+  {
+   "pub_id": "W4407413901",
+   "cultivar": "CV9",
+   "n_samples": 1,
+   "samples": [
+    "CV9"
+   ],
+   "genovese_label": "unclear",
+   "V3": [
+    "유제놀-리날룰형"
+   ],
+   "baseline_share_pct": {
+    "linalool": 29.23,
+    "eugenol": 45.49,
+    "1,8-cineole": 15.78,
+    "methyl_eugenol": 9.49
+   },
+   "detected_in": {
+    "linalool": 1,
+    "eugenol": 1,
+    "1,8-cineole": 1,
+    "methyl_eugenol": 1
+   },
+   "verdict": "R-F1 통과(어려움 아님)",
+   "rule_trace": [
+    "R-F1 검사: LOD 미만 성분 없음, 걸린 성분 없음"
+   ],
+   "induction_evidence": "없음(1차 판정 시점에는 근거 표가 없다)"
+  },
+  {
+   "pub_id": "W4407413901",
+   "cultivar": "Genovese Superbo",
+   "n_samples": 1,
+   "samples": [
+    "SL"
+   ],
+   "genovese_label": "yes",
+   "V3": [
+    "유제놀형"
+   ],
+   "baseline_share_pct": {
+    "linalool": 24.58,
+    "eugenol": 50.09,
+    "1,8-cineole": 13.94,
+    "methyl_eugenol": 11.39
+   },
+   "detected_in": {
+    "linalool": 1,
+    "eugenol": 1,
+    "1,8-cineole": 1,
+    "methyl_eugenol": 1
+   },
+   "verdict": "R-F1 통과(어려움 아님)",
+   "rule_trace": [
+    "R-F1 검사: LOD 미만 성분 없음, 걸린 성분 없음"
+   ],
+   "induction_evidence": "없음(1차 판정 시점에는 근거 표가 없다)"
+  },
+  {
+   "pub_id": "W4407413901",
+   "cultivar": "Superbo (Genovese Superbo)",
+   "n_samples": 1,
+   "samples": [
+    "SP"
+   ],
+   "genovese_label": "yes",
+   "V3": [
+    "메틸유제놀-유제놀형"
+   ],
+   "baseline_share_pct": {
+    "linalool": 10.79,
+    "eugenol": 30.83,
+    "1,8-cineole": 13.87,
+    "methyl_eugenol": 44.51
+   },
+   "detected_in": {
+    "linalool": 1,
+    "eugenol": 1,
+    "1,8-cineole": 1,
+    "methyl_eugenol": 1
+   },
+   "verdict": "R-F1 통과(어려움 아님)",
+   "rule_trace": [
+    "R-F1 검사: LOD 미만 성분 없음, 걸린 성분 없음"
+   ],
+   "induction_evidence": "없음(1차 판정 시점에는 근거 표가 없다)"
+  }
+ ]
+}

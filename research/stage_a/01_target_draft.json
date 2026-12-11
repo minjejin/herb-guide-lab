@@ -1,0 +1,54 @@
+{
+ "status": "초안(예시값). 연구원 첫 검수 때 확정",
+ "basis": "LITERATURE(ESTIMATED)",
+ "evidence_ids": [
+  "W4407413901#CV1",
+  "W4407413901#CV2",
+  "W4407413901#CV3",
+  "W4407413901#CV4",
+  "W4407413901#CV5",
+  "W4407413901#CV6",
+  "W4407413901#CV7",
+  "W4407413901#CV8",
+  "W4407413901#CV9",
+  "W4407413901#SL"
+ ],
+ "key_compounds": [
+  "linalool",
+  "eugenol",
+  "1,8-cineole",
+  "methyl_eugenol"
+ ],
+ "weights": {
+  "linalool": 1.0,
+  "eugenol": 1.0,
+  "1,8-cineole": 0.5,
+  "methyl_eugenol": 0.5
+ },
+ "target_share_pct_of_key_sum": {
+  "linalool": 34.62,
+  "eugenol": 44.57,
+  "1,8-cineole": 15.92,
+  "methyl_eugenol": 4.89
+ },
+ "range_across_samples": {
+  "linalool": [
+   23.55,
+   39.04
+  ],
+  "eugenol": [
+   38.18,
+   51.46
+  ],
+  "1,8-cineole": [
+   13.94,
+   20.4
+  ],
+  "methyl_eugenol": [
+   1.55,
+   13.27
+  ]
+ },
+ "measurement": "헤드스페이스 SPME 절대 함량(mg/kg)을 핵심 성분 합 기준 비율로 환산",
+ "rule_version": "stage-a-rules-0.1(예시값)"
+}

@@ -1,0 +1,14 @@
+[
+ {
+  "source": "OpenAlex",
+  "filter": "title_and_abstract.search:Genovese AND (\"essential oil\" OR volatile) AND (linalool OR eugenol OR estragole),type:article,is_oa:true",
+  "count": 21,
+  "date": "2026-12-11"
+ },
+ {
+  "source": "OpenAlex",
+  "filter": "title_and_abstract.search:(chemotype OR chemotypes) AND (\"Ocimum basilicum\" OR \"sweet basil\") AND (\"essential oil\") AND (cultivars OR accessions OR genotypes),type:article,is_oa:true",
+  "count": 14,
+  "date": "2026-12-11"
+ }
+]
