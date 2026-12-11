@@ -57,7 +57,7 @@
 | 10 | **마일스톤 게이트.** 구현 → 통합 → 적대적 검토(명세 일치·버그) → 수정 → **지금까지의 모든 시나리오 재실행** → STATUS 갱신 → 커밋·푸시 | 다음 마일스톤이 결함 위에 쌓이지 않고, 계수·계약 변경이 앞 시나리오를 깨뜨리면 바로 드러난다 |
 | 11 | **작물은 데이터로.** 작물은 `CropProfile`(`knowledge/crops/<crop_id>.json`)로 받고, `herb_ai/`에 작물명·성분명 상수를 두지 않는다. 문헌 질문 카탈로그(질문·선택지·종·화학형 목록·목표·주의 성분·규칙표 값)도 작물 프로파일 데이터다([명세 0.5 AG30]). 정적 검사 D11은 M0 첫 커밋부터, 합성 작물 `HERB-X`로 L3를 돌리는 작물 일반성 테스트는 M3a부터 게이트에 넣는다 | 첫 대상(스위트바질) 전용 가정이 코드에 숨으면 다른 허브로 넓힐 때 전체를 다시 고쳐야 한다. 문자열 검사만으로는 성분 개수·단계 이름·작기 일수 같은 가정을 잡지 못하므로 실행 검사를 같이 둔다 [명세 0.1 C6] |
 | 12 | **가이드 생성·농장 맞춤은 L3와 분리된 결정론 모듈.** `guide/variants.py`(`build_guide`)와 `guide/adapt.py`(`adapt_guide`)는 승인된 산출물(확정 결과·처리 성적표·대리 모델)과 시설 정의만 입력으로 받는다. 같은 작물 프로파일·목표 버전의 승인된 가이드가 있으면 새 농장 요청은 L3 차수 없이 `adapt_guide`만 실행한다(가이드 재사용 경로, 새 작기 0건) | 한 번의 연구실 실험 결과를 여러 농장에 재사용하는 것이 연구실 자동화의 핵심 가치다. 맞춤이 L3 루프에 묶이면 농장마다 실험을 다시 돌려야 한다 [명세 0.1 C11] |
-| 13 | **판단은 에이전트2, 실행은 Python, 실제 작동은 LED ON/OFF만.** 에이전트2의 수치는 검증 파이프라인(7.6) → 범위 검사(`control/led_guard.py`) → 연구원 승인을 모두 통과해야 `control/led_adapter.py`가 실행한다. 명령은 Python이 enum(`ON`·`OFF`)과 검사된 시각으로만 만든다. 기본은 `led.dry_run=True`(가상 어댑터)다 | 에이전트 출력이 장비 명령이 되는 경로를 없애고, 실제 작동 범위를 사용자 결정([명세 0.4 AG23·AG27])으로 한정한다 |
+| 13 | **판단은 에이전트2, 실행은 Python. 실제 작동 장비는 미확정.** 에이전트2의 수치는 검증 파이프라인(7.6) → 범위 검사 → 연구원 승인을 모두 통과해야 Python이 실행한다. 명령은 Python이 enum과 검사된 값으로만 만든다. 확정 전까지는 가상 어댑터만 쓴다 | 에이전트 출력이 장비 명령이 되는 경로를 없애고, 실제 작동 범위는 확정될 때까지 열지 않는다([명세 0.4 AG23·AG27]) |
 
 ---
 
@@ -369,7 +369,7 @@
 | 9 | 설치 | `pip install` 없이 저장소 루트에서 `python -m demo.run_demo`, `python -m pytest`로 실행. `pyproject.toml`은 선택 설치용 | 현재 환경에 numpy·pydantic·anthropic·pytest가 있다 |
 | 10 | 이익 목적 `PROFIT_PER_PLANT` [명세 0.1 C8] | 새 GP를 추가하지 않는다. `KWH_PER_KG`처럼 수량 GP 예측과 결정론 전력 모델(`analytics/energy.py`)에서 파생해 계산한다. 판매 단가·전기 요금이 USER_INPUT일 때만 목적으로 허용하고, ASSUMED면 각 변형에 참고값(ASSUMED 표시)으로만 붙인다 | GP 3개 구조[명세 4.5]와 대리 모델 계약을 바꾸지 않는다. 가격 근거가 약한 값이 최적화 방향을 정하지 않게 한다 |
 | 11 | 내보내기 시점 [명세 0.2 B1] | GUIDE_RELEASE 묶음은 가이드 JSON + 연구 보고서 + 가이드 설명문이고, 농장 제어기용 설정 파일은 FARM_ADAPTATION 승인 후 맞춤판(`adapted_recipe`)으로만 쓴다 | 농장 제어기가 읽는 파일은 그 농장의 범위·해상도에 맞춰야 하고, 맞춤판 승인 전에 농장용 파일이 나가면 안 된다. 명세 0.2 B1로 확정 |
-| 12 | 실제 장비 작동 범위 [명세 0.4 AG23] | 연구실 LED ON/OFF만 `control/led_adapter.py`로 실제 작동하고, 기본은 `led.dry_run=True`(가상 어댑터)다. 실제 드라이버는 인터페이스 자리만 두고 구현하지 않는다. 그 밖의 연구실 장비는 가상 재배 시설 어댑터, 농장은 설정 파일 내보내기만 쓴다 | 장비 드라이버·통신 방식이 정해지지 않았다(명세 0.4.6 미결). 테스트·데모가 실제 장비 없이 돌아야 한다 |
+| 12 | 실제 장비 작동 범위 [명세 0.4 AG23] | 미확정. 실제로 작동시킬 연구실 장비 목록이 정해지지 않았고 여러 개가 될 수 있다. 확정 전까지 모든 장비는 가상 재배 시설 어댑터, 농장은 설정 파일 내보내기만 쓴다. 장비를 확정하면 장비마다 어댑터와 기본 드라이런을 따로 정한다 | 장비 드라이버·통신 방식이 정해지지 않았다(명세 0.4.6 미결). 테스트·데모가 실제 장비 없이 돌아야 한다 |
 | 14 | 철회·정정 조회 E4 [명세 0.5.2] | `knowledge/retractions.py`가 Crossref API(`api.crossref.org`)를 결정론으로 조회한다. **실행 환경 주의:** 클라우드 세션에서 실제 조회를 하려면 환경의 네트워크 허용 주소에 Crossref 호스트를 더해야 한다. 데모·테스트는 네트워크 없이 픽스처로 돌고, 조회할 수 없으면 제외하지 않고 "조회 안 됨"으로 표시한다(잠정) | Crossref가 Retraction Watch 데이터를 함께 제공하는 것으로 알려져 있어 허용 주소를 하나로 둘 수 있다(확인 전, 10장 #15) |
 | 13 | LED 모듈 소유 마일스톤 | `control/`의 기본(executor, export_adapter, real_adapter)은 M2, `control/led_guard.py`·`control/led_adapter.py`와 `LedCommand`·`LedGuardResult`는 M5다. `ExampleConfig`의 `led.*` 키는 M0에서 정한다 | 명세 0.4.6이 LED 타입을 M5 잠정으로 두었고, 실행 입력인 에이전트2 판단(S18)이 M3a에서야 생긴다 |
 
@@ -422,7 +422,7 @@
 | 5 | 판정 가능성 스파이크에서 D의 확정이 사실상 불가능하다고 나올 때 | (a) 예시 임계값(허용 범위 tolerance, 관능 합격 기준, 반복 수 등)을 스파이크 근거로 조정하고 부록 B에 기록. (a)로도 안 되면 (b) D 합격 기준을 "확정 또는 사유가 기록된 STOP 경로 + 보고서"로 바꾸는 안을 보고하고 확인을 받는다 |
 | 6 | 첫 대상 작물 [명세 0.1 기본 해석] | 스위트바질(문헌 근거가 가장 많다). 다른 허브는 작물 프로파일을 추가해 넓힌다 |
 | 7 | 생장 가이드의 형태 [명세 0.1 기본 해석] | 문서(`GrowthGuide` JSON + 농장주용 설명문) + 농장 제어기용 설정 파일. 농장에서 도는 AI 제어기 제공은 다음 단계 |
-| 8 | 연구실 장비 제어 [명세 0.4 AG23] | 사용자 결정(2026-12-10)으로 바뀌었다. 연구실 LED ON/OFF만 실제로 작동하고 기본은 드라이런(`led.dry_run=True`)이다. 그 밖의 연구실 장비는 가상 재배 시설 어댑터와 설정 파일 내보내기만 쓰고, 농장 장비는 작동하지 않는다 |
+| 8 | 연구실 장비 제어 [명세 0.4 AG23] | 미확정. 실제 작동 대상 장비는 확정 전까지 없다. 가상 재배 시설 어댑터와 설정 파일 내보내기만 쓰고, 농장 장비는 작동하지 않는다 |
 | 9 | 가이드 프로젝트 동시 수 [명세 0.1 기본 해석] | 데모는 연구실 구획을 한 가이드 프로젝트가 쓴다. 여러 프로젝트의 구획 동시 배정은 다음 단계(구획 소유 검사는 유지) |
 | 10 | 이익 최대 목적의 허용 조건 [명세 0.1 C8] | 판매 단가·전기 요금이 농장주 입력(USER_INPUT)일 때만 목적으로 허용. ASSUMED 단가면 각 변형에 참고값으로만 표시(7장 #10) |
 | 11 | [명세 0.3.12]의 새 미결 질문 | 농장주 데이터를 외부 LLM에 넣는 동의: 거부(데모 프리셋만 허용, `DataRights.allow_external_llm`). 현장 검증 보고서(S17)를 농장주에게 전하는 경로: 전달하지 않음. 종단 시험용 원문: 사용자가 `KnowledgeStore`에 넣은 원문만 쓰고 커밋하지 않음. 기본 요인 정의: 6.4 표와 `pre_harvest_options`(기본 요인을 위한 `CropProfile` 필드는 만들지 않음. v1.4의 `criteria_catalog_id`는 질문 카탈로그 참조로 별개). 제안과 기본 요인의 상한 경쟁: 밀어내지 않음. 출처 정의: SYNTHETIC·UNVERIFIED는 세지 않음(v1.4부터 세는 단위는 근거 거리 0인 실험의 연구 그룹) |
@@ -442,7 +442,7 @@
 | 질문 1 = (가) | 승인 12종 구조는 그대로 둔다. 검토 시간은 승인 세션 묶음과 검토 요약지로만 줄인다 |
 | 질문 2 = (가) | 0차부터 에이전트1이 문헌에서 새 요인과 수확 전 처리 후보를 제안한다. 결정론 필터와 연구원 채택(기본 미채택)을 통과한 것만 반영한다 |
 | 에이전트 3개 ([명세 0.4], 2026-12-10) | 에이전트1은 논문을 고르고 읽어 근거를 만들고 사람이 검수한다. 에이전트2(새로 둠)는 검수된 근거와 에이전트3의 승인된 판단으로 환경 조절을 판단하고 구체 수치까지 정하지만 실행하지 않는다. 에이전트3은 이전 Agent 2(작업 5개 그대로)이고 판단마다 `JudgmentRecord`를 채운다 |
-| 실제 장비 작동 ([명세 0.4], 2026-12-10) | 연구실 LED ON/OFF만 실제로 작동한다. Python 범위 검사와 연구원 승인을 모두 통과해야 하고 기본은 드라이런이다 |
+| 실제 장비 작동 ([명세 0.4 AG23]) | 미확정. 확정 전까지 실제 장비는 작동하지 않는다. 확정되면 장비마다 Python 범위 검사와 연구원 승인을 거치고 기본은 드라이런이다 |
 | 문헌 선별 기준 ([명세 0.5], 2026-12-10) | 바질 논문 선별 질문표 v2.1(`docs/criteria/basil_screening_v2.md`)을 에이전트1의 판단 기준으로 쓴다. 에이전트1은 질문에 답만 하고, 포함·제외와 등급은 결정론 규칙표가 계산하며, 연구원이 검수한다. "출처 2곳"은 서로 다른 연구 그룹 2곳으로 센다 |
 | 질문 3 = 동의 | LLM 권한 확장(B의 LLM 도구, C의 LLM 플래너·직무 에이전트)은 M4 실제 API 측정 뒤로 미룬다. 재검토 조건([명세 0.3.11])과 측정 항목(AG18)은 지금 정하고 처음부터 기록한다 |
 
@@ -471,7 +471,7 @@
 | v1.3(2026-12-10) | LLM 작업 13개 → 14개: 에이전트2 `decide_environment` 신설(슬롯 S18, 07 NEXT_ROUND 직전, 잠정 AG26), 출력 스키마 `EnvironmentDecisionDraft`·`ControlAdjustment`. 슬롯 17개 → 18개. 결함 20종 → 22종(`UNGROUNDED_SETPOINT`, `OUT_OF_RANGE_SETPOINT`) | 잠정(M3a) | [명세 0.4 AG21·AG22·AG26, 0.4.3, 0.4.6] | `llm/schemas.py`, `llm/prompts.py`, `llm/grounding.py`, `llm/mock_client.py`, `agents/agent2_decision.py`, `orchestrator/llm_slots.py`, `orchestrator/stage_graph.py`, `orchestrator/round_loop.py` |
 | v1.3(2026-12-10) | 에이전트3 판단 형식 `JudgmentRecord` 신설(`InterpretationDraft`·`HypothesisDraft`에 들어감). 검증 규칙: POSITIVE·NEGATIVE는 결정론 효과 ID 필수, 반복 수 < `review.min_replicates`면 UNDETERMINED 강제 | 잠정(M3a) | [명세 0.4 AG25, 0.4.4] | `llm/schemas.py`, `llm/grounding.py`, `agents/agent3_analysis.py` |
 | v1.3(2026-12-10) | `ExampleConfig` 새 예시값 키 `led.photoperiod_h`, `led.max_step_h`, `led.max_switches_per_day`, `led.dry_run`(기본 `True`), `review.min_replicates` | 고정 | [명세 0.4.6] | `core/config.py` |
-| v1.3(2026-12-10) | 실제 작동 범위 변경: 연구실 LED ON/OFF만 실제 작동. 새 모듈 `control/led_guard.py`·`control/led_adapter.py`, 새 타입 `LedCommand`·`LedGuardResult`. `RealEquipmentAdapter`는 LED 밖 명령을 계속 거부. 승인 12종은 그대로(운영 조절은 OPERATION_EVENT, 처리 조건 수정안은 NEXT_ROUND 묶음) | 잠정(M5) | [명세 0.4 AG23·AG27, 0.4.5] | `control/led_guard.py`, `control/led_adapter.py`, `control/real_adapter.py`, `domain/decision.py`, `tests/test_architecture.py` |
+| v1.3(2026-12-10) | 실제 작동 범위 변경 시도 → v1.4 정정(2026-12-11): 실제 작동 장비는 미확정. LED ON/OFF로 한정했던 문구를 제거. 새 모듈 `control/led_guard.py`·`control/led_adapter.py`, 새 타입 `LedCommand`·`LedGuardResult`. `RealEquipmentAdapter`는 LED 밖 명령을 계속 거부. 승인 12종은 그대로(운영 조절은 OPERATION_EVENT, 처리 조건 수정안은 NEXT_ROUND 묶음) | 잠정(M5) | [명세 0.4 AG23·AG27, 0.4.5] | `control/led_guard.py`, `control/led_adapter.py`, `control/real_adapter.py`, `domain/decision.py`, `tests/test_architecture.py` |
 | v1.4(2026-12-10) | M0 고정 계약 추가: 범용 답 레코드 `CriterionAnswer`, `ExperimentRecord`, `CropProfile.criteria_catalog_id`와 `CriteriaCatalog` 모델. v1.2의 `EvidenceCell` 확장(`record_id`·`study_key`·`medium`·`analysis_method`)을 대체한다. `study_key`는 `ExperimentRecord.publication_key`로 남는다. `ExampleConfig` 예시값 키 `evidence.factor_min_groups`·`evidence.gap_min_groups`(v1.2 출처 수 키의 새 이름, 세는 단위가 연구 그룹으로 바뀜)·`evidence.reference_chemotype` | 고정 | [명세 0.5 AG29~AG32, 0.5.4] | `domain/literature.py`, `domain/crop.py`, `core/config.py`, `knowledge/crops/`, `tests/fixtures/crops/` |
 | v1.4(2026-12-10) | `SourceAck` 키를 실험·연구 그룹 단위로(`unit`, `unit_id`), `CritiqueFlag.flag`에 `CAUTION_COMPOUND` 추가 | 고정(잠정, M0에서 확정) | [명세 0.3.5·0.3.7, 0.5 AG32·AG35] | `domain/governance.py`, `domain/options.py` |
 | v1.4(2026-12-10) | `ScreeningDraft`·`ExtractionDraft`를 답 레코드 목록으로 변경(포함·제외·등급 필드 없음). `EvidenceCell`은 규칙표 출력(실험 ID, 데이터 층, lnRR·분산, 방향), 새 타입 `EvidenceBundle`(잠정). 규칙표 엔진 `knowledge/criteria.py`(D12 대상), `knowledge/retractions.py`(Crossref), 결정론 비평 `CR-CAUTION`, 표시 3종 | 잠정(M3a) | [명세 0.5 AG28·AG33~AG35, 0.5.2] | `llm/schemas.py`, `llm/grounding.py`, `llm/mock_client.py`, `agents/agent1_research.py`, `knowledge/criteria.py`, `knowledge/retractions.py`, `stages/s01_goal.py`, `stages/s02_perceive.py`, `stages/s05_generate.py`, `stages/s06_compare.py`, `orchestrator/evidence_audit.py`, `tests/test_architecture.py` |
