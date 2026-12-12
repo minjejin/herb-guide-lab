@@ -1,0 +1,125 @@
+"""에이전트1: 질문표 답만 만든다 (명세 0.5 AG28, 슬롯 S01 `screen`·S02 `extract`).
+
+화학형 문헌 정리(준비 2번)는 새 작업을 만들지 않고 `extract`를 CHEMOTYPE 질문(V1·V2·V2N 등)으로 부른다.
+실험 ID와 출판물 키는 코드가 붙인다. 인용 대조에 걸린 답은 한 번 다시 추출한다(명세 7.6 3번).
+"""
+from __future__ import annotations
+
+from herb_ai.core.hashing import content_hash
+from herb_ai.domain.catalog import CriteriaCatalog
+from herb_ai.domain.literature import CriterionAnswer, ExperimentRecord, Publication
+from herb_ai.knowledge.criteria import publication_experiment_id
+from herb_ai.llm.client import EFFORT_BY_TASK, Provenance, now
+from herb_ai.llm.grounding import check_answer
+from herb_ai.llm.prompts import (
+    PROMPT_VERSION, SYSTEM_PROMPTS, catalog_payload, prompt_hash, render_input, render_pages,
+)
+from herb_ai.llm.schemas import ExtractionDraft, ScreeningDraft
+
+RETRY_REASONS = {"QUOTE_NOT_FOUND", "NUMBER_NOT_IN_QUOTE", "NUMBER_NOT_NUMERIC", "ITEM_MISSING",
+                 "FACTOR_OUT_OF_LIST", "CHOICE_OUT_OF_RANGE", "TERM_OUT_OF_LIST"}
+
+
+def _retryable(reason: str | None) -> bool:
+    return bool(reason) and (reason in RETRY_REASONS or reason.startswith("ITEM_KEY_MISSING"))
+
+
+def _prov(client, task, slot, user, out, meta, effort) -> Provenance:
+    return Provenance(llm_mode=client.mode, model=meta.get("model"), served_model=meta.get("served_model"),
+                      fallback_used=bool(meta.get("fallback_used")), task=task, slot_id=slot,
+                      prompt_version=PROMPT_VERSION, prompt_hash=prompt_hash(task), input_hash=content_hash(user),
+                      output_hash=content_hash(out), schema_name=type(out).__name__, effort=effort,
+                      input_tokens=meta.get("input_tokens"), output_tokens=meta.get("output_tokens"),
+                      latency_ms=meta.get("latency_ms"), started_at=now())
+
+
+def screen_publication(pub: Publication, catalog: CriteriaCatalog, client
+                       ) -> tuple[list[CriterionAnswer], Provenance]:
+    payload = catalog_payload(catalog, "SCREEN")
+    payload["search_terms"] = catalog.search_terms
+    payload["source"] = {"title": pub.title, "abstract": pub.abstract or ""}
+    user = render_input("screen", payload)
+    effort = EFFORT_BY_TASK["screen"]
+    draft, meta = client.structured(task="screen", system=SYSTEM_PROMPTS["screen"], user=user,
+                                    schema=ScreeningDraft, effort=effort, source_key=pub.publication_key)
+    pages = [f"{pub.title}\n{pub.abstract or ''}"]
+    eid = publication_experiment_id(pub.publication_key)
+    answers = [check_answer(a, experiment_id=eid, phase="SCREEN", catalog=catalog, pages=pages)
+               for a in draft.answers]
+    return answers, _prov(client, "screen", "S01", user, draft, meta, effort)
+
+
+def extract_publication(pub_key: str, pages: list[str], catalog: CriteriaCatalog, client, *,
+                        phase: str = "EXTRACT", rule_version: str = "",
+                        ) -> tuple[list[ExperimentRecord], list[CriterionAnswer], list[Provenance]]:
+    payload = catalog_payload(catalog, phase)
+    payload["source"] = {"publication_key": pub_key, "text": render_pages(pages)}
+    user = render_input("extract", payload)
+    effort = EFFORT_BY_TASK["extract"]
+    draft, meta = client.structured(task="extract", system=SYSTEM_PROMPTS["extract"], user=user,
+                                    schema=ExtractionDraft, effort=effort, source_key=pub_key)
+    provs = [_prov(client, "extract", "S02", user, draft, meta, effort)]
+    records, answers = _check_draft(draft, pub_key, pages, catalog, phase, rule_version)
+
+    failed = [a for a in answers if not a.valid and _retryable(a.invalid_reason)]
+    if failed:
+        listing = [{"experiment_id": a.experiment_id, "question_id": a.question_id,
+                    "item": a.item.model_dump() if a.item else None, "reason": a.invalid_reason,
+                    "previous_quote": a.quote} for a in failed]
+        payload2 = dict(payload)
+        payload2["retry"] = {"note": "아래 답은 검증에서 무효가 되었다(reason 참고: 인용문 불일치, 값이 인용문에 없음, "
+                                     "item 키 누락, 목록 밖 코드 등). 이 답만 원문에서 다시 찾아 규칙대로 답한다. "
+                                     "실험 label은 앞과 같게 쓴다.",
+                             "experiments": [{"label": r.label} for r in records], "failed": listing}
+        user2 = render_input("extract", payload2)
+        draft2, meta2 = client.structured(task="extract", system=SYSTEM_PROMPTS["extract"], user=user2,
+                                          schema=ExtractionDraft, effort=effort, source_key=pub_key)
+        provs.append(_prov(client, "extract", "S02", user2, draft2, meta2, effort))
+        _, retry_answers = _check_draft(draft2, pub_key, pages, catalog, phase, rule_version, records)
+        answers = _merge_retry(answers, retry_answers)
+    return records, answers, provs
+
+
+def _check_draft(draft: ExtractionDraft, pub_key, pages, catalog, phase, rule_version,
+                 known: list[ExperimentRecord] | None = None):
+    records = list(known or [])
+    by_label = {r.label: r for r in records}
+    answers = []
+    peid = publication_experiment_id(pub_key)
+    for a in draft.publication_answers:
+        answers.append(check_answer(a, experiment_id=peid, phase=phase, catalog=catalog, pages=pages))
+    for exp in draft.experiments:
+        rec = by_label.get(exp.label)
+        if rec is None:
+            rec = ExperimentRecord(experiment_id=f"{pub_key}#E{len(records) + 1}", publication_key=pub_key,
+                                   label=exp.label, catalog_version=catalog.version, rule_version=rule_version)
+            records.append(rec)
+            by_label[exp.label] = rec
+        for a in exp.answers:
+            answers.append(check_answer(a, experiment_id=rec.experiment_id, phase=phase, catalog=catalog,
+                                        pages=pages))
+    return records, answers
+
+
+def _key(a: CriterionAnswer):
+    return (a.experiment_id, a.question_id, a.item.key() if a.item else None)
+
+
+def _merge_retry(first: list[CriterionAnswer], retry: list[CriterionAnswer]) -> list[CriterionAnswer]:
+    """같은 항목의 무효 답만 교체한다. 키를 고쳤다면 일대일로 대응될 때만 바꾼다."""
+    out = list(first)
+    valid_keys = {_key(a) for a in first if a.valid}
+    good = {_key(a): a for a in retry if a.valid and _key(a) not in valid_keys}
+    unmatched = {}
+    for i, a in enumerate(first):
+        if a.valid or not _retryable(a.invalid_reason):
+            continue
+        if _key(a) in good:
+            out[i] = good.pop(_key(a))
+        elif a.invalid_reason.startswith(("ITEM_", "FACTOR_OUT_OF_LIST")):
+            unmatched.setdefault(_key(a)[:2], []).append(i)
+    for q, indices in unmatched.items():
+        candidates = [a for k, a in good.items() if k[:2] == q]
+        if len(indices) == len(candidates) == 1:
+            out[indices[0]] = candidates[0]
+    return out

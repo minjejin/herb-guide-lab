@@ -1,0 +1,35 @@
+{
+ "project_id": "PRJ-EXAMPLE",
+ "crop_profile_id": "OCIMUM_BASILICUM__GENOVESE",
+ "candidate_cultivars": ["Genovese"],
+ "target_aroma": {
+  "target_type": "COMPONENT_SPEC",
+  "basis": "RELATIVE",
+  "compounds": [
+   {"compound_id": "linalool", "target_pct": 45.0, "weight": 1.0},
+   {"compound_id": "eugenol", "target_pct": 15.0, "weight": 1.0},
+   {"compound_id": "eucalyptol", "target_pct": 8.0, "weight": 1.0},
+   {"compound_id": "estragole", "target_pct": 0.5, "weight": 1.0}
+  ],
+  "reference_sample_note": "예시값. 기준 시료 GC-MS가 생기면 그 조성으로 바꾼다",
+  "target_chemotype": null
+ },
+ "yield_floor_g_per_plant": 40.0,
+ "objective_weights": {"aroma_proximity": 0.6, "yield": 0.4},
+ "lab_control_ranges": [
+  {"variable": "ppfd", "lo": 150, "hi": 400, "unit": "umol_m2_s", "granularity": "shelf"},
+  {"variable": "photoperiod", "lo": 12, "hi": 18, "unit": "h_per_day", "granularity": "shelf"},
+  {"variable": "far_red_ratio", "lo": 0.0, "hi": 0.3, "unit": "ratio", "granularity": "shelf"},
+  {"variable": "ec", "lo": 1.0, "hi": 2.5, "unit": "mS_per_cm", "granularity": "tank_group"},
+  {"variable": "air_temp", "lo": 20, "hi": 28, "unit": "degC", "granularity": "room"}
+ ],
+ "acceptance": {
+  "aroma_distance_max": 0.5,
+  "intensity_min_ratio": 0.8,
+  "yield_min_g_per_plant": 40.0,
+  "rounds_meeting_required": 2,
+  "sensory_required": false
+ },
+ "notes": "모든 수치는 예시값이다. 주 목적 가중치(향 근접 0.6, 수량 0.4)는 사용자 결정(2026-12-11).",
+ "example_values": true
+}

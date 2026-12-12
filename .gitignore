@@ -225,3 +225,6 @@ __marimo__/
 # project
 runs/
 .env
+
+# 원문(PDF)과 뽑은 글자: 커밋하지 않는다(사용자 결정 2026-12-11)
+corpus/
