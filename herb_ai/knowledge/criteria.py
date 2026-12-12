@@ -262,9 +262,11 @@ def _level_value(level: str | None) -> float | None:
 def build_cells(rec: ExperimentRecord, idx: AnswerIndex, catalog: CriteriaCatalog,
                 start_no: int = 1) -> list[EvidenceCell]:
     eid, pub = rec.experiment_id, rec.publication_key
-    y1 = idx.all(eid, "Y1")
-    y2 = {_item_key(a): a for a in idx.all(eid, "Y2")}
-    y3 = {_item_key(a): a for a in idx.all(eid, "Y3")}
+    y1 = [a for a in idx.all(eid, "Y1") if _num(a) is not None]
+    y2 = {_item_key(a): a for a in idx.all(eid, "Y2")
+          if _num(a) is not None and a.value >= 0 and (a.unit or "").upper() in ("SD", "SE")}
+    y3 = {_item_key(a): a for a in idx.all(eid, "Y3")
+          if _num(a) is not None and a.value > 0 and float(a.value).is_integer()}
     v9 = idx.all(eid, "V9")
     eps = catalog.rules.certainty.null_effect_abs_lnrr
     levels_by_factor: dict[str, list[float]] = defaultdict(list)
@@ -295,6 +297,7 @@ def build_cells(rec: ExperimentRecord, idx: AnswerIndex, catalog: CriteriaCatalo
             mt = _num(t)
             lnrr = var = None
             direction = "NONE"
+            used = [c, t]
             if mc and mt and mc > 0 and mt > 0:
                 lnrr = math.log(mt / mc)
                 sc, st_ = y2.get(_item_key(c)), y2.get(_item_key(t))
@@ -303,9 +306,8 @@ def build_cells(rec: ExperimentRecord, idx: AnswerIndex, catalog: CriteriaCatalo
                     sdc = _num(sc) * (math.sqrt(nc) if (sc.unit or "").upper() == "SE" else 1)
                     sdt = _num(st_) * (math.sqrt(nt) if (st_.unit or "").upper() == "SE" else 1)
                     var = sdt ** 2 / (nt * mt ** 2) + sdc ** 2 / (nc * mc ** 2)
+                    used.extend([sc, st_, y3[_item_key(c)], y3[_item_key(t)]])
                 direction = "UP" if lnrr > eps else "DOWN" if lnrr < -eps else "NONE"
-            used = [c, t] + [x for x in (y2.get(_item_key(c)), y2.get(_item_key(t)),
-                                         y3.get(_item_key(c)), y3.get(_item_key(t))) if x]
             lv = levels_by_factor.get(factor)
             cells.append(EvidenceCell(
                 cell_id=f"LIT:{eid}:{n:02d}", experiment_id=eid, group_id=rec.group_id, factor=factor,
@@ -320,7 +322,7 @@ def build_cells(rec: ExperimentRecord, idx: AnswerIndex, catalog: CriteriaCatalo
             n += 1
     seen = {(cl.factor, cl.outcome.split("@")[0], cl.treatment_level) for cl in cells}
     for a in idx.all(eid, "Y4"):
-        if not a.item or not a.item.factor or not a.item.outcome:
+        if a.answer == "UNCLEAR" or not a.item or not a.item.factor or not a.item.outcome:
             continue
         outcome = _normalize_outcome(a.item.outcome, catalog)
         if (a.item.factor, outcome, a.item.level) in seen:
@@ -439,7 +441,7 @@ def build_evidence_table(records: list[ExperimentRecord], answers: list[Criterio
         if rec.duplicate_of:
             excluded[rec.experiment_id] = f"중복 출판(→ {rec.duplicate_of})"
             continue
-        if a.study_type not in ("TREATMENT", "UNCLEAR"):
+        if a.study_type != "TREATMENT":
             excluded[rec.experiment_id] = f"처리 실험 아님({a.study_type})"
             continue
         cells.extend(build_cells(rec, idx, catalog))

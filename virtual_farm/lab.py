@@ -42,9 +42,15 @@ class VirtualLab:
         self.plan = plan
         self._save()
 
-    def _active_faults(self, day: int) -> list[dict]:
-        return [f for i, f in enumerate(self.faults)
-                if f["start_day"] <= day and str(i) not in self.state["resolved"]]
+    def _active_faults(self, day: int, shelf_id: str | None = None):
+        for i, fault in enumerate(self.faults):
+            if fault["start_day"] > day or str(i) in self.state["resolved"]:
+                continue
+            if (fault["kind"] == "LIGHT_DIM") != (shelf_id is not None):
+                continue
+            key = str(i) if shelf_id is None else f"{i}@{shelf_id}"
+            if key not in self.state["resolved"]:
+                yield key, fault
 
     def step_day(self) -> list[Reading]:
         plan, t = self.plan, self.truth
@@ -55,9 +61,9 @@ class VirtualLab:
         cyc = (day - 1) % t["nutrient_reset_days"]
         actual["ec_ms_cm"] += t["ec_drift_per_day"] * cyc
         actual["ph"] += t["ph_drift_per_day"] * cyc
-        for f in self._active_faults(day):
+        for _, f in self._active_faults(day):
             var = FAULT_VAR[f["kind"]]
-            actual[var] = actual[var] * (1 + f["delta"]) if f["kind"] == "LIGHT_DIM" else actual[var] + f["delta"]
+            actual[var] += f["delta"]
         out = []
         room = plan.layout.shelves[0].room_id
         for var in ("air_temp_day_c", "air_temp_night_c", "rh_pct", "co2_ppm", "ec_ms_cm", "ph"):
@@ -65,7 +71,10 @@ class VirtualLab:
             out.append(Reading(day=day, room_id=room, variable=var, value=round(actual[var] + rng.normal(0, sig), 3),
                                sensor_id=f"{room}-{var}"))
         for sh in plan.layout.shelves:
-            v = actual["ppfd_umol_m2_s"] * (1 + rng.normal(0, t["sensor_sigma"]["ppfd_umol_m2_s"]))
+            light = actual["ppfd_umol_m2_s"]
+            for _, f in self._active_faults(day, sh.shelf_id):
+                light *= 1 + f["delta"]
+            v = light * (1 + rng.normal(0, t["sensor_sigma"]["ppfd_umol_m2_s"]))
             out.append(Reading(day=day, room_id=sh.room_id, shelf_id=sh.shelf_id, variable="ppfd_umol_m2_s",
                                value=round(v, 1), sensor_id=f"{sh.shelf_id}-ppfd"))
             leaf_t = actual["air_temp_day_c"] + t["layer_temp_offset_c"] * (sh.layer - 1)
@@ -79,9 +88,10 @@ class VirtualLab:
 
     def apply_correction(self, proposal: CorrectionProposal) -> None:
         """가상 시설에서만: 해당 변수의 고장을 수리한 것으로 본다(설정값 복귀)."""
-        for i, f in enumerate(self.faults):
-            if FAULT_VAR[f["kind"]] == proposal.variable and str(i) not in self.state["resolved"]:
-                self.state["resolved"].append(str(i))
+        shelf = proposal.scope if proposal.variable == "ppfd_umol_m2_s" else None
+        for key, fault in self._active_faults(self.state["day"], shelf):
+            if FAULT_VAR[fault["kind"]] == proposal.variable:
+                self.state["resolved"].append(key)
         self._save()
 
     def harvest(self) -> tuple[list[HarvestRow], list[GcmsRow]]:

@@ -16,13 +16,19 @@ _TRANSLATE = str.maketrans({
     "ﬁ": "fi", "ﬂ": "fl",
 })
 _WS = re.compile(r"\s+")
-_HYPHEN_BREAK = re.compile(r"(\w)-\s+(\w)")
+_WORD_HYPHEN = re.compile(r"(?<=[^\W\d_])-\s*(?=[^\W\d_])")
+
+
+def _symbols(text: str) -> str:
+    t = unicodedata.normalize("NFKC", text or "").translate(_TRANSLATE)
+    # 붙여 쓴 범위(10–20)의 구분자와 PDF에서 띄어 쓴 음수 부호를 구별한다.
+    t = re.sub(r"(?<=\d)-(?=\d)", "–", t)
+    return re.sub(r"(?<!\d)([+-])\s+(?=\d)", r"\1", t)
 
 
 def normalize(text: str) -> str:
-    t = unicodedata.normalize("NFKC", text or "").translate(_TRANSLATE)
-    t = _HYPHEN_BREAK.sub(r"\1\2", t)       # 줄끝 하이픈 분철("photo-\nsynthesis")
-    t = t.replace("-", "")                  # 하이픈 유무 차이를 무시한다
+    t = _symbols(text)
+    t = _WORD_HYPHEN.sub("", t)  # 단어의 분철만 합치고 수치 부호는 남긴다.
     return _WS.sub(" ", t).strip().casefold()
 
 
@@ -42,11 +48,15 @@ def find_pages(quote: str, pages: list[str]) -> list[int]:
     if not nq:
         return []
     norm = [normalize(p) for p in pages]
-    found = [i + 1 for i, p in enumerate(norm) if nq in p]
+    # 부분 인용이라도 수치의 부호나 소수 자릿수를 잘라 일치시킬 수 없다.
+    left = r"(?<![\d+-])(?<!\d[.,])" if nq[0].isdigit() else ""
+    right = r"(?!\d|[.,]\d|e[+-]?\d)" if nq[-1].isdigit() else ""
+    pattern = re.compile(left + re.escape(nq) + right)
+    found = [i + 1 for i, p in enumerate(norm) if pattern.search(p)]
     if found:
         return found
     for i in range(len(norm) - 1):
-        if nq in norm[i] + " " + norm[i + 1]:
+        if pattern.search(norm[i] + " " + norm[i + 1]):
             return [i + 1, i + 2]
     return []
 
@@ -60,12 +70,12 @@ def verify_quote(quote: str | None, pages: list[str] | None) -> tuple[QuoteStatu
     return (QuoteStatus.VERIFIED, found) if found else (QuoteStatus.NOT_FOUND, [])
 
 
-_NUM = re.compile(r"[-+]?\d+(?:[.,]\d+)?")
+_NUM = re.compile(r"[-+]?\d+(?:[.,]\d+)?(?:[Ee][+-]?\d+)?")
 
 
 def numbers_in(text: str) -> list[float]:
     out = []
-    for m in _NUM.findall(unicodedata.normalize("NFKC", text or "")):
+    for m in _NUM.findall(_symbols(text)):
         try:
             out.append(float(m.replace(",", ".")))
         except ValueError:
@@ -77,7 +87,5 @@ def value_in_quote(value: float, quote: str, rel_tol: float = 0.01) -> bool:
     """수치 접지: 답의 값이 인용문 안의 숫자와 맞는가(상대오차 1%, 예시)."""
     for n in numbers_in(quote):
         if n == value or (value != 0 and abs(n - value) / abs(value) <= rel_tol):
-            return True
-        if abs(abs(n) - abs(value)) <= 1e-9:   # "−" 기호 차이
             return True
     return False

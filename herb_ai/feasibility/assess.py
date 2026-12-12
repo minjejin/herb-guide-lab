@@ -184,6 +184,28 @@ def movable_shifts(compounds: list[str], chemotype: str, table: EvidenceTable, c
     return out
 
 
+def _mean_shift(gaps: dict[str, float], shifts: dict[str, tuple[float, float, list[str]]]) -> float:
+    """모든 성분에 공통으로 뺄 평균 log 이동을 구한다(명세 4.1 8번).
+
+    평균 m에서 간극 g를 채우려면 lo ≤ g + m ≤ hi여야 한다. 구간이 겹치지
+    않으면 구간 밖으로 벗어난 거리 제곱합의 기울기가 0인 지점을 이분 탐색한다.
+    근거가 없는 성분은 평균의 상·하한에 이동량을 더하지 않고 판정을 보류한다.
+    """
+    lower = sum(lo for lo, _, _ in shifts.values()) / len(gaps)
+    upper = sum(hi for _, hi, _ in shifts.values()) / len(gaps)
+    intervals = [(lo - gaps[c], hi - gaps[c]) for c, (lo, hi, _) in shifts.items()]
+    for _ in range(60):
+        m = (lower + upper) / 2
+        residual = sum(m - min(max(m, lo), hi) for lo, hi in intervals)
+        if residual == 0:
+            return m
+        if residual > 0:
+            upper = m
+        else:
+            lower = m
+    return (lower + upper) / 2
+
+
 def assess_stage2(assessment_id: str, form: PurposeForm, base: CultivarBaseline, table: EvidenceTable,
                   catalog: CriteriaCatalog, stage: int = 2) -> FeasibilityAssessment:
     """2차(문헌 기준 향)와 3차(0차수 실측 기준 향) 판정. 규칙은 같고 품종 기준 향만 다르다."""
@@ -209,21 +231,24 @@ def assess_stage2(assessment_id: str, form: PurposeForm, base: CultivarBaseline,
     shifts = movable_shifts(list(known), base.chemotype, table, catalog, trace) if len(known) >= 2 else {}
     if len(known) >= 2:
         cb, ct = _clr(known), _clr(target)
-        mid = sum((shifts[c][0] + shifts[c][1]) / 2 if c in shifts else 0.0 for c in known) / len(known)
+        gaps = {c: ct[c] - cb[c] for c in known}
+        mid = _mean_shift(gaps, shifts)
         resid_sq = base_sq = 0.0
         for cf in per:
             if cf.compound_id not in known:
                 continue
-            gap = ct[cf.compound_id] - cb[cf.compound_id]
+            gap = gaps[cf.compound_id]
             cf.gap_clr = gap
             base_sq += gap ** 2
             if cf.compound_id in shifts:
                 lo, hi, ids = shifts[cf.compound_id]
                 rng = (lo - mid, hi - mid)
                 cf.movable_range_clr = rng
-                cf.reachable = rng[0] <= gap <= rng[1]
+                residual = gap - min(max(gap, rng[0]), rng[1])
+                cf.reachable = abs(residual) <= 1e-12  # 경계의 부동소수점 오차
                 cf.evidence_ids = sorted(set(cf.evidence_ids) | set(ids))
-                resid_sq += (gap - min(max(gap, rng[0]), rng[1])) ** 2
+                if not cf.reachable:
+                    resid_sq += residual ** 2
             else:
                 resid_sq += gap ** 2
         baseline_distance, best_distance = math.sqrt(base_sq), math.sqrt(resid_sq)

@@ -17,7 +17,7 @@ EFFORT = "medium"   # 예시
 
 
 def number_table(report: BaselineReport, feas: FeasibilityAssessment) -> dict[str, float]:
-    t: dict[str, float] = {"N:n_shelves": float(len(report.fresh_weight.shelf_effect_log) if report.fresh_weight else 0),
+    t: dict[str, float] = {"N:n_shelves": float(report.gcms_shelf_count),
                            "N:plants_sampled_per_shelf": float(report.plants_per_shelf_sampled)}
     if report.shelves_needed_max is not None:
         t["N:shelves_needed_max"] = float(report.shelves_needed_max)

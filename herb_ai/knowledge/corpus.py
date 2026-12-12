@@ -24,16 +24,20 @@ class SourceText(BaseModel):
     origin: str                    # 파일 이름 또는 URL
 
 
-def _safe(key: str) -> str:
-    return "".join(c if c.isalnum() or c in "._-" else "_" for c in key)
-
-
 class Corpus:
     def __init__(self, root: Path):
         self.root = Path(root)
 
     def dir_for(self, key: str) -> Path:
-        return self.root / _safe(key)
+        if not key or not key.strip() or key in (".", ".."):
+            raise ValueError("원문 키가 비었거나 잘못되었다")
+        # 이전 형식은 '/'와 '_'를 구분하지 못했다. 일치하는 기존 원문만 재사용한다.
+        legacy = self.root / "".join(c if c.isalnum() or c in "._-" else "_" for c in key)
+        path = self.root / ("key=" + content_hash(key).split(":")[1])
+        if not path.exists() and len(legacy.name.encode()) <= 255 and (legacy / "pages.json").is_file():
+            if json.loads((legacy / "pages.json").read_text(encoding="utf-8"))["publication_key"] == key:
+                return legacy
+        return path
 
     def add_pdf(self, key: str, pdf_path: Path) -> SourceText:
         import pdfplumber  # 지연 import: PDF가 없을 때는 필요 없다
@@ -42,10 +46,10 @@ class Corpus:
         d = self.dir_for(key)
         d.mkdir(parents=True, exist_ok=True)
         dest = d / "original.pdf"
+        with pdfplumber.open(pdf_path) as pdf:
+            pages = [(p.extract_text() or "") for p in pdf.pages]
         if pdf_path.resolve() != dest.resolve():
             shutil.copyfile(pdf_path, dest)
-        with pdfplumber.open(dest) as pdf:
-            pages = [(p.extract_text() or "") for p in pdf.pages]
         st = SourceText(publication_key=key, kind="PDF", pages=pages,
                         source_hash=file_sha256(dest), origin=pdf_path.name)
         self._save(st)
@@ -66,11 +70,22 @@ class Corpus:
         p = self.dir_for(key) / "pages.json"
         if not p.exists():
             return None
-        return SourceText.model_validate(json.loads(p.read_text(encoding="utf-8")))
+        src = SourceText.model_validate_json(p.read_text(encoding="utf-8"))
+        return src if src.publication_key == key else None
 
-    def purge(self, key: str) -> bool:
+    def purge(self, key: str, expected_hash: str) -> bool:
         d = self.dir_for(key)
-        if d.exists():
-            shutil.rmtree(d)
-            return True
-        return False
+        src = self.get(key)
+        if not src or src.source_hash != expected_hash or d.is_symlink():
+            return False
+        if src.kind == "PDF":
+            pdf = d / "original.pdf"
+            if not pdf.is_file() or file_sha256(pdf) != expected_hash:
+                return False
+            pdf.unlink()
+        elif content_hash(src.pages) != expected_hash:
+            return False
+        (d / "pages.json").unlink()
+        if not any(d.iterdir()):
+            d.rmdir()
+        return True

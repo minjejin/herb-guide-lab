@@ -22,15 +22,17 @@ def check_ranges(inp: Round0Input, form: PurposeForm) -> list[str]:
     sp = inp.setpoints.model_dump()
     problems, trace = [], []
     for r in form.lab_control_ranges:
-        key = RANGE_KEYS.get(r.variable)
-        if key is None:
+        key = RANGE_KEYS.get(r.variable, r.variable)
+        if key not in sp:
             trace.append(f"범위 '{r.variable}'에 대응하는 설정값 없음(검사 안 함)")
             continue
-        v = sp[key]
-        if not (r.lo <= v <= r.hi):
-            problems.append(f"{key}={v}가 연구실 조절 범위 {r.lo}~{r.hi} {r.unit} 밖")
-        else:
-            trace.append(f"{key}={v} 범위 {r.lo}~{r.hi} 안")
+        keys = (key, "air_temp_night_c") if r.variable == "air_temp" else (key,)
+        for name in keys:
+            v = sp[name]
+            if not (r.lo <= v <= r.hi):
+                problems.append(f"{name}={v}가 연구실 조절 범위 {r.lo}~{r.hi} {r.unit} 밖")
+            else:
+                trace.append(f"{name}={v} 범위 {r.lo}~{r.hi} 안")
     if inp.setpoints.air_temp_night_c > inp.setpoints.air_temp_day_c:
         problems.append("야간 기온이 주간 기온보다 높다")
     if problems:
@@ -75,8 +77,9 @@ def make_plan(plan_id: str, form: PurposeForm, inp: Round0Input) -> Round0Plan:
     run_order = [str(x) for x in rng.permutation(samples)]
     bs = inp.protocol.gcms_batch_size
     batches = {f"B{i // bs + 1:02d}": run_order[i:i + bs] for i in range(0, len(run_order), bs)}
+    shelf_of = {p.plant_id: p.shelf_id for p in plants}
     for b, ids in batches.items():
-        shelves = {i.split("-")[0] for i in ids}
+        shelves = {shelf_of[i] for i in ids}
         if len(lay.shelves) > 1 and len(shelves) == 1 and len(ids) > 1:
             trace.append(f"경고: 배치 {b}에 선반 하나의 시료만 있다(배치 편향과 선반 효과가 겹침)")
     trace.append(f"GC-MS 배치 {len(batches)}개(배치당 최대 {bs}, 예시). 분석 순서 무작위")

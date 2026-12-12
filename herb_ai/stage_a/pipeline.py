@@ -13,24 +13,37 @@ import csv
 import json
 from pathlib import Path
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from herb_ai.agents.agent1_research import extract_publication, screen_publication
 from herb_ai.core.audit import AuditLog, utcnow
 from herb_ai.core.hashing import content_hash
 from herb_ai.domain.feasibility import FeasibilityAssessment
 from herb_ai.domain.literature import (
-    AnswerItem, CriterionAnswer, ExperimentRecord, Publication, QuoteStatus, ScreeningDecision,
+    CriterionAnswer, ExperimentRecord, Publication, ScreeningDecision,
     ScreeningResult,
 )
 from herb_ai.domain.purpose import PurposeForm
 from herb_ai.domain.review import ReviewRecord
 from herb_ai.feasibility.assess import assess_stage1, assess_stage2, build_cultivar_baseline
 from herb_ai.knowledge.catalogs import load_catalog, load_crop_profile
-from herb_ai.knowledge.citation import verify_quote
 from herb_ai.knowledge.corpus import Corpus
 from herb_ai.knowledge.criteria import EvidenceTable, build_evidence_table, screen_decision
 from herb_ai.knowledge.groups import assign_groups
+from herb_ai.llm.grounding import check_answer
+from herb_ai.llm.schemas import AnswerOut, complete_draft
+
+
+_PREVIOUS = {
+    ("TARGET", 1): ("REQUIREMENTS", 1),
+    ("SCREENING", 1): ("TARGET", 1),
+    ("EVIDENCE_TABLE", 1): ("SCREENING", 1),
+    ("TARGET", 2): ("EVIDENCE_TABLE", 1),
+}
+_EDIT_KEYS = {
+    "SCREENING": {"decision_overrides"},
+    "EVIDENCE_TABLE": {"answer_edits", "duplicates", "group_merges"},
+}
 
 
 class StageError(Exception):
@@ -116,13 +129,23 @@ class StageA:
     def approved(self, kind: str, version: int | None = None) -> ReviewRecord | None:
         for r in reversed(self.reviews()):
             if r.kind == kind and (version is None or r.version == version):
-                return r if r.decision in ("APPROVED", "APPROVED_WITH_EDITS") else None
+                if r.decision not in ("APPROVED", "APPROVED_WITH_EDITS"):
+                    return None
+                if kind == "REQUIREMENTS" or (kind, r.version) in _PREVIOUS:
+                    try:
+                        if r.artifact_hash != self._current_artifact_hash(kind, r.version):
+                            return None
+                    except (StageError, ValidationError):
+                        return None
+                return r
         return None
 
-    def _require(self, kind: str, version: int | None = None) -> None:
-        if self.approved(kind, version) is None:
+    def _require(self, kind: str, version: int | None = None) -> ReviewRecord:
+        rec = self.approved(kind, version)
+        if rec is None:
             v = f" v{version}" if version else ""
-            raise StageError(f"{kind}{v} 승인이 없다. 앞 단계 검수를 먼저 마친다")
+            raise StageError(f"{kind}{v} 승인이 없거나 검수 뒤 내용이 바뀌었다. 앞 단계 검수를 먼저 마친다")
+        return rec
 
     # ------------------------------------------------------------ 1. 목적 입력
     def submit_form(self, form: PurposeForm | dict) -> Path:
@@ -138,6 +161,8 @@ class StageA:
 
     # ------------------------------------------------------------ 2. 화학형 → 1차 판정
     def add_publication(self, pub: Publication, *, role: str) -> None:
+        if role not in ("CHEMOTYPE", "CANDIDATE"):
+            raise StageError("문헌의 역할은 CHEMOTYPE 또는 CANDIDATE로 지정한다")
         pubs = self.publications()
         if pub.publication_key in pubs:
             pub = pubs[pub.publication_key].model_copy(update={"source_db": sorted(
@@ -151,11 +176,13 @@ class StageA:
         self._write("roles.json", roles)
 
     def add_source_text(self, key: str, pages: list[str], origin: str) -> None:
-        self.corpus.add_text(key, pages, origin)
+        src = self.corpus.add_text(key, pages, origin)
+        self._source_meta(key, src)
         self.audit.append("SOURCE_ADDED", self.actor, publication_key=key, origin=origin)
 
     def add_source_pdf(self, key: str, pdf: Path) -> None:
         st = self.corpus.add_pdf(key, pdf)
+        self._source_meta(key, st)
         self.audit.append("SOURCE_ADDED", self.actor, publication_key=key, origin=st.origin,
                           source_hash=st.source_hash, pages=len(st.pages))
 
@@ -166,7 +193,7 @@ class StageA:
         keys = sorted(k for k, r in roles.items() if "CHEMOTYPE" in r)
         if not keys:
             raise StageError("화학형 문헌이 없다(add-publication --role CHEMOTYPE)")
-        records, answers = [], []
+        records, answers, hashes = [], [], {}
         for k in keys:
             src = self.corpus.get(k)
             if src is None:
@@ -176,7 +203,8 @@ class StageA:
             records += recs; answers += ans
             self._log_prov(provs)
             self._source_meta(k, src)
-        self._write("chemotype.json", {"records": records, "answers": answers})
+            hashes[k] = src.source_hash
+        self._write("chemotype.json", {"records": records, "answers": answers, "source_hashes": hashes})
         self.audit.append("CHEMOTYPE_EXTRACTED", "AGENT1", n_answers=len(answers),
                           n_invalid=sum(not a.valid for a in answers))
         return self.feasibility_stage1()
@@ -187,6 +215,8 @@ class StageA:
                 [CriterionAnswer.model_validate(a) for a in d["answers"]])
 
     def feasibility_stage1(self) -> Path:
+        self._require("REQUIREMENTS", 1)
+        self._check_sources(self._read("chemotype.json", {}), "CHEMOTYPE")
         form, cat = self.form, self.catalog
         recs, ans = self._chemotype_data()
         results = []
@@ -195,8 +225,7 @@ class StageA:
             results.append(assess_stage1(f"FEA1-{i + 1:03d}", form, base, cat))
         self._write("feasibility_1.json", results)
         self.audit.append("FEASIBILITY_1", "DETERMINISTIC", verdicts={r.cultivar: r.verdict for r in results})
-        artifact = {"purpose_form": form, "feasibility_1": results}
-        return self._sheet("TARGET", 1, artifact, {
+        return self._sheet("TARGET", 1, None, {
             "purpose_form": _dump(form), "feasibility_1": _dump(results),
             "chemotype_answers": self._answer_view(ans, self.publications())})
 
@@ -254,7 +283,7 @@ class StageA:
             rows.append({"publication_key": k, "title": p.title, "link": p.url, "year": p.year,
                          "decision": r.decision.value, "reasons": r.reasons, "tags": r.tags})
         self._write_csv("reviews/SCREENING_list.csv", rows)
-        return self._sheet("SCREENING", 1, results, {
+        return self._sheet("SCREENING", 1, None, {
             "counts": _count(results), "publications": rows,
             "answers": self._answer_view(ans, pubs)},
             edits_template={"decision_overrides": [
@@ -290,6 +319,7 @@ class StageA:
 
     def check_retractions(self) -> dict:
         from herb_ai.knowledge import search as S
+        self._require("SCREENING", 1)
         pubs, out = self.publications(), {}
         for k in self.included():
             p = pubs[k]
@@ -306,7 +336,7 @@ class StageA:
         missing = self.missing_sources()
         if missing:
             raise StageError(f"원문이 없는 포함 논문: {missing}")
-        records, answers = [], []
+        records, answers, hashes = [], [], {}
         for k in self.included():
             src = self.corpus.get(k)
             recs, ans, provs = extract_publication(k, src.pages, cat, self.client, phase="EXTRACT",
@@ -314,8 +344,9 @@ class StageA:
             records += recs; answers += ans
             self._log_prov(provs)
             self._source_meta(k, src)
+            hashes[k] = src.source_hash
         self._write("extraction.json", {"records": records, "answers": answers, "group_merges": [],
-                                        "duplicates": {}})
+                                        "duplicates": {}, "source_hashes": hashes})
         self.audit.append("EXTRACTED", "AGENT1", n_experiments=len(records), n_answers=len(answers),
                           n_invalid=sum(not a.valid for a in answers))
         return self.rebuild_evidence_table()
@@ -327,7 +358,9 @@ class StageA:
         return d
 
     def rebuild_evidence_table(self) -> Path:
+        self._require("SCREENING", 1)
         d = self._extraction()
+        self._check_sources(d, "CANDIDATE")
         cat = self.catalog
         pubs = self.publications()
         recs = [ExperimentRecord.model_validate(r) for r in d["records"]]
@@ -357,24 +390,26 @@ class StageA:
             "group_merge_candidates": ambiguous, "duplicate_suspects_E3": e3,
             "retraction_status": {k: pubs[k].retraction_status for k in self.included()},
             "answers": self._answer_view(answers, pubs)}
-        return self._sheet("EVIDENCE_TABLE", 1, {"table": table_to_json(table), "records": recs}, summary,
+        return self._sheet("EVIDENCE_TABLE", 1, None, summary,
                            edits_template={
                                "answer_edits": [{"experiment_id": "", "question_id": "", "item": None,
                                                  "answer": None, "value": None, "unit": None, "quote": "",
-                                                 "location": "", "reason": ""}],
+                                                 "location": "", "unclear_kind": None, "reason": ""}],
                                "duplicates": [{"experiment_id": "", "duplicate_of": "", "reason": ""}],
                                "group_merges": [{"publications": ["", ""], "reason": ""}]})
 
     def save_evidence_db(self) -> Path:
-        self._require("EVIDENCE_TABLE")
+        approval = self._require("EVIDENCE_TABLE", 1)
         d = self._extraction()
         table = self._read("evidence_table.json")
         pubs = self.publications()
-        used = sorted({r["publication_key"] for r in d["records"]})
+        chemotype = self._read("chemotype.json")
+        screening = self._read("screening.json")
+        used = sorted(set(chemotype["source_hashes"]) | set(screening["results"]))
         sources = self._read("sources.json", {})
         db = {"saved_at": utcnow(), "catalog_version": table["catalog_version"],
               "rule_version": table["rule_version"],
-              "approval": _dump(self.approved("EVIDENCE_TABLE")),
+              "approval": _dump(approval), "chemotype": chemotype, "screening": screening,
               "publications": {k: {"title": pubs[k].title, "link": pubs[k].url, "doi": pubs[k].doi,
                                    "year": pubs[k].year, "authors": pubs[k].authors,
                                    "retraction_status": pubs[k].retraction_status,
@@ -385,12 +420,18 @@ class StageA:
         self.audit.append("EVIDENCE_DB_SAVED", "DETERMINISTIC", hash=content_hash(db))
         return self._p("evidence_db.json")
 
+    def _approved_db(self) -> dict:
+        approval = self._require("EVIDENCE_TABLE", 1)
+        db = self._read("evidence_db.json")
+        saved = next((e for e in reversed(self.audit.read()) if e["event"] == "EVIDENCE_DB_SAVED"), None)
+        if not db or not saved or content_hash(db) != saved["hash"] or db["approval"] != _dump(approval):
+            raise StageError("현재 승인에 맞는 근거 DB가 없다(save-evidence-db)")
+        return db
+
     def feasibility_stage2(self) -> Path:
-        self._require("EVIDENCE_TABLE")
-        if not self._p("evidence_db.json").exists():
-            raise StageError("근거 DB가 없다(save-evidence-db)")
+        db = self._approved_db()
         form, cat = self.form, self.catalog
-        table = table_from_json(self._read("evidence_db.json")["evidence_table"])
+        table = table_from_json(db["evidence_table"])
         recs, ans = self._chemotype_data()
         results = []
         for i, cv in enumerate(form.candidate_cultivars):
@@ -398,16 +439,24 @@ class StageA:
             results.append(assess_stage2(f"FEA2-{i + 1:03d}", form, base, table, cat))
         self._write("feasibility_2.json", results)
         self.audit.append("FEASIBILITY_2", "DETERMINISTIC", verdicts={r.cultivar: r.verdict for r in results})
-        return self._sheet("TARGET", 2, {"purpose_form": form, "feasibility_2": results}, {
+        return self._sheet("TARGET", 2, None, {
             "purpose_form": _dump(form), "feasibility_1": self._read("feasibility_1.json"),
             "feasibility_2": _dump(results)})
 
     def purge_sources(self) -> list[str]:
         """원문 삭제(사용자 결정). 근거 DB 저장 뒤에만 한다. 링크·해시·인용은 근거 DB에 남는다."""
-        if not self._p("evidence_db.json").exists():
-            raise StageError("근거 DB 저장 전에는 원문을 지우지 않는다")
-        roles = self._read("roles.json", {})
-        gone = [k for k in sorted(roles) if self.corpus.purge(k)]
+        db = self._approved_db()
+        # 모의 모드나 추출 실패로 답이 비었으면 승인 후에도 그 원문은 보존한다.
+        def verified(answers):
+            return {a["experiment_id"].rsplit("#", 1)[0] for a in answers
+                    if a["valid"] and a["quote_status"] == "VERIFIED"}
+
+        keep = set(db["chemotype"]["source_hashes"]) - verified(db["chemotype"]["answers"])
+        included = set(self.included())
+        keep.update(included - verified(db["answers"]))
+        keep.update(set(db["screening"]["results"]) - included - verified(db["screening"]["answers"]))
+        gone = [k for k, p in db["publications"].items()
+                if k not in keep and p["source_hash"] and self.corpus.purge(k, p["source_hash"])]
         self.audit.append("SOURCES_PURGED", self.actor, publications=gone)
         return gone
 
@@ -417,6 +466,13 @@ class StageA:
         s[key] = {"source_hash": src.source_hash, "pages": len(src.pages), "origin": src.origin,
                   "kind": src.kind}
         self._write("sources.json", s)
+
+    def _check_sources(self, data: dict, role: str) -> None:
+        roles = self._read("roles.json", {})
+        keys = self.included() if role == "CANDIDATE" else [k for k, r in roles.items() if role in r]
+        meta = self._read("sources.json", {})
+        if data.get("source_hashes") != {k: meta.get(k, {}).get("source_hash") for k in keys}:
+            raise StageError("추출 대상이나 원문이 바뀌었다. 원문에서 다시 추출한다")
 
     def _answer_view(self, answers: list[CriterionAnswer], pubs) -> list[dict]:
         out = []
@@ -446,7 +502,8 @@ class StageA:
         return self._p(f"reviews/{kind}_v{version}.json")
 
     def _sheet(self, kind: str, version: int, artifact, summary: dict, edits_template: dict | None = None) -> Path:
-        sheet = {"kind": kind, "version": version, "artifact_hash": content_hash(_dump(artifact)),
+        digest = self._current_artifact_hash(kind, version) if artifact is None else content_hash(_dump(artifact))
+        sheet = {"kind": kind, "version": version, "artifact_hash": digest,
                  "created_at": utcnow(),
                  "how_to": "decision에 APPROVED / APPROVED_WITH_EDITS / REJECTED, reviewer에 이름, "
                            "reason에 사유(거부·수정·판정 강행 때 필수)를 쓰고 `review-apply`를 실행한다",
@@ -467,18 +524,32 @@ class StageA:
         extra = self._artifact(kind, version)
         if extra is not None:
             return content_hash(_dump(extra))
-        if kind == "REQUIREMENTS":
+        if (kind, version) == ("REQUIREMENTS", 1):
             return content_hash(_dump(self.form))
-        if kind == "TARGET":
-            name = f"feasibility_{version}.json"
-            key = f"feasibility_{version}"
-            return content_hash(_dump({"purpose_form": self.form, key: self._read(name)}))
-        if kind == "SCREENING":
-            return content_hash(_dump(self._screening()[1]))
+        previous = _PREVIOUS.get((kind, version))
+        if not previous:
+            raise StageError(f"지원하지 않는 검수 종류·버전: {kind} v{version}")
+        if (kind, version) == ("TARGET", 2):
+            db = self._approved_db()
+            return content_hash([db["approval"]["review_id"], db["evidence_table"], self._read("feasibility_2.json")])
+        parent = self._require(*previous)
+        # 같은 판정이라도 검수한 답·서지·앞 승인 중 하나가 바뀌면 다시 검수한다.
+        roles = self._read("roles.json", {})
+        pubs = self._read("publications.json", {})
         if kind == "EVIDENCE_TABLE":
             d = self._extraction()
-            return content_hash(_dump({"table": self._read("evidence_table.json"), "records": d["records"]}))
-        raise StageError(kind)
+            self._check_sources(d, "CANDIDATE")
+            statuses = {k: pubs.get(k, {}).get("retraction_status") for k in d["source_hashes"]}
+            return content_hash([parent.review_id, d, self._read("evidence_table.json"), statuses])
+        if kind == "SCREENING":
+            candidates = {k: pubs.get(k, {}) for k, r in roles.items() if "CANDIDATE" in r}
+            for p in candidates.values():
+                p.pop("retraction_status", None)  # 철회 조회는 선별 승인 다음에 한다.
+            return content_hash([parent.review_id, candidates, self._read("screening.json")])
+        chem = self._read("chemotype.json", {})
+        self._check_sources(chem, "CHEMOTYPE")
+        return content_hash([parent.review_id, self.catalog.rules.rule_version, chem, self._read("feasibility_1.json"),
+                             {k: pubs.get(k, {}).get("url") for k in chem["source_hashes"]}])
 
     def apply_review(self, kind: str, version: int) -> ReviewRecord:
         p = self.sheet_path(kind, version)
@@ -488,11 +559,28 @@ class StageA:
         decision, reviewer, reason = sheet.get("decision"), sheet.get("reviewer"), sheet.get("reason")
         if decision not in ("APPROVED", "APPROVED_WITH_EDITS", "REJECTED"):
             raise StageError("decision이 비었거나 잘못되었다")
-        if not reviewer:
+        if not isinstance(reviewer, str) or not reviewer.strip():
             raise StageError("reviewer가 비었다")
-        if sheet["artifact_hash"] != self._current_artifact_hash(kind, version):
+        if reason is not None and (not isinstance(reason, str) or not reason.strip()):
+            reason = None
+            sheet["reason"] = None
+        if (sheet.get("kind"), sheet.get("version")) != (kind, version):
+            raise StageError("검수지의 종류와 버전이 맞지 않는다")
+        if sheet.get("artifact_hash") != self._current_artifact_hash(kind, version):
             raise StageError("검수지를 만든 뒤 산출물이 바뀌었다. 검수지를 다시 만든다")
         edits = sheet.get("edits") or {}
+        if not isinstance(edits, dict):
+            raise StageError("edits 형식이 잘못되었다")
+        if kind in _EDIT_KEYS:
+            if set(edits) - _EDIT_KEYS[kind]:
+                raise StageError("검수지에 허용되지 않은 수정 항목이 있다")
+            for rows in edits.values():
+                if not isinstance(rows, list):
+                    raise StageError("수정 항목은 목록으로 쓴다")
+                for row in rows:
+                    why = row.get("reason") if isinstance(row, dict) else None
+                    if not isinstance(why, str) or not why.strip():
+                        raise StageError("수정 항목마다 사유가 필요하다")
         has_edits = any(edits.get(k) for k in edits)
         if decision == "REJECTED" and not reason:
             raise StageError("거부에는 사유가 필요하다")
@@ -500,8 +588,12 @@ class StageA:
             raise StageError("수정 내용이 있으면 decision은 APPROVED_WITH_EDITS다")
         if decision == "APPROVED_WITH_EDITS" and not (has_edits and reason):
             raise StageError("APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다")
-        override = bool(sheet.get("override_feasibility"))
+        override = sheet.get("override_feasibility", False)
+        if not isinstance(override, bool):
+            raise StageError("override_feasibility는 true 또는 false로 쓴다")
         cultivar_decision = sheet.get("cultivar_decision")
+        if cultivar_decision is not None and (kind, version) != ("TARGET", 3):
+            raise StageError("품종 결정은 TARGET v3에서만 한다")
         self._check_sheet(kind, version, sheet)
         if kind == "TARGET" and decision != "REJECTED" and cultivar_decision not in ("ADJUST_TARGET", "STOP"):
             res = [FeasibilityAssessment.model_validate(x) for x in self._read(f"feasibility_{version}.json")]
@@ -529,39 +621,54 @@ class StageA:
         if kind == "SCREENING":
             ans, results = self._screening()
             for o in edits.get("decision_overrides", []):
-                k = o["publication_key"]
-                if k not in results or not o.get("reason"):
+                k = o.get("publication_key")
+                if k not in results or o.get("decision") not in {d.value for d in ScreeningDecision}:
                     raise StageError(f"선별 수정이 잘못되었다: {o}")
                 results[k] = results[k].model_copy(update={
                     "decision": ScreeningDecision(o["decision"]),
                     "reasons": results[k].reasons + [f"연구원 수정({reviewer}): {o['reason']}"]})
             self._write("screening.json", {"answers": ans, "results": results})
-            return content_hash(_dump(results))
+            return self._current_artifact_hash("SCREENING", 1)
         if kind == "EVIDENCE_TABLE":
             d = self._extraction()
             answers = [CriterionAnswer.model_validate(a) for a in d["answers"]]
             cat = self.catalog
+            experiments = {r["experiment_id"] for r in d["records"]}
+            publications = {r["publication_key"] for r in d["records"]}
+            valid_ids = experiments | {f"{k}#P" for k in d["source_hashes"]}
             for e in edits.get("answer_edits", []):
-                if not e.get("reason"):
-                    raise StageError(f"답 수정에는 사유가 필요하다: {e}")
-                item = AnswerItem(**e["item"]) if e.get("item") else None
-                src = self.corpus.get(e["experiment_id"].split("#")[0])
-                status, found = verify_quote(e.get("quote"), src.pages if src else None)
-                if status == QuoteStatus.NOT_FOUND:
-                    raise StageError(f"연구원 수정 답의 인용문이 원문에 없다: {e['question_id']}")
-                new = CriterionAnswer(experiment_id=e["experiment_id"], question_id=e["question_id"],
-                                      answer=e.get("answer"), value=e.get("value"), unit=e.get("unit"),
-                                      quote=e.get("quote"), location=e.get("location"),
-                                      catalog_version=cat.version, item=item, quote_status=status,
-                                      found_pages=found, edited_by_researcher=True)
-                kk = (new.experiment_id, new.question_id, item.key() if item else None)
+                eid = e.get("experiment_id")
+                if eid not in valid_ids:
+                    raise StageError(f"추출에 없는 실험: {eid}")
+                key = eid.rsplit("#", 1)[0]
+                src = self.corpus.get(key)
+                if not src or src.source_hash != d["source_hashes"][key]:
+                    raise StageError("답 수정을 검증할 원문이 없다")
+                raw = {k: v for k, v in e.items() if k not in ("experiment_id", "reason")}
+                try:
+                    out = AnswerOut.model_validate(complete_draft({"answers": [raw]})["answers"][0])
+                except ValidationError as exc:
+                    raise StageError(f"수정 답의 형식이 잘못되었다: {exc}") from exc
+                new = check_answer(out, experiment_id=eid, phase="EXTRACT", catalog=cat, pages=src.pages)
+                if not new.valid:
+                    raise StageError(f"수정 답·인용문 검증 실패: {new.question_id} {new.invalid_reason}")
+                new.edited_by_researcher = True
+                kk = (eid, new.question_id, new.item.key() if new.item else None)
                 answers = [a for a in answers if (a.experiment_id, a.question_id,
                                                   a.item.key() if a.item else None) != kk] + [new]
             d["answers"] = answers
             for x in edits.get("duplicates", []):
-                d.setdefault("duplicates", {})[x["experiment_id"]] = x["duplicate_of"]
+                eid, original = x.get("experiment_id"), x.get("duplicate_of")
+                if eid not in experiments or original not in experiments or eid == original:
+                    raise StageError("중복 실험과 원 실험은 서로 다른 기존 실험이어야 한다")
+                d["duplicates"][eid] = original
+            if set(d["duplicates"]) & set(d["duplicates"].values()):
+                raise StageError("중복으로 제외한 실험은 원 실험으로 지정할 수 없다")
             for m in edits.get("group_merges", []):
-                d.setdefault("group_merges", []).append(m["publications"])
+                keys = m.get("publications")
+                if not isinstance(keys, list) or len(set(keys)) < 2 or not set(keys) <= publications:
+                    raise StageError("병합할 문헌은 추출한 실험이 있는 서로 다른 두 편 이상이어야 한다")
+                d["group_merges"].append(keys)
             self._write("extraction.json", d)
             self.rebuild_evidence_table()
             return self._current_artifact_hash("EVIDENCE_TABLE", 1)
@@ -569,6 +676,10 @@ class StageA:
 
     def status(self) -> dict:
         def have(n): return self._p(n).exists()
+        try:
+            db_current = bool(self._approved_db())
+        except StageError:
+            db_current = False
         return {
             "1_purpose_form": have("purpose_form.json"),
             "REQUIREMENTS": bool(self.approved("REQUIREMENTS")) if have("reviews.json") else False,
@@ -578,7 +689,7 @@ class StageA:
             "SCREENING": bool(self.approved("SCREENING")) if have("reviews.json") else False,
             "4_evidence_table": have("evidence_table.json"),
             "EVIDENCE_TABLE": bool(self.approved("EVIDENCE_TABLE")) if have("reviews.json") else False,
-            "evidence_db": have("evidence_db.json"),
+            "evidence_db": db_current,
             "feasibility_2": have("feasibility_2.json"),
             "TARGET_v2": bool(self.approved("TARGET", 2)) if have("reviews.json") else False,
         }

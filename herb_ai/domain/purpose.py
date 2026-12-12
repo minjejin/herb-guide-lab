@@ -14,8 +14,8 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 class TargetCompound(BaseModel):
     model_config = ConfigDict(extra="forbid")
     compound_id: str                 # 질문 카탈로그 성분 사전 ID
-    target_pct: float = Field(ge=0)  # 상대 함량(%) 목표
-    weight: float = Field(default=1.0, gt=0)
+    target_pct: float = Field(ge=0, le=100)  # 상대 함량(%) 목표
+    weight: float = Field(default=1.0, gt=0, allow_inf_nan=False)
 
 
 class TargetAroma(BaseModel):
@@ -25,6 +25,14 @@ class TargetAroma(BaseModel):
     compounds: list[TargetCompound] = Field(min_length=1)
     reference_sample_note: str | None = None
     target_chemotype: str | None = None       # 근거 거리 기준 화학형(선택, evidence.reference_chemotype)
+
+    @model_validator(mode="after")
+    def _composition(self) -> "TargetAroma":
+        if len({c.compound_id for c in self.compounds}) != len(self.compounds):
+            raise ValueError("목표 성분 ID가 중복되었다")
+        if sum(c.target_pct for c in self.compounds) > 100 + 1e-9:
+            raise ValueError("목표 상대 함량의 합이 100%를 넘는다")
+        return self
 
 
 class ObjectiveWeights(BaseModel):

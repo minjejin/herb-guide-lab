@@ -142,3 +142,183 @@ def test_edit_with_bad_quote_is_refused(stage):
         "quote": "this sentence is not in the paper", "location": "p.1", "reason": "정정"}]})
     with pytest.raises(StageError, match="인용문"):
         st.apply_review("EVIDENCE_TABLE", 1)
+
+
+def _approved_db(st):
+    fill_sheet(run_to_evidence(st), "APPROVED", "sim")
+    st.apply_review("EVIDENCE_TABLE", 1)
+    return st.save_evidence_db()
+
+
+def test_changed_form_invalidates_completed_approvals(stage):
+    _approved_db(stage)
+    fill_sheet(stage.feasibility_stage2(), "APPROVED", "sim", "실측 예정", override_feasibility=True)
+    stage.apply_review("TARGET", 2)
+    assert all(stage.status().values())
+    form = stage.submit_form(dict(F.FORM, yield_floor_g_per_plant=55))
+    state = stage.status()
+    assert not any(state[k] for k in ("REQUIREMENTS", "TARGET_v1", "SCREENING", "EVIDENCE_TABLE",
+                                      "evidence_db", "TARGET_v2"))
+    with pytest.raises(StageError):
+        stage.save_evidence_db()
+    fill_sheet(form, "APPROVED", "sim")
+    stage.apply_review("REQUIREMENTS", 1)
+    with pytest.raises(StageError):
+        stage.apply_review("SCREENING", 1)
+    assert len(stage.reviews()) == 6
+
+
+def test_changed_answers_and_reapproval_invalidate_old_sheet(stage):
+    sheet = run_to_evidence(stage)
+    fill_sheet(sheet, "APPROVED", "sim")
+    stage.apply_review("SCREENING", 1)
+    with pytest.raises(StageError):
+        stage.apply_review("EVIDENCE_TABLE", 1)
+    fill_sheet(stage.extract(), "APPROVED", "sim")
+    data = _load(stage, "extraction.json")
+    data["answers"][0]["quote"] = "바뀐 인용문"
+    stage._write("extraction.json", data)
+    with pytest.raises(StageError):
+        stage.apply_review("EVIDENCE_TABLE", 1)
+
+
+@pytest.mark.parametrize("override,decision,reason", [
+    (False, "STOP", "중단"), ("false", None, "보류"), (True, None, "  ")])
+def test_stage2_override_requires_boolean_and_reason(stage, override, decision, reason):
+    _approved_db(stage)
+    fill_sheet(stage.feasibility_stage2(), "APPROVED", "sim", reason,
+               override_feasibility=override, cultivar_decision=decision)
+    with pytest.raises(StageError):
+        stage.apply_review("TARGET", 2)
+
+
+def test_researcher_values_must_match_quote(stage):
+    sheet = run_to_evidence(stage)
+    data = _load(stage, "extraction.json")
+    a = next(a for a in data["answers"] if a["question_id"] == "Y1")
+    edit = {k: a[k] for k in ("experiment_id", "question_id", "item", "quote", "location", "unit")}
+    edit.update(value=9999, reason="수치 확인")
+    fill_sheet(sheet, "APPROVED_WITH_EDITS", "sim", "수치 확인", edits={"answer_edits": [edit]})
+    with pytest.raises(StageError, match="NUMBER_NOT_IN_QUOTE"):
+        stage.apply_review("EVIDENCE_TABLE", 1)
+    assert _load(stage, "extraction.json") == data
+    edit.update(value=a["value"])
+    fill_sheet(sheet, "APPROVED_WITH_EDITS", "sim", "수치 확인", edits={"answer_edits": [edit]})
+    stage.apply_review("EVIDENCE_TABLE", 1)
+    assert stage.approved("EVIDENCE_TABLE")
+    assert any(a["edited_by_researcher"] for a in _load(stage, "extraction.json")["answers"])
+
+
+def test_db_change_blocks_assessment_and_purge(stage):
+    _approved_db(stage)
+    db = _load(stage, "evidence_db.json")
+    db["evidence_table"]["bundles"] = []
+    stage._write("evidence_db.json", db)
+    with pytest.raises(StageError):
+        stage.feasibility_stage2()
+    with pytest.raises(StageError):
+        stage.purge_sources()
+    assert stage.corpus.get("fx:p1")
+
+
+def test_replacement_source_is_neither_approved_nor_purged(stage):
+    _approved_db(stage)
+    stage.add_source_text("fx:p1", ["새 원문"], "new")
+    assert stage.approved("SCREENING")
+    assert not stage.approved("EVIDENCE_TABLE")
+    with pytest.raises(StageError):
+        stage.purge_sources()
+    with pytest.raises(StageError):
+        stage.rebuild_evidence_table()
+    assert stage.corpus.get("fx:p1").pages == ["새 원문"]
+
+
+def test_purge_leaves_unreviewed_files_and_retains_citations(stage):
+    _approved_db(stage)
+    stage.add_source_text("fx:p4", ["교체된 제외 문헌"], "new")
+    assert "fx:p4" not in stage.purge_sources()
+    db = _load(stage, "evidence_db.json")
+    assert db["chemotype"]["answers"] and db["screening"]["answers"]
+    assert all(db["publications"][k]["source_hash"] for k in F.PUBLICATIONS)
+    assert stage.feasibility_stage2().exists()
+
+
+def test_source_paths_do_not_collide(stage):
+    for k in ("", ".", "..", "  "):
+        with pytest.raises(ValueError):
+            stage.corpus.dir_for(k)
+    a, b = "doi:10/a_b", "doi:10/a/b"
+    stage.add_source_text(a, ["first"], "a")
+    stage.add_source_text(b, ["second"], "b")
+    assert stage.corpus.get(a).pages == ["first"]
+    assert stage.corpus.get(b).pages == ["second"]
+
+
+
+def test_unresolved_study_type_waits_for_full_text(stage):
+    stage.client.register("screen", "fx:p1", {"answers": []})
+    sheet = run_to_evidence(stage)
+    assert "fx:p1" in stage.included()
+    table = _load(stage, "evidence_table.json")
+    assert "fx:p1#E1" in table["excluded_experiments"]
+    assert all(c["experiment_id"] != "fx:p1#E1" for c in table["cells"])
+    fill_sheet(sheet, "APPROVED_WITH_EDITS", "sim", "원문 확인", edits={"answer_edits": [{
+        "experiment_id": "fx:p1#P", "question_id": "S5", "answer": "TREATMENT",
+        "quote": F.SOURCES["fx:p1"][0], "location": "p.1", "reason": "처리 실험 확인"}]})
+    stage.apply_review("EVIDENCE_TABLE", 1)
+    assert any(c["experiment_id"] == "fx:p1#E1" for c in _load(stage, "evidence_table.json")["cells"])
+
+
+def test_missing_dispersion_keeps_numeric_effect(stage):
+    from copy import deepcopy
+    draft = deepcopy(F.EXTRACT_DRAFTS["fx:p1"])
+    sd = next(a for a in draft["experiments"][0]["answers"] if a["question_id"] == "Y2")
+    sd.update(value=None, answer="UNCLEAR", unclear_kind="NOT_STATED", quote=None)
+    stage.client.register("extract", "fx:p1", draft)
+    run_to_evidence(stage)
+    cell = next(c for c in _load(stage, "evidence_table.json")["cells"]
+                if c["experiment_id"] == "fx:p1#E1" and c["outcome"] == "linalool@DW")
+    assert cell["lnrr"] > 0 and cell["var"] is None and cell["layer"] == "NUMERIC"
+    assert cell["quote_status"] == "VERIFIED"
+
+
+def test_empty_extraction_never_authorizes_deletion(stage):
+    stage.client = MockLLMClient()
+    _approved_db(stage)
+    assert not _load(stage, "evidence_db.json")["answers"]
+    assert stage.purge_sources() == []
+    assert all(stage.corpus.get(k) for k in F.PUBLICATIONS)
+
+
+def test_retraction_change_invalidates_only_evidence(stage, monkeypatch):
+    from herb_ai.knowledge import search
+    stage.add_publication(Publication(**dict(F.PUBLICATIONS["fx:p1"], doi="10/p1")), role="CANDIDATE")
+    _approved_db(stage)
+    monkeypatch.setattr(search, "crossref_status", lambda doi: "RETRACTED")
+    assert stage.check_retractions()["fx:p1"] == "RETRACTED"
+    assert stage.approved("SCREENING") and not stage.approved("EVIDENCE_TABLE")
+    fill_sheet(stage.rebuild_evidence_table(), "APPROVED", "sim")
+    stage.apply_review("EVIDENCE_TABLE", 1)
+    assert "fx:p1#E1" in _load(stage, "evidence_table.json")["excluded_experiments"]
+    with pytest.raises(StageError):
+        stage.feasibility_stage2()
+    stage.save_evidence_db()
+    assert stage.feasibility_stage2().exists()
+
+
+def test_unknown_edit_or_invalid_duplicate_cannot_change_evidence(stage):
+    sheet = run_to_evidence(stage)
+    original = _load(stage, "extraction.json")
+    for edits in [{"unknown": [{"reason": "확인"}]},
+                  {"duplicates": [{"experiment_id": "fx:p1#E1", "duplicate_of": "fx:p1#E1", "reason": "오류"}]},
+                  {"duplicates": [{"experiment_id": "fx:p1#E1", "duplicate_of": "missing", "reason": "오류"}]},
+                  {"group_merges": [{"publications": ["fx:p1", "fx:p2"], "reason": " "}]},
+                  {"group_merges": [{"publications": ["fx:p1", "unknown"], "reason": "오류"}]}]:
+        data = _load(stage, "reviews/EVIDENCE_TABLE_v1.json")
+        data["edits"] = edits
+        stage._write("reviews/EVIDENCE_TABLE_v1.json", data)
+        fill_sheet(sheet, "APPROVED_WITH_EDITS", "sim", "검수")
+        with pytest.raises(StageError):
+            stage.apply_review("EVIDENCE_TABLE", 1)
+        assert not stage.approved("EVIDENCE_TABLE")
+        assert _load(stage, "extraction.json") == original

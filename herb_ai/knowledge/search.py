@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import re
+import unicodedata
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -46,7 +47,7 @@ def publication_key(doi: str | None, fallback: str) -> str:
 
 
 def _norm_title(t: str) -> str:
-    return re.sub(r"[^a-z0-9]", "", (t or "").casefold())
+    return "".join(c for c in unicodedata.normalize("NFKC", t).casefold() if c.isalnum())
 
 
 def build_query(catalog: CriteriaCatalog, factor_terms: list[str] | None = None) -> str:
@@ -87,7 +88,7 @@ def parse_openalex(data: dict) -> list[Publication]:
 
 def search_openalex(query: str, n: int = 25) -> list[Publication]:
     url = "https://api.openalex.org/works?" + urllib.parse.urlencode(
-        {"search": query.replace(" AND ", " ").replace(" OR ", " "), "per-page": n, "filter": "type:article"})
+        {"search": query, "per-page": n, "filter": "type:article"})
     return parse_openalex(json.loads(_get(url)))
 
 
@@ -158,24 +159,30 @@ def search_pubmed(query: str, n: int = 25) -> list[Publication]:
 
 def merge_results(*lists: list[Publication]) -> list[Publication]:
     """DOI로, DOI가 없으면 정규화 제목으로 중복을 합친다. 먼저 온 서지를 기준으로 빈칸을 채운다."""
-    merged: dict[str, Publication] = {}
-    title_key: dict[str, str] = {}
-    for lst in lists:
-        for p in lst:
-            k = p.publication_key if p.doi else title_key.get(_norm_title(p.title), p.publication_key)
-            if p.doi and _norm_title(p.title) in title_key:
-                k = title_key[_norm_title(p.title)]
-            if k in merged:
-                cur = merged[k]
-                upd = {f: getattr(p, f) for f in ("abstract", "oa_pdf_url", "venue", "year", "url")
-                       if not getattr(cur, f) and getattr(p, f)}
-                if len(p.affiliations) > len(cur.affiliations):
-                    upd["affiliations"] = p.affiliations
-                upd["source_db"] = sorted(set(cur.source_db) | set(p.source_db))
-                merged[k] = cur.model_copy(update=upd)
-            else:
-                merged[k] = p
-                title_key.setdefault(_norm_title(p.title), k)
+    rows = [(p, _norm_title(p.title), normalize_doi(p.doi)) for group in lists for p in group]
+    # 제목에 DOI가 여럿이면 DOI 없는 서지를 어느 쪽에도 임의로 붙이지 않는다.
+    by_title: dict[str, set[str]] = {}
+    for _, title, doi in rows:
+        if title and doi:
+            by_title.setdefault(title, set()).add(doi)
+    merged = {}
+    for p, title, doi in rows:
+        matches = by_title.get(title, set())
+        if not doi and len(matches) == 1:
+            doi, = matches
+        k = ("doi", doi) if doi else ("title", title) if title else ("key", p.publication_key)
+        if k not in merged:
+            merged[k] = p
+            continue
+        cur = merged[k]
+        upd = {f: getattr(p, f) for f in ("title", "authors", "abstract", "oa_pdf_url", "venue", "year", "url")
+               if not getattr(cur, f) and getattr(p, f)}
+        if not cur.doi and p.doi:
+            upd.update(doi=doi, publication_key=p.publication_key)
+        if len(p.affiliations) > len(cur.affiliations):
+            upd["affiliations"] = p.affiliations
+        upd["source_db"] = sorted(set(cur.source_db) | set(p.source_db))
+        merged[k] = cur.model_copy(update=upd)
     return list(merged.values())
 
 

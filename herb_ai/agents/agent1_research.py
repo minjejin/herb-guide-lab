@@ -106,14 +106,20 @@ def _key(a: CriterionAnswer):
 
 
 def _merge_retry(first: list[CriterionAnswer], retry: list[CriterionAnswer]) -> list[CriterionAnswer]:
-    """무효였던 답만, 다시 추출한 답이 유효할 때 바꾼다."""
-    """무효였던 답만, 다시 추출한 유효한 답으로 바꾼다.
-    item 키를 고쳐 답한 경우 키가 달라지므로 (실험, 질문) 단위로 바꾼다."""
-    failed_q = {(a.experiment_id, a.question_id) for a in first if not a.valid and _retryable(a.invalid_reason)}
-    good = [a for a in retry if a.valid and (a.experiment_id, a.question_id) in failed_q]
-    good_keys = {_key(a) for a in good}
-    replaced_q = {(a.experiment_id, a.question_id) for a in good}
-    out = [a for a in first
-           if not ((a.experiment_id, a.question_id) in replaced_q and not a.valid and _retryable(a.invalid_reason))
-           and _key(a) not in good_keys]
-    return out + good
+    """같은 항목의 무효 답만 교체한다. 키를 고쳤다면 일대일로 대응될 때만 바꾼다."""
+    out = list(first)
+    valid_keys = {_key(a) for a in first if a.valid}
+    good = {_key(a): a for a in retry if a.valid and _key(a) not in valid_keys}
+    unmatched = {}
+    for i, a in enumerate(first):
+        if a.valid or not _retryable(a.invalid_reason):
+            continue
+        if _key(a) in good:
+            out[i] = good.pop(_key(a))
+        elif a.invalid_reason.startswith(("ITEM_", "FACTOR_OUT_OF_LIST")):
+            unmatched.setdefault(_key(a)[:2], []).append(i)
+    for q, indices in unmatched.items():
+        candidates = [a for k, a in good.items() if k[:2] == q]
+        if len(indices) == len(candidates) == 1:
+            out[indices[0]] = candidates[0]
+    return out

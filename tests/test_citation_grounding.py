@@ -66,3 +66,41 @@ def test_wrong_quote_is_reextracted_once():
     client = MockLLMClient({("extract", "k"): [bad, bad]})
     _, ans, _ = extract_publication("k", PAGES, CAT, client)
     assert not ans[0].valid and ans[0].invalid_reason == "QUOTE_NOT_FOUND"
+
+
+def test_numeric_sign_and_quote_boundaries():
+    assert value_in_quote(-0.8, "−0.80") and not value_in_quote(0.8, "−0.80")
+    assert value_in_quote(-0.8, "− 0.80") and not find_pages("0.80", ["− 0.80"])
+    assert value_in_quote(20, "10–20 mg") and not value_in_quote(-20, "10–20 mg")
+    assert value_in_quote(0.0012, "1.2e-3") and not find_pages("1.2", ["1.2e-3"])
+    assert not value_in_quote(-0.8, "0.80")
+    assert value_in_quote(0, "0.0") and not value_in_quote(0, "0.000000001")
+    for needle, source in [("0.80", "−0.80"), ("0.80", "10.80"), ("향 0.80", "향 0.805"),
+                           ("향 -0.80", "향 0.80"), ("0", "0.8")]:
+        assert not find_pages(needle, [source])
+    assert find_pages("-0.80", ["−0.80."]) == [1]
+    assert not _chk(question_id="Y1", value=9, answer="UNCLEAR", unclear_kind="NOT_STATED").valid
+
+
+def test_title_only_mock_does_not_create_punctuation():
+    from herb_ai.agents.agent1_research import screen_publication
+    from herb_ai.domain.literature import Publication
+    p = Publication(publication_key="x", title="Effect of light on basil")
+    answers, _ = screen_publication(p, CAT, MockLLMClient())
+    assert all(a.valid for a in answers)
+    assert any(a.quote == p.title and a.location == "title" for a in answers)
+
+
+def test_retry_keeps_valid_items_and_unresolved_failures():
+    def result(level, value, quote):
+        return dict(question_id="Y1", value=value, quote=quote,
+                    item=dict(factor="UV", level=level, role="TREATMENT", outcome="linalool"))
+
+    def draft(*answers):
+        return {"publication_answers": [], "experiments": [{"label": "E", "answers": list(answers)}]}
+
+    first = draft(result("1", .80, "Linalool 0.80"), result("2", .80, "missing"), result("3", .80, "missing"))
+    retry = draft(result("1", .04, "0.04"), result("2", .80, "Linalool 0.80"))
+    _, answers, _ = extract_publication("k", PAGES, CAT, MockLLMClient({("extract", "k"): [first, retry]}))
+    assert [(a.item.level, a.value, a.valid) for a in answers] == [
+        ("1", .80, True), ("2", .80, True), ("3", .80, False)]

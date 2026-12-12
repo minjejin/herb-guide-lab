@@ -3,7 +3,7 @@
 - 등록된 초안(픽스처)이 있으면 그것을 돌려준다(테스트용 정답 답 레코드).
 - 선별(screen)에 등록된 초안이 없으면 카탈로그의 검색어로 만든 키워드 규칙 답을 낸다.
   인용문은 입력 글자에서 그대로 잘라 오므로 인용 대조를 통과한다.
-- 추출(extract)에 등록된 초안이 없으면 모든 질문을 UNCLEAR(NOT_STATED)로 답한다.
+- 추출(extract)에 등록된 초안이 없으면 실험과 답을 빈 목록으로 돌려준다.
 출력은 Claude 출력과 같은 검증 파이프라인을 거친다.
 """
 from __future__ import annotations
@@ -63,8 +63,8 @@ def _find(sentences: list[str], words: list[str]) -> str | None:
 
 def _keyword_screen(payload: dict) -> ScreeningDraft:
     src = payload.get("source", {})
-    text = f"{src.get('title', '')}. {src.get('abstract') or ''}"
-    sents = _sentences(text)
+    title = _sentences(src.get("title", ""))
+    sents = title + _sentences(src.get("abstract") or "")
     cc = payload.get("crop_context", {})
     kw = payload.get("search_terms", {})
     ans = []
@@ -74,7 +74,7 @@ def _keyword_screen(payload: dict) -> ScreeningDraft:
 
     def add(q, a, quote):
         if quote:
-            ans.append(out(question_id=q, answer=a, quote=quote, location="abstract"))
+            ans.append(out(question_id=q, answer=a, quote=quote, location="title" if quote in title else "abstract"))
         else:
             ans.append(out(question_id=q, answer="UNCLEAR", unclear_kind="NOT_STATED"))
 
@@ -85,7 +85,8 @@ def _keyword_screen(payload: dict) -> ScreeningDraft:
     ans.append(out(question_id="S3", answer="UNCLEAR", unclear_kind="NOT_STATED"))
     sp = _find(sents, [cc.get("reference_species", "")] + cc.get("other_species", []))
     if sp:
-        ans.append(out(question_id="S4", answer=None, value=sp, quote=sp, location="abstract"))
+        ans.append(out(question_id="S4", answer=None, value=sp, quote=sp,
+                       location="title" if sp in title else "abstract"))
     tr = _find(sents, ["treat", "effect of", "influence of", "were grown under", "처리"])
     add("S5", "TREATMENT", tr)
     return ScreeningDraft(answers=ans)
@@ -119,6 +120,8 @@ def _template_interpretation(payload: dict):
                        cited_ids=["N:shelves_needed_max"]))
         i += 1
     sents.append(S(sentence_id=f"S{i}", text=f"3차 실현 가능성 판정은 '{f.get('verdict_label')}'이다.", cited_ids=[]))
-    lim = [S(sentence_id="L1", text=f"선반 {n.get('N:n_shelves', 0):g}개로 선반 분산을 추정해 필요 반복 수는 대략값이다.",
-             cited_ids=["N:n_shelves"])]
+    count = n["N:n_shelves"]
+    limit = (f"선반 {count:g}개로는 선반 분산을 추정할 수 없다." if count < 2 else
+             f"선반 {count:g}개로 계산한 필요 반복 수는 대략값이다.")
+    lim = [S(sentence_id="L1", text=limit, cited_ids=["N:n_shelves"])]
     return InterpretationDraft(sentences=sents, limitations=lim)
