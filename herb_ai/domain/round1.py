@@ -8,9 +8,9 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from herb_ai.domain.round0 import MeasurementProtocol
+from herb_ai.domain.round0 import VARIABLES, MeasurementProtocol
 
 
 class _M(BaseModel):
@@ -25,6 +25,13 @@ class FactorVariable(_M):
     literature_unit_hint: str | None = None
     conversion: Literal["identity", "fraction_of_ppfd"] = "identity"
 
+    @field_validator("setpoint_key")
+    @classmethod
+    def _known_setpoint(cls, v: str) -> str:
+        if v not in VARIABLES:
+            raise ValueError(f"연구실 설정값 이름이 아니다: {v}")
+        return v
+
 
 class Round1Input(_M):
     max_runs: int = Field(default=4, ge=2)
@@ -37,6 +44,8 @@ class Round1Input(_M):
         "yield_ref_ratio": 1.2,       # 수량 점수 1이 되는 생체중 = 대조군 × 이 값(예시)
     })
     seed: int = 20261213
+    # 선반마다 양액 탱크가 따로 있는가(사용자 확인 2026-12-12: 따로). 아니면 양액(EC) 요인은 처리로 나눌 수 없다
+    tank_per_shelf: bool = True
     is_example: bool = True
 
 
@@ -99,6 +108,7 @@ class ExpectedOutcome(_M):
 class Round1Design(_M):
     design_id: str
     project_id: str
+    round1_input: Round1Input                 # 설계 입력도 DESIGN v2 승인 대상이다
     conditions: list[SelectedCondition]
     runs: list[CrossoverRun]
     not_tested: list[dict]                    # 필터 탈락·작기 상한 초과 후보와 사유
@@ -158,3 +168,4 @@ class JudgmentRecord(_M):
     counter_evidence: list[str]               # 효과 ID 또는 근거 묶음 ID. 없으면 빈 목록 + 문장에 "없음"
     feedback_to_agent2: Literal["KEEP", "REVERT", "CHECK_MORE"]
     statement: str
+    cited_numbers: list[str] = []             # 문장에 쓴 숫자의 숫자 표 ID

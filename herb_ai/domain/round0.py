@@ -12,13 +12,13 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class _M(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False, str_strip_whitespace=True)
 
 
 class ShelfSpec(_M):
-    shelf_id: str
-    room_id: str
-    layer: int                       # 아래에서부터 1
+    shelf_id: str = Field(min_length=1)
+    room_id: str = Field(min_length=1)
+    layer: int = Field(ge=1)         # 아래에서부터 1
 
 
 class FacilityLayout(_M):
@@ -27,7 +27,16 @@ class FacilityLayout(_M):
     shelves: list[ShelfSpec] = Field(min_length=1)
     rows_per_shelf: int = Field(ge=1)
     cols_per_shelf: int = Field(ge=1)
+    # 선반마다 양액 탱크가 따로 있으면 True: EC·pH를 선반마다 재고, 양액 요인을 선반 단위 처리로 나눌 수 있다.
+    # 0차수 예시 입력은 검수(2026-12-12)된 대로 False(방 단위 측정값 1개)다. 1차수는 사용자 확인값(선반마다 따로)을 쓴다
+    tank_per_shelf: bool = False
     is_example: bool = True
+
+    @model_validator(mode="after")
+    def _unique_shelves(self):
+        if len({s.shelf_id for s in self.shelves}) != len(self.shelves):
+            raise ValueError("선반 ID가 중복되었다")
+        return self
 
     @property
     def plants_per_shelf(self) -> int:
@@ -36,14 +45,14 @@ class FacilityLayout(_M):
 
 class Setpoints(_M):
     """관행 조건(앵커). 작기 동안 고정한다."""
-    ppfd_umol_m2_s: float
-    photoperiod_h: float
-    far_red_ratio: float = 0.0
+    ppfd_umol_m2_s: float = Field(ge=0)
+    photoperiod_h: float = Field(ge=0, le=24)
+    far_red_ratio: float = Field(default=0.0, ge=0, le=1)
     air_temp_day_c: float
     air_temp_night_c: float
-    rh_pct: float
-    co2_ppm: float
-    ec_ms_cm: float
+    rh_pct: float = Field(ge=0, le=100)
+    co2_ppm: float = Field(ge=0)
+    ec_ms_cm: float = Field(ge=0)
     ph: float
 
 
@@ -57,9 +66,15 @@ RANGE_KEYS = {"ppfd": "ppfd_umol_m2_s", "photoperiod": "photoperiod_h", "far_red
 class MonitorBand(_M):
     """감시 허용 폭(예시값). 측정값이 설정값에서 이만큼 넘게 벗어나면 이상이다."""
     variable: str
-    abs_tol: float | None = None
-    rel_tol: float | None = None
-    persist_days: int = 1            # 연속 며칠 벗어나야 이상으로 보는가
+    abs_tol: float | None = Field(default=None, ge=0)
+    rel_tol: float | None = Field(default=None, ge=0)
+    persist_days: int = Field(default=1, ge=1)
+
+    @model_validator(mode="after")
+    def _band(self):
+        if self.variable not in VARIABLES or (self.abs_tol is None) == (self.rel_tol is None):
+            raise ValueError("감시 변수와 허용 폭(절대·상대 중 하나)을 확인한다")
+        return self
 
 
 class MeasurementProtocol(_M):
@@ -83,9 +98,18 @@ class Round0Input(_M):
     layout: FacilityLayout
     protocol: MeasurementProtocol
     bands: list[MonitorBand]
-    replicate_target: dict = Field(default_factory=lambda: {
+    replicate_target: dict[str, float] = Field(default_factory=lambda: {
         "detect_ratio": 1.2, "alpha": 0.05, "power": 0.8})   # 예시: 핵심 성분 20% 차이
-    seed: int = 20261212
+    seed: int = Field(default=20261212, ge=0)
+
+    @model_validator(mode="after")
+    def _design_parameters(self):
+        if len({b.variable for b in self.bands}) != len(self.bands):
+            raise ValueError("같은 변수의 감시 허용 폭이 중복되었다")
+        t = self.replicate_target
+        if not (t.get("detect_ratio", 0) > 1 and 0 < t.get("alpha", 0) < 1 and 0 < t.get("power", 0) < 1):
+            raise ValueError("검출 배율은 1 초과, 유의수준과 검정력은 0 초과 1 미만이어야 한다")
+        return self
 
 
 class PlantSlot(_M):
@@ -117,6 +141,15 @@ class Round0Plan(_M):
     # C 단계: 선반별 처리 설정값(선반 ID → {설정값 키: 값}). 0차수는 비어 있다
     shelf_setpoints: dict[str, dict[str, float]] = {}
     run_label: str | None = None
+
+    @model_validator(mode="after")
+    def _shelf_setpoints(self):
+        shelves = {s.shelf_id for s in self.layout.shelves}
+        for sid, override in self.shelf_setpoints.items():
+            if sid not in shelves or not override or set(override) - set(VARIABLES):
+                raise ValueError("선반별 처리 설정값의 선반 ID나 설정값 이름을 확인한다")
+            Setpoints.model_validate({**self.setpoints.model_dump(), **override})   # 값 범위 검사
+        return self
 
     def setpoint_for(self, variable: str, shelf_id: str | None) -> float:
         if shelf_id and variable in self.shelf_setpoints.get(shelf_id, {}):
@@ -161,21 +194,21 @@ class CorrectionProposal(_M):
 
 
 class HarvestRow(_M):
-    plant_id: str
-    shelf_id: str
-    fresh_weight_g: float | None
-    dry_weight_g: float | None = None
+    plant_id: str = Field(min_length=1)
+    shelf_id: str = Field(min_length=1)
+    fresh_weight_g: float | None = Field(ge=0)
+    dry_weight_g: float | None = Field(default=None, ge=0)
     note: str | None = None
 
 
 class GcmsRow(_M):
-    sample_id: str
-    plant_id: str
-    compound_raw: str
-    conc: float | None               # None 또는 lod 미만이면 미검출
-    unit: str
-    lod: float | None
-    batch_id: str
+    sample_id: str = Field(min_length=1)
+    plant_id: str = Field(min_length=1)
+    compound_raw: str = Field(min_length=1)
+    conc: float | None = Field(ge=0)  # None 또는 lod 미만이면 미검출
+    unit: str = Field(min_length=1)
+    lod: float | None = Field(ge=0)
+    batch_id: str = Field(min_length=1)
     method_id: str | None = None
 
 
@@ -204,6 +237,7 @@ class BaselineReport(_M):
     fresh_weight: CompoundStats | None
     key_compounds: list[str]
     shelves_needed_max: int | None
+    gcms_shelf_count: int = Field(default=0, ge=0)
     plants_per_shelf_sampled: int
     data_lock_id: str
     warnings: list[str]

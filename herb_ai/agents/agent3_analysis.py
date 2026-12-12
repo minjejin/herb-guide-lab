@@ -5,6 +5,8 @@
 """
 from __future__ import annotations
 
+import math
+
 from herb_ai.core.hashing import content_hash
 from herb_ai.domain.feasibility import FeasibilityAssessment
 from herb_ai.domain.round0 import BaselineReport
@@ -17,7 +19,7 @@ EFFORT = "medium"   # 예시
 
 
 def number_table(report: BaselineReport, feas: FeasibilityAssessment) -> dict[str, float]:
-    t: dict[str, float] = {"N:n_shelves": float(len(report.fresh_weight.shelf_effect_log) if report.fresh_weight else 0),
+    t: dict[str, float] = {"N:n_shelves": float(report.gcms_shelf_count),
                            "N:plants_sampled_per_shelf": float(report.plants_per_shelf_sampled)}
     if report.shelves_needed_max is not None:
         t["N:shelves_needed_max"] = float(report.shelves_needed_max)
@@ -81,7 +83,7 @@ def draft_judgments(report, bundle_ids: set[str], client):
         for e in r.effects:
             sig = bool(e.ci95 and (e.ci95[0] > 0 or e.ci95[1] < 0))
             if e.lnrr is not None:
-                numbers[f"N:{e.effect_id}:pct"] = round((2.718281828 ** e.lnrr - 1) * 100, 1)
+                numbers[f"N:{e.effect_id}:pct"] = round((math.exp(e.lnrr) - 1) * 100, 1)
             effs.append({"effect_id": e.effect_id, "outcome": e.outcome, "lnrr": e.lnrr, "ci95": e.ci95,
                          "significant": sig, "reproduction": e.reproduction,
                          "literature_bundles": e.literature_bundles})

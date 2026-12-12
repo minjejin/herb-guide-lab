@@ -50,10 +50,14 @@ def main(argv: list[str] | None = None) -> int:
         if client is not None:
             print(f"LLM 모드: {client.mode}")
         if a.command == "submit-round0":
+            if not a.file:
+                raise StageError("--file로 0차수 입력 파일을 지정한다")
             print(st.submit_round0(json.loads(Path(a.file).read_text(encoding="utf-8"))))
         elif a.command == "export-config":
             print(st.export_config())
         elif a.command == "import-measurements":
+            if not a.harvest or not a.gcms:
+                raise StageError("--harvest와 --gcms에 측정 자료를 지정한다")
             print(st.import_measurements(a.harvest, a.gcms))
         elif a.command == "lock-data":
             print(st.lock_data())
@@ -63,7 +67,7 @@ def main(argv: list[str] | None = None) -> int:
             print(st.apply_review(a.kind, a.version).model_dump_json(indent=1))
         elif a.command == "status":
             print(json.dumps(st.status(), ensure_ascii=False, indent=1))
-    except StageError as e:
+    except (StageError, ValueError, OSError) as e:
         print(f"중단: {e}", file=sys.stderr)
         return 2
     return 0

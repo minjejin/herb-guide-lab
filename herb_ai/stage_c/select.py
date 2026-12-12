@@ -38,10 +38,14 @@ def _num(level: str | None) -> float | None:
 
 
 def lab_range(form: PurposeForm, setpoint_key: str):
+    """목적 양식의 연구실 조절 범위. 범위 이름이 설정값 이름과 같아도 받는다(B 단계 설계 검사와 같은 규칙)."""
     for r in form.lab_control_ranges:
-        if RANGE_KEYS.get(r.variable) == setpoint_key:
+        if RANGE_KEYS.get(r.variable, r.variable) == setpoint_key:
             return r
     return None
+
+
+TANK_KEYS = {"ec_ms_cm", "ph"}   # 양액 탱크 단위 설정값
 
 
 def convert(level: float, conversion: str, setpoints: Setpoints) -> float:
@@ -79,6 +83,10 @@ def select_conditions(candidates: list[FactorCandidate], table: EvidenceTable, c
         if fv.granularity == "room":
             rejected.append({"candidate_id": cand.candidate_id, "factor": cand.factor_code,
                              "reason": "방 단위 요인(방 1개라 처리를 나눌 수 없음)"})
+            continue
+        if fv.setpoint_key in TANK_KEYS and not inp.tank_per_shelf:
+            rejected.append({"candidate_id": cand.candidate_id, "factor": cand.factor_code,
+                             "reason": "양액 탱크를 선반이 함께 써서 처리를 나눌 수 없음"})
             continue
         # 인용 묶음이 아니라 근거 표 전체에서 같은 요인의 묶음을 다시 모은다(에이전트 인용에 기대지 않는다)
         bs = [b for b in table.bundles if b.factor == cand.factor_code and b.certainty.value in usable]

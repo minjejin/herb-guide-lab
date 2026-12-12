@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from math import isclose
 
 from herb_ai.domain.round0 import Anomaly, CorrectionProposal, MonitorBand, Reading, Round0Plan
 
@@ -23,10 +24,11 @@ class Monitor:
         self.bands = {b.variable: b for b in plan.bands}
         st = state or {}
         self.streak: dict[str, int] = defaultdict(int, st.get("streak", {}))
+        self.last_day = dict(st.get("last_day", {}))
         self.open: set[str] = set(st.get("open", []))   # 이상이 열린 (변수|범위)
 
     def state(self) -> dict:
-        return {"streak": dict(self.streak), "open": sorted(self.open)}
+        return {"streak": dict(self.streak), "last_day": self.last_day, "open": sorted(self.open)}
 
     def check(self, readings: list[Reading], next_id) -> list[Anomaly]:
         out = []
@@ -35,12 +37,18 @@ class Monitor:
             if r.variable in self.bands:
                 by_key[f"{r.variable}|{r.shelf_id or r.room_id}"].append(r)
         for key, rs in sorted(by_key.items()):
-            var, scope = key.split("|")
-            sp = self.plan.setpoint_for(var, rs[0].shelf_id)
+            var, scope = key.split("|", 1)
+            day = rs[0].day
+            if any(r.day != day for r in rs) or day <= self.last_day.get(key, 0):
+                raise ValueError("감시 측정값은 날짜순으로 하루씩 입력한다")
+            if self.last_day.get(key) != day - 1:
+                self.streak[key] = 0
+            self.last_day[key] = day
+            sp = self.plan.setpoint_for(var, rs[0].shelf_id)   # 1차수 처리 선반은 그 선반의 설정값
             obs = sum(r.value for r in rs) / len(rs)
             band = self.bands[var]
             tol = _tol(band, sp)
-            if abs(obs - sp) > tol:
+            if abs(obs - sp) > tol and not isclose(abs(obs - sp), tol, rel_tol=0, abs_tol=1e-12):
                 self.streak[key] += 1
                 if self.streak[key] >= band.persist_days and key not in self.open:
                     self.open.add(key)

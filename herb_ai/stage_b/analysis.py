@@ -35,6 +35,35 @@ def map_compounds(rows: list[GcmsRow], catalog: CriteriaCatalog, manual: dict[st
     return mapping, sorted(unknown)
 
 
+def validate_measurements(plan: Round0Plan, harvest: list[HarvestRow], gcms: list[GcmsRow],
+                          mapping: dict[str, str], excluded: set[str]) -> None:
+    """상대 조성에 쓸 수 없는 행은 잠금 전에 찾는다. 서로 다른 단위는 임의 환산하지 않는다."""
+    shelf_of = {p.plant_id: p.shelf_id for p in plan.plants}
+    harvested = set()
+    for h in harvest:
+        if shelf_of.get(h.plant_id) != h.shelf_id or h.plant_id in harvested:
+            raise ValueError(f"수확 식물 중복 또는 계획서의 선반·식물과 불일치: {h.plant_id}")
+        harvested.add(h.plant_id)
+    sampled = set(plan.gcms_samples)
+    owners, seen, units = {}, set(), set()
+    for g in gcms:
+        if g.plant_id not in sampled or g.plant_id not in harvested:
+            raise ValueError(f"채취 계획·수확 기록과 연결되지 않는 시료: {g.sample_id}, {g.plant_id}")
+        if owners.setdefault(g.sample_id, g.plant_id) != g.plant_id:
+            raise ValueError(f"한 시료 ID가 여러 식물에 연결되었다: {g.sample_id}")
+        if g.plant_id in excluded or g.sample_id in excluded or g.compound_raw not in mapping:
+            continue
+        key = (g.plant_id, mapping[g.compound_raw])
+        if key in seen:
+            raise ValueError(f"한 식물에서 같은 성분이 중복되었다: {key}")
+        seen.add(key)
+        units.add(g.unit)
+    if len(units) > 1:
+        raise ValueError(f"상대 조성 계산 전에 함량 단위를 통일한다: {sorted(units)}")
+    if not harvest or not gcms:
+        raise ValueError("수확 기록과 GC-MS 결과에 각각 한 행 이상이 필요하다")
+
+
 def completeness(plan: Round0Plan, harvest: list[HarvestRow], gcms: list[GcmsRow],
                  excluded: set[str]) -> dict:
     planned = {p.plant_id for p in plan.plants}
@@ -45,7 +74,8 @@ def completeness(plan: Round0Plan, harvest: list[HarvestRow], gcms: list[GcmsRow
         "planned_plants": len(planned), "harvest_rows": len(got & planned),
         "missing_harvest": sorted(planned - got - excluded),
         "unplanned_harvest": sorted(got - planned),
-        "missing_fresh_weight": sorted(h.plant_id for h in harvest if h.fresh_weight_g is None),
+        "missing_fresh_weight": sorted(h.plant_id for h in harvest if h.fresh_weight_g is None
+                                       and h.plant_id not in excluded and plan.protocol.weigh_fresh),
         "planned_gcms": len(sampled), "missing_gcms": sorted(sampled - gc - excluded),
         "unplanned_gcms": sorted(gc - sampled),
         "batches": sorted({g.batch_id for g in gcms}),
@@ -83,10 +113,11 @@ def _edge_effect(values: dict[str, float], plan: Round0Plan, shelf_eff: dict[str
 
 
 def shelves_needed(var_plant: float | None, var_shelf: float | None, m: int, target: dict) -> int | None:
-    if var_plant is None:
+    if var_plant is None or var_shelf is None or m < 1:
         return None
-    vs = var_shelf or 0.0
-    s2 = vs + var_plant / max(m, 1)
+    if not (target["detect_ratio"] > 1 and 0 < target["alpha"] < 1 and 0 < target["power"] < 1):
+        raise ValueError("반복 수 계산에 사용할 검출 배율·유의수준·검정력을 확인한다")
+    s2 = var_shelf + var_plant / m
     z = NormalDist().inv_cdf(1 - target["alpha"] / 2) + NormalDist().inv_cdf(target["power"])
     n = 2 * z * z * s2 / math.log(target["detect_ratio"]) ** 2
     return max(2, math.ceil(n))
@@ -119,6 +150,7 @@ def _stats(name: str, per_plant: dict[str, float], plan: Round0Plan, unit: str |
 def baseline_report(report_id: str, plan: Round0Plan, harvest: list[HarvestRow], gcms: list[GcmsRow],
                     mapping: dict[str, str], excluded: set[str], catalog: CriteriaCatalog,
                     key_compounds: list[str], data_lock_id: str) -> BaselineReport:
+    validate_measurements(plan, harvest, gcms, mapping, excluded)
     f = catalog.rules.feasibility
     warnings, trace = [], []
     trace.append(f"미검출은 검출 한계×{f.lod_replacement_factor}(예시)로 바꿔 log 계산")
@@ -131,21 +163,22 @@ def baseline_report(report_id: str, plan: Round0Plan, harvest: list[HarvestRow],
         cid = mapping[g.compound_raw]
         lod = g.lod or 0.0
         is_det = g.conc is not None and g.conc >= lod and g.conc > 0
+        detected[cid][g.plant_id] = is_det
         v = g.conc if is_det else (lod * f.lod_replacement_factor if lod > 0 else None)
         if v is None:
             continue
-        # 같은 식물·성분이 여러 행이면(동의어 중복 등) 더한다
-        conc[cid][g.plant_id] = conc[cid].get(g.plant_id, 0.0) + v
-        detected[cid][g.plant_id] = detected[cid].get(g.plant_id, False) or is_det
+        conc[cid][g.plant_id] = v
         units[cid] = g.unit
     plants = sorted({p for d in conc.values() for p in d})
     totals = {p: sum(conc[c].get(p, 0.0) for c in conc) for p in plants}
     rel = {c: {p: conc[c][p] / totals[p] * 100 for p in conc[c] if totals[p] > 0} for c in conc}
     m = plan.protocol.gcms_plants_per_shelf
     comps = []
-    for c in sorted(conc):
+    for c in sorted(detected):
         share = sum(detected[c].values()) / len(detected[c]) if detected[c] else 0.0
-        st = _stats(c, conc[c], plan, units.get(c), share, m, rel[c])
+        st = _stats(c, conc.get(c, {}), plan, units.get(c), share, m, rel.get(c))
+        if st.n < len(detected[c]):
+            warnings.append(f"{c}: 검출 한계가 없는 미검출 행은 검출 비율에만 반영했다")
         if share < 0.5:   # 예시: 시료 절반 미만에서만 검출되면 분산·반복 수를 계산하지 않는다
             st = st.model_copy(update={"var_plant": None, "var_shelf": None, "shelves_needed": None,
                                        "edge_effect_log": None, "shelf_effect_log": {}})
@@ -156,20 +189,22 @@ def baseline_report(report_id: str, plan: Round0Plan, harvest: list[HarvestRow],
     values = {c.compound_id: c.rel_pct_geomean for c in comps if c.detected_share >= 0.5}
     chem = chemotype_from_values(values, catalog)
     needed = [c.shelves_needed for c in comps if c.compound_id in key_compounds and c.shelves_needed]
-    n_shelves = len(plan.layout.shelves)
-    if n_shelves <= 2:
+    n_shelves = len({p.shelf_id for p in plan.plants if p.plant_id in plants})
+    if n_shelves < 2:
+        warnings.append("분석 가능한 선반이 2개 미만이어서 선반 분산과 필요 반복 수를 추정할 수 없다")
+    elif n_shelves == 2:
         warnings.append(f"선반 {n_shelves}개: 선반 분산의 자유도가 {n_shelves - 1}이라 선반 분산 추정이 불안정하다. "
                         "필요 반복 수는 대략값으로만 본다")
     if any(c.var_shelf == 0.0 for c in comps if c.compound_id in key_compounds):
         warnings.append("일부 핵심 성분의 선반 분산 추정이 0 이하로 나와 0으로 잘랐다(과소추정 가능)")
     for k in key_compounds:
-        if k not in conc:
-            warnings.append(f"목표 핵심 성분 {k}가 GC-MS 결과에 없다(미검출 또는 성분명 매핑 필요)")
+        if k not in detected:
+            warnings.append(f"목표 핵심 성분 {k}의 측정 기록이 없다. 성분명 매핑과 누락 여부를 확인한다")
     t = plan.replicate_target
     trace.append(f"필요 반복 수: 핵심 성분 {round((t['detect_ratio'] - 1) * 100)}% 차이, α={t['alpha']}, "
                  f"검정력 {t['power']}(예시), 선반당 시료 {m}주 기준")
     return BaselineReport(report_id=report_id, project_id=plan.project_id, plan_id=plan.plan_id,
                           cultivar=plan.cultivar, chemotype=chem, compounds=comps, fresh_weight=fw_stats,
                           key_compounds=key_compounds, shelves_needed_max=max(needed) if needed else None,
-                          plants_per_shelf_sampled=m, data_lock_id=data_lock_id, warnings=warnings,
+                          gcms_shelf_count=n_shelves, plants_per_shelf_sampled=m, data_lock_id=data_lock_id, warnings=warnings,
                           method_trace=trace)

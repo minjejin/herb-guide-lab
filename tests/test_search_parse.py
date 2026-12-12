@@ -51,3 +51,30 @@ def test_groups():
     assert amb and set(amb[0]["publications"]) <= {"a", "b", "c"}
     g2, _ = assign_groups(pubs, merges=[["a", "c"]])
     assert g2["a"] == g2["c"]
+
+
+def test_merge_respects_doi_and_non_latin_titles():
+    from herb_ai.domain.literature import Publication
+    a = Publication(publication_key="doi:10/a", title="같은 제목", authors=["김지수"], doi="10/a")
+    b = Publication(publication_key="doi:10/b", title=a.title, authors=["박지민"], doi="10/b")
+    x = Publication(publication_key="x", title=a.title, abstract="본문", source_db=["DB"])
+    y = Publication(publication_key="y", title="다른 제목")
+    assert len(merge_results([a, b])) == 2
+    assert len(merge_results([x, b, a])) == 3
+    assert len(merge_results([x, y])) == 2
+    assert len(merge_results([x.model_copy(update={"title": ""}), y.model_copy(update={"title": ""})])) == 2
+    for group in [[x, a], [a, x]]:
+        merged, = merge_results(group)
+        assert merged.publication_key == a.publication_key and merged.doi == a.doi and merged.abstract == "본문"
+    groups, _ = assign_groups([a, b])
+    assert len(set(groups.values())) == 2
+
+
+def test_openalex_preserves_boolean_search(monkeypatch):
+    from urllib.parse import parse_qs, urlparse
+    from herb_ai.knowledge import search
+    urls = []
+    monkeypatch.setattr(search, "_get", lambda url: urls.append(url) or b'{"results":[]}')
+    q = build_query(load_catalog("basil-screening-2.2"))
+    search.search_openalex(q)
+    assert parse_qs(urlparse(urls[0]).query)["search"] == [q]

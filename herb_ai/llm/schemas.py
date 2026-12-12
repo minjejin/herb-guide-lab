@@ -134,6 +134,7 @@ class JudgmentOut(_Strict):
     counter_evidence: list[str]
     feedback_to_agent2: Literal["KEEP", "REVERT", "CHECK_MORE"]
     statement: str
+    cited_numbers: list[str]
 
 
 class JudgmentDraft(_Strict):

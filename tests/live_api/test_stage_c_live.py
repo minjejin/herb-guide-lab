@@ -28,8 +28,7 @@ def test_stage_c_agents_live(stage_c):  # noqa: F811
     s = json.loads(sheet.read_text(encoding="utf-8"))["summary"]
     fill_sheet(sheet, "APPROVED", "sim"); st.apply_review("DESIGN", 2)
     for run in d.runs:
-        st.use_run(run.run_no); _cultivate(st, 100 + run.run_no)
-    st.run = ""
+        _cultivate(st, st.run_scope(run.run_no), 100 + run.run_no)
     st.analyze_round1()
     j = json.loads(st._p("round1_judgments.json").read_text(encoding="utf-8"))
     provs = [json.loads(l) for l in st._p("provenance.jsonl").read_text().splitlines()]
@@ -41,6 +40,7 @@ def test_stage_c_agents_live(stage_c):  # noqa: F811
         "modifications": [m.model_dump() for m in d.modifications], "agent2_check": s["agent2_check"],
         "expected_agent2": [e.model_dump() for e in d.expected if e.source == "AGENT2"],
         "judgments": j,
+        "judgment_records": len(j["records"]), "judgment_removed": j["validation"]["removed"],
         "calls": [(p["task"], p["served_model"], p["fallback_used"], p["input_tokens"], p["output_tokens"],
                    p["latency_ms"]) for p in live]}
     out = Path("runs"); out.mkdir(exist_ok=True)

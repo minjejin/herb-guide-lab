@@ -74,7 +74,8 @@
   {
    "id": "S5",
    "phases": [
-    "SCREEN"
+    "SCREEN",
+    "EXTRACT"
    ],
    "kind": "CHOICE",
    "text": "연구 유형은 무엇인가?",
@@ -974,7 +975,7 @@
   ]
  },
  "rules": {
-  "rule_version": "basil-rules-2.2.0",
+  "rule_version": "basil-rules-2.2.1",
   "screen_exclude": [
    {
     "q": "S1",

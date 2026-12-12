@@ -1,7 +1,9 @@
 """C 단계 명령줄 도구. 저장소 루트에서 `python -m herb_ai.stage_c.cli <명령> --project <ID>`.
 
-작기 실행은 `python -m virtual_farm.run --project <ID> --run <K>`(가상 재배 시설) 또는 실제 재배 뒤
-`import-measurements --run <K> --harvest … --gcms …`. 작기별 검수(OPERATION_EVENT·DATA_LOCK)는 `--run`을 붙인다.
+작기 실행은 가상 재배 시설 명령 `python -m virtual_farm.run --project <ID> --run <K>`가 한다.
+실제 재배를 했으면 `import-measurements --run <K> --harvest … --gcms …`로 수확·GC-MS CSV를 넣는다.
+작기 단위 명령(export-config·import-measurements·lock-data)에는 `--run`이 필요하다.
+검수 반영(review-apply)은 이상 사건 번호(작기 k는 k×100+n)와 잠금 버전으로 작기를 찾는다.
 """
 from __future__ import annotations
 
@@ -18,19 +20,20 @@ from herb_ai.stage_c.pipeline import StageC
 
 KINDS = ["REQUIREMENTS", "TARGET", "SCREENING", "EVIDENCE_TABLE", "DESIGN", "OPERATION_EVENT", "DATA_LOCK",
          "INTERPRETATION"]
+RUN_COMMANDS = ("export-config", "import-measurements", "lock-data")
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="herb_ai.stage_c.cli")
-    ap.add_argument("command", choices=["round1-template", "propose", "import-measurements", "lock-data",
-                                        "analyze", "update-evidence", "save-evidence-v2", "review-apply", "status"])
+    ap.add_argument("command", choices=["round1-template", "propose", *RUN_COMMANDS, "analyze", "update-evidence",
+                                        "save-evidence-v2", "review-apply", "status"])
     ap.add_argument("--project", required=True)
     ap.add_argument("--projects-dir", default="projects")
     ap.add_argument("--corpus-dir", default="corpus")
     ap.add_argument("--mode", default="AUTO", choices=["AUTO", "MOCK", "CLAUDE"])
     ap.add_argument("--crop")
     ap.add_argument("--file")
-    ap.add_argument("--run", type=int)
+    ap.add_argument("--run", type=int, help="1차수 작기 번호(export-config·import-measurements·lock-data)")
     ap.add_argument("--harvest")
     ap.add_argument("--gcms")
     ap.add_argument("--kind", choices=KINDS)
@@ -51,27 +54,35 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if client is not None:
             print(f"LLM 모드: {client.mode}")
-        if a.run:
-            st.use_run(a.run)
-        if a.command == "propose":
+        if a.command in RUN_COMMANDS:
+            if not a.run:
+                raise StageError("--run으로 작기 번호를 지정한다")
+            scope = st.run_scope(a.run)
+            if a.command == "export-config":
+                print(scope.export_config())
+            elif a.command == "import-measurements":
+                if not a.harvest or not a.gcms:
+                    raise StageError("--harvest와 --gcms에 측정 자료를 지정한다")
+                print(scope.import_measurements(a.harvest, a.gcms))
+            else:
+                print(scope.lock_data())
+        elif a.command == "propose":
+            if not a.file:
+                raise StageError("--file로 1차수 입력 파일을 지정한다")
             print(st.propose_round1(json.loads(Path(a.file).read_text(encoding="utf-8"))))
-        elif a.command == "import-measurements":
-            print(st.import_measurements(a.harvest, a.gcms))
-        elif a.command == "lock-data":
-            print(st.lock_data())
         elif a.command == "analyze":
-            st.run = ""
             print(st.analyze_round1())
         elif a.command == "update-evidence":
             print(st.update_evidence())
         elif a.command == "save-evidence-v2":
             print(st.save_evidence_db_v2())
         elif a.command == "review-apply":
+            if not a.kind:
+                raise StageError("--kind로 검수 종류를 지정한다")
             print(st.apply_review(a.kind, a.version).model_dump_json(indent=1))
         elif a.command == "status":
-            st.run = ""
             print(json.dumps(st.status(), ensure_ascii=False, indent=1))
-    except StageError as e:
+    except (StageError, ValueError, OSError) as e:
         print(f"중단: {e}", file=sys.stderr)
         return 2
     return 0

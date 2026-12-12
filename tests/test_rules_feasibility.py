@@ -145,3 +145,33 @@ def test_stage2_cap_and_difficult():
     lin = next(c for c in r.per_compound if c.compound_id == "linalool")
     assert lin.movable_range_clr[1] - lin.movable_range_clr[0] <= 2 * math.log(4) + 1e-9   # 상한 4배(예시)
     assert r.verdict == "DIFFICULT"
+
+
+def test_target_composition_is_well_defined():
+    import pytest
+    from pydantic import ValidationError
+    for pairs in [[("linalool", 101)], [("linalool", 30), ("linalool", 30)],
+                  [("linalool", 60), ("eugenol", 41)]]:
+        with pytest.raises(ValidationError):
+            _form(target_aroma={"target_type": "COMPONENT_SPEC", "compounds": [
+                {"compound_id": k, "target_pct": v} for k, v in pairs]})
+    _form(target_aroma={"target_type": "COMPONENT_SPEC", "compounds": [
+        {"compound_id": "linalool", "target_pct": 100}, {"compound_id": "eugenol", "target_pct": 0}]})
+
+
+def test_asymmetric_shifts_keep_unchanged_composition_reachable():
+    form = _form(target_aroma={"target_type": "COMPONENT_SPEC", "compounds": [
+        {"compound_id": "linalool", "target_pct": 50}, {"compound_id": "eugenol", "target_pct": 12}]})
+    t = _table([_bundle("B1", "linalool@DW", .60), _bundle("B2", "eugenol@DW", .01)])
+    base = _base({"linalool": 50., "eugenol": 12.})
+    r = assess_stage2("F2", form, base, t, CAT)
+    assert r.verdict == "REACHABLE"
+    assert r.best_reachable_distance == r.baseline_distance == 0
+    # 같은 비율에서 한 성분만 실제 이동 가능 폭의 끝까지 움직이는 경우
+    base = _base({"linalool": 50. * math.exp(-.6), "eugenol": 12.})
+    r = assess_stage2("F2", form, base, t, CAT)
+    assert r.verdict == "REACHABLE" and r.best_reachable_distance < 1e-12
+    base = _base({"linalool": 50. * math.exp(-.7), "eugenol": 12.})
+    r = assess_stage2("F2", form, base, t, CAT)
+    assert r.verdict != "REACHABLE"
+    assert math.isclose(r.best_reachable_distance, .1 / math.sqrt(2))

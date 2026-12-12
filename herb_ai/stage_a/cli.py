@@ -95,7 +95,7 @@ def main(argv: list[str] | None = None) -> int:
             print(st.purge_sources())
         elif a.command == "status":
             print(json.dumps(st.status(), ensure_ascii=False, indent=1))
-    except StageError as e:
+    except (StageError, ValueError) as e:
         print(f"중단: {e}", file=sys.stderr)
         return 2
     return 0

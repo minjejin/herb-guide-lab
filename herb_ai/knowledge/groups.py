@@ -16,7 +16,9 @@ from herb_ai.domain.literature import Publication
 
 def author_key(name: str) -> str:
     """성 + 이름 첫 글자. "Kim, Min-Jung" / "Min-Jung Kim" / "M. J. Kim" → "kim m"."""
-    n = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode() or name
+    n = "".join(c for c in unicodedata.normalize("NFKD", name) if not unicodedata.combining(c))
+    if not n.isascii():
+        return "".join(c for c in unicodedata.normalize("NFC", n).casefold() if c.isalnum())
     n = n.strip()
     if "," in n:
         last, first = [p.strip() for p in n.split(",", 1)]
@@ -49,7 +51,7 @@ def assign_groups(pubs: list[Publication], merges: list[list[str]] | None = None
     keys = sorted(p.publication_key for p in pubs)
     by_key = {p.publication_key: p for p in pubs}
     uf = _UF(keys)
-    authors = {k: [author_key(a) for a in by_key[k].authors if a.strip()] for k in keys}
+    authors = {k: [key for a in by_key[k].authors if (key := author_key(a))] for k in keys}
     trace: dict[tuple[str, str], str] = {}
     for i, a in enumerate(keys):
         for b in keys[i + 1:]:

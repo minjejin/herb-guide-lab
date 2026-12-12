@@ -14,5 +14,6 @@
  ],
  "desirability": {"aroma_ref_multiple": 2.0, "yield_ref_ratio": 1.2},
  "seed": 20261213,
+ "tank_per_shelf": true,
  "is_example": true
 }

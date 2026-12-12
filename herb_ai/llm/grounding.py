@@ -48,6 +48,8 @@ def check_answer(out: AnswerOut, *, experiment_id: str, phase: str, catalog: Cri
     unclear = out.answer == "UNCLEAR"
     if unclear and out.unclear_kind is None:
         return bad("UNCLEAR_WITHOUT_KIND")
+    if unclear and out.value is not None:
+        return bad("UNCLEAR_WITH_VALUE")
     if not unclear:
         if q.kind == "CHOICE" and out.answer not in q.choices:
             return bad("CHOICE_OUT_OF_RANGE")
@@ -87,29 +89,24 @@ CAUSAL_WORDS = ("때문", "유발", "증가시킨", "감소시킨", "효과가 �
 _ID_TOKEN = _re.compile(r"[A-Za-z]+[-_]?\d+[\w.-]*|\d+차|\d+번")
 
 
-def _num_ok(x: float, table: dict[str, float]) -> bool:
-    for v in table.values():
-        if v == x or (v != 0 and abs(v - x) / abs(v) <= 0.01):
-            return True
-        for nd in range(0, 4):
-            if round(v, nd) == x or round(v * 100, nd) == x:   # 비율 → % 표기
-                return True
-    return False
-
-
 def check_interpretation(draft, numbers: dict[str, float], verdict: str, max_removed_share: float = 0.3):
     """문장마다: 인용 ID가 숫자 표에 있는가, 문장의 숫자가 표의 값과 맞는가, 판정 표현이 결정론 판정과 같은가,
     인과 표현이 없는가. 어긴 문장은 버린다(고쳐 쓰지 않는다). 버린 비율이 30%(예시)를 넘거나 한계가 없으면 실패."""
     kept, removed = [], []
     own = VERDICT_LABELS.get(verdict, verdict)
     others = [lab for code, lab in VERDICT_LABELS.items() if code != verdict and lab not in own]
-    for s in list(draft.sentences) + list(draft.limitations):
+    sentences = list(draft.sentences) + list(draft.limitations)
+    ids = [s.sentence_id for s in sentences]
+    if len(set(ids)) != len(ids) or any(not i.strip() for i in ids):
+        return {"kept": [], "removed": [], "passed": False, "reason": "INVALID_SENTENCE_ID"}
+    for s in sentences:
         bad = [i for i in s.cited_ids if i not in numbers]
+        cited_values = {numbers[i] for i in s.cited_ids if i in numbers}
         text_wo_ids = _ID_TOKEN.sub(" ", s.text)
-        nums = [n for n in numbers_in(text_wo_ids)]
+        nums = numbers_in(text_wo_ids)
         if bad:
             removed.append((s.sentence_id, f"UNKNOWN_ID:{','.join(bad)}"))
-        elif any(not _num_ok(n, numbers) for n in nums):
+        elif any(n not in cited_values for n in nums):
             removed.append((s.sentence_id, "NUMBER_NOT_IN_TABLE"))
         elif any(code in s.text for code in VERDICT_LABELS if code != verdict) or \
                 any(f"판정은 {lab}" in s.text or f"'{lab}'" in s.text for lab in others):
@@ -184,7 +181,11 @@ def check_judgments(draft, python_judgment: dict[str, str], allowed_ids: set[str
             removed.append((r.condition_id, "NO_EVIDENCE"))
         elif not r.counter_evidence and "없음" not in r.statement:
             removed.append((r.condition_id, "COUNTER_EVIDENCE_NOT_STATED"))
-        elif any(not _num_ok(n, numbers) for n in numbers_in(_ID_TOKEN.sub(" ", r.statement))):
+        elif any(i not in numbers for i in r.cited_numbers):
+            removed.append((r.condition_id, "UNKNOWN_NUMBER_ID"))
+        elif any(n not in {numbers[i] for i in r.cited_numbers}
+                 for n in numbers_in(_ID_TOKEN.sub(" ", r.statement))):
+            # B 단계 검수(2026-12-12)와 같은 규칙: 문장이 인용한 숫자와만 대조한다
             removed.append((r.condition_id, "NUMBER_NOT_IN_TABLE"))
         elif any(w in r.statement for w in CAUSAL_WORDS):
             removed.append((r.condition_id, "CAUSAL_CLAIM"))
