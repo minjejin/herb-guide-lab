@@ -39,6 +39,8 @@ class MockLLMClient:
         payload = _payload(user)
         if task == "screen":
             return _keyword_screen(payload), {"model": None}
+        if task == "draft_interpretation":
+            return _template_interpretation(payload), {"model": None}
         return ExtractionDraft(publication_answers=[], experiments=[]), {"model": None}
 
 
@@ -87,3 +89,36 @@ def _keyword_screen(payload: dict) -> ScreeningDraft:
     tr = _find(sents, ["treat", "effect of", "influence of", "were grown under", "처리"])
     add("S5", "TREATMENT", tr)
     return ScreeningDraft(answers=ans)
+
+
+def _template_interpretation(payload: dict):
+    """숫자 표만 인용하는 템플릿 해석문(모의)."""
+    from herb_ai.llm.schemas import InterpretationDraft, InterpretationSentence as S
+    n = payload.get("numbers", {})
+    f = payload.get("feasibility", {})
+    sents = [S(sentence_id="S1", text=f"0차수 실측 조성으로 본 화학형은 {payload.get('measured_chemotype')}이다.",
+               cited_ids=[])]
+    i = 2
+    for k in payload.get("key_compounds", []):
+        rid, tid = f"N:{k}:rel_pct", f"N:{k}:target_pct"
+        if rid in n and tid in n:
+            sents.append(S(sentence_id=f"S{i}", text=f"{k}의 실측 상대 함량은 {n[rid]:g}%이고 목표는 {n[tid]:g}%이다.",
+                           cited_ids=[rid, tid]))
+            i += 1
+        elif tid in n and f"N:{k}:detected_pct" in n:
+            did = f"N:{k}:detected_pct"
+            sents.append(S(sentence_id=f"S{i}", text=f"{k}는 시료의 {n[did]:g}%에서만 검출되었고 목표는 {n[tid]:g}%이다.",
+                           cited_ids=[did, tid]))
+            i += 1
+    if "N:fresh_weight_g" in n:
+        sents.append(S(sentence_id=f"S{i}", text=f"주당 생체중 기하평균은 {n['N:fresh_weight_g']:g} g이다.",
+                       cited_ids=["N:fresh_weight_g"]))
+        i += 1
+    if "N:shelves_needed_max" in n:
+        sents.append(S(sentence_id=f"S{i}", text=f"예시 기준으로 처리당 필요한 선반 수는 {n['N:shelves_needed_max']:g}개다.",
+                       cited_ids=["N:shelves_needed_max"]))
+        i += 1
+    sents.append(S(sentence_id=f"S{i}", text=f"3차 실현 가능성 판정은 '{f.get('verdict_label')}'이다.", cited_ids=[]))
+    lim = [S(sentence_id="L1", text=f"선반 {n.get('N:n_shelves', 0):g}개로 선반 분산을 추정해 필요 반복 수는 대략값이다.",
+             cited_ids=["N:n_shelves"])]
+    return InterpretationDraft(sentences=sents, limitations=lim)

@@ -78,3 +78,11 @@ def test_mode_selection(monkeypatch):
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     assert client.select_mode("AUTO") == "MOCK"
     assert client.select_mode("MOCK") == "MOCK"
+
+
+def test_herb_ai_does_not_import_virtual_farm_and_b_rules_are_deterministic():
+    for p in PY:
+        assert not [m for m in _imports(p) if m.startswith("virtual_farm")], p
+    for rel in ("herb_ai/stage_b/design.py", "herb_ai/stage_b/monitor.py", "herb_ai/stage_b/analysis.py"):
+        mods = list(_imports(ROOT / rel))
+        assert not [m for m in mods if m.startswith(("herb_ai.llm", "herb_ai.agents", "anthropic"))], rel

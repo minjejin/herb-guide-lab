@@ -29,6 +29,7 @@ class CultivarBaseline:
     evidence: dict[str, list[str]] = field(default_factory=lambda: defaultdict(list))
     sources: list[str] = field(default_factory=list)
     trace: list[str] = field(default_factory=list)
+    kind: ValueKind = ValueKind.LITERATURE     # 0차수 실측이면 MEASURED (3차 판정)
 
 
 def build_cultivar_baseline(cultivar: str, records: list[ExperimentRecord], answers: list[CriterionAnswer],
@@ -91,7 +92,7 @@ def _per_compound(form: PurposeForm, base: CultivarBaseline) -> list[CompoundFea
     for tc in form.target_aroma.compounds:
         b = None
         if tc.compound_id in base.values:
-            b = Quantity(value=base.values[tc.compound_id], unit="pct_relative", kind=ValueKind.LITERATURE,
+            b = Quantity(value=base.values[tc.compound_id], unit="pct_relative", kind=base.kind,
                          evidence_ids=tuple(sorted(set(base.evidence[tc.compound_id]))))
         out.append(CompoundFeasibility(
             compound_id=tc.compound_id, weight=tc.weight, baseline=b,
@@ -184,12 +185,14 @@ def movable_shifts(compounds: list[str], chemotype: str, table: EvidenceTable, c
 
 
 def assess_stage2(assessment_id: str, form: PurposeForm, base: CultivarBaseline, table: EvidenceTable,
-                  catalog: CriteriaCatalog) -> FeasibilityAssessment:
+                  catalog: CriteriaCatalog, stage: int = 2) -> FeasibilityAssessment:
+    """2차(문헌 기준 향)와 3차(0차수 실측 기준 향) 판정. 규칙은 같고 품종 기준 향만 다르다."""
     f = catalog.rules.feasibility
-    trace = ["2차 판정(문헌 기반): R-F1 → R-F2 → R-F3"] + base.trace
+    label = "2차 판정(문헌 기반)" if stage == 2 else "3차 판정(0차수 실측 기반)"
+    trace = [f"{label}: R-F1 → R-F2 → R-F3"] + base.trace
     per = _per_compound(form, base)
     hits = _rf1(per, table, catalog, trace)
-    common = dict(assessment_id=assessment_id, project_id=form.project_id, stage=2, cultivar=base.cultivar,
+    common = dict(assessment_id=assessment_id, project_id=form.project_id, stage=stage, cultivar=base.cultivar,
                   provisional=False, cultivar_chemotype=base.chemotype, rule_values=_rule_values(catalog))
     if hits:
         return FeasibilityAssessment(verdict="DIFFICULT", per_compound=per, rule_trace=trace, **common)

@@ -1,0 +1,24 @@
+{
+ "cultivar": "Genovese",
+ "duration_days": 36,
+ "setpoints": {"ppfd_umol_m2_s": 250, "photoperiod_h": 16, "far_red_ratio": 0.0,
+               "air_temp_day_c": 24, "air_temp_night_c": 20, "rh_pct": 65, "co2_ppm": 800,
+               "ec_ms_cm": 1.6, "ph": 6.0},
+ "layout": {"facility_id": "LAB-1", "shelves": [
+   {"shelf_id": "S1", "room_id": "R1", "layer": 1},
+   {"shelf_id": "S2", "room_id": "R1", "layer": 2}],
+  "rows_per_shelf": 2, "cols_per_shelf": 6, "is_example": true},
+ "protocol": {"leaf_position": "정단에서 3~4번째 완전 전개엽", "sampling_time": "점등 후 2~3시간",
+  "storage": "채취 즉시 액체질소 급랭 후 -80 °C 보관", "analysis_method": "수증기 증류 GC-MS, 내부표준",
+  "quant_basis": "RELATIVE", "gcms_plants_per_shelf": 6, "gcms_batch_size": 20,
+  "weigh_fresh": true, "weigh_dry": false},
+ "bands": [
+  {"variable": "air_temp_day_c", "abs_tol": 2.0, "persist_days": 1},
+  {"variable": "rh_pct", "abs_tol": 10.0, "persist_days": 2},
+  {"variable": "co2_ppm", "abs_tol": 150.0, "persist_days": 2},
+  {"variable": "ec_ms_cm", "abs_tol": 0.3, "persist_days": 1},
+  {"variable": "ph", "abs_tol": 0.5, "persist_days": 1},
+  {"variable": "ppfd_umol_m2_s", "rel_tol": 0.10, "persist_days": 1}],
+ "replicate_target": {"detect_ratio": 1.2, "alpha": 0.05, "power": 0.8},
+ "seed": 20261212
+}

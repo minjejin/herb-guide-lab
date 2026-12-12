@@ -80,7 +80,19 @@ class ExtractionDraft(_Strict):
     experiments: list[ExperimentOut]
 
 
-SCHEMAS = {"screen": ScreeningDraft, "extract": ExtractionDraft}
+class InterpretationSentence(_Strict):
+    sentence_id: str
+    text: str
+    cited_ids: list[str]             # 입력 숫자 표의 ID만 인용한다
+
+
+class InterpretationDraft(_Strict):
+    """에이전트3 해석문 초안(B 단계 8번). 판정·결정 필드가 없다. 숫자는 숫자 표에서만 가져온다."""
+    sentences: list[InterpretationSentence]
+    limitations: list[InterpretationSentence]
+
+
+SCHEMAS = {"screen": ScreeningDraft, "extract": ExtractionDraft, "draft_interpretation": InterpretationDraft}
 
 
 def schema_field_names(model: type[BaseModel]) -> set[str]:

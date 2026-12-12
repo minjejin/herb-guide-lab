@@ -3,11 +3,11 @@
 상태 단계: NOT_STARTED → IMPLEMENTED → MOCK_TESTED → REAL_TESTED. 코드를 썼다는 것만으로 완료라고 하지 않는다.
 기준 문서: 단계안 `docs/decisions/lab_workflow_stages.md` 3장 A(준비 1~4번)와 5장(실현 가능성 1·2차), 명세와 다른 점은 그 문서 8.1.
 
-마지막 갱신: 2026-12-11 (브랜치 `claude/stage-a-preparation`)
+마지막 갱신: 2026-12-12 (브랜치 `claude/stage-a-preparation`)
 
 ## 범위
 
-지금 구현한 것은 **A 단계(준비, 재배 없음)의 세로 조각**뿐이다. 명세 M0~M6의 나머지(오케스트레이터·전이표·슬롯 18개, 근거 영향 검사 EI, 공백 조사, 승인 12종 상태 기계, 탐색 공간, 가상 재배 시설, B~E 단계)는 NOT_STARTED다.
+지금 구현한 것은 **A 단계(준비)와 B 단계(0차수 기준 재배)의 세로 조각**이다. 명세 M0~M6의 나머지(오케스트레이터·전이표·슬롯 18개, 근거 영향 검사 EI, 공백 조사, 승인 12종 상태 기계, 탐색 공간, 명세 9장 전체 시뮬레이터, C~E 단계)는 NOT_STARTED다.
 
 ## A 단계 구성 요소
 
@@ -29,6 +29,20 @@
 | Claude 클라이언트(`beta.messages.parse`, 서버 측 대체 켬) | `llm/claude_client.py` | REAL_TESTED | 응답 모델 기록. refusal·시간 초과 경로는 시험하지 않음 |
 | 모의 클라이언트 | `llm/mock_client.py` | MOCK_TESTED | |
 
+## B 단계 구성 요소 (0차수: 기준 재배, 단계안 5~8번)
+
+| 구성 요소 | 위치 | 상태 | 비고 |
+|---|---|---|---|
+| 5 0차수 입력(설정값, 시설 배치, 측정 절차서, 감시 허용 폭)과 계획서(범위 검사, 층화 무작위 시료, 무작위 수확·분석 순서) | `herb_ai/domain/round0.py`, `stage_b/design.py`, 양식 틀 `knowledge/templates/round0.*.json` | MOCK_TESTED | 시설: 방 1개·선반 2개·선반당 12주, 품종 1개(사용자 결정) |
+| 5 제어기 설정 파일 내보내기 | `stage_b/design.py` | MOCK_TESTED | 내보내기 전용. 실제 장비에 적용하지 않는다 |
+| 6 이상 감시와 보정안(설정값 복귀만) → OPERATION_EVENT | `stage_b/monitor.py`, `stage_b/pipeline.py` | MOCK_TESTED | 가상 재배 시설의 냉방 고장 주입으로 시험 |
+| 6 가상 재배 시설(하루 단위, 계수 ASSUMED) | `virtual_farm/` | MOCK_TESTED | 명세 9장의 축소판. 검증된 작물 모델이 아니다. herb_ai는 import하지 않는다 |
+| 7 수확·GC-MS CSV 입력, 완결성 검사, 성분명 매핑(미등록 이름 격리), 제외 → DATA_LOCK | `stage_b/analysis.py`, `stage_b/pipeline.py` | MOCK_TESTED | 실제 GC-MS 파일로는 시험하지 않았다 |
+| 7 기준 데이터: 상대 조성, 화학형, 분산 성분(선반·식물), 선반·가장자리 효과, 필요 반복 수 | `stage_b/analysis.py` | MOCK_TESTED | 선반 2개라 선반 분산은 자유도 1(경고 표시) |
+| 8 3차 판정(실측 기준 향, MEASURED) | `feasibility/assess.py` | MOCK_TESTED | A 단계 근거 DB 필요 |
+| 8 에이전트3 해석문 초안 + 숫자·판정·인과 표현 검증 | `agents/agent3_analysis.py`, `llm/grounding.py` | REAL_TESTED(가상 시설 데이터) | |
+| 8 TARGET v3 검수(CONFIRM / ADJUST_TARGET / STOP) | `stage_b/pipeline.py`, `stage_b/cli.py` | MOCK_TESTED | 모의 연구원만 |
+
 ## 실제 Claude API 검증 기록
 
 - **REAL_TESTED(2026-12-11, claude-opus-5-5, 작업: screen·extract)** — `HERB_LIVE_API=1 python -m pytest -q -s tests/live_api`.
@@ -40,6 +54,11 @@
   - 1차 판정 NOT_ASSESSED(R-F1 해당 없음, 리날룰형), 2차 판정 INSUFFICIENT_EVIDENCE(근거 없는 성분이 가중 75%).
   - 첫 실행에서는 모델이 `item.outcome`을 빼먹어(19건 무효) 효과 셀이 0개였다. 스키마 키를 "필수, null 허용"으로 바꾼 뒤 통과했다(8.1 #15).
 
+- **REAL_TESTED(2026-12-12, claude-opus-5-5, 작업: B 단계 8번 에이전트3 해석문)** — `HERB_LIVE_API=1 python -m pytest -q -s tests/live_api/test_stage_b_live.py`.
+  - 입력: 가상 재배 시설 데이터(냉방 고장 1회, 보정 승인)와 가짜 논문 근거 DB로 만든 기준 데이터·3차 판정. A·B 단계의 나머지는 모의 모드.
+  - 호출 1회, `claude-opus-5-5`가 답함(대체 0회), 약 2.6천/1.1천 토큰, 약 10초.
+  - 문장 9개(본문 5, 한계 4) 모두 검증 통과: 숫자는 모두 숫자 표의 값, 판정 표현은 "근거 부족"으로 결정론 판정과 같음, 인과 표현 없음.
+
 ## "추출 → 결정" 종단 시험 (실제 논문)
 
 NOT_RUN(원문 없음). 이 세션은 네트워크 정책 때문에 검색·원문 받기를 할 수 없다. 아래 "다음 할 일" 참고.
@@ -50,7 +69,9 @@ NOT_RUN(원문 없음).
 
 ## 모의 모드로만 검증한 것
 
-- 기본 시험: `python -m pytest -q` → 27개 통과, 1개 건너뜀(실제 API 시험). 약 2초.
+- 기본 시험: `python -m pytest -q` → 33개 통과, 2개 건너뜀(실제 API 시험). 약 2초.
+- B 단계 종단(가상 재배 시설): 0차수 입력 → DESIGN → 설정 파일 내보내기 → 36일 재배(10일차 냉방 고장 → 이상 → 보정안 → OPERATION_EVENT 승인 전에는 진행 거부 → 승인 뒤 보정 적용) → 수확 → DATA_LOCK(미등록 성분명 격리, 개체 1주 제외) → 기준 데이터 → 3차 판정 → 해석문 초안 → TARGET v3(품종 결정 필수, 근거 부족인데 CONFIRM이면 강행 사유 필수).
+- 설계 재현성(같은 시드 → 같은 계획), 범위 밖 설정값 거부, 가상 시설 재현성, 해석문 검증(표에 없는 숫자·판정 불일치·인과 표현·없는 ID 문장 제거).
 - A 단계 1~4번 종단(가짜 논문 5편): 목적 양식 → REQUIREMENTS → 화학형 → 1차 판정 → TARGET v1 → 선별 → SCREENING → 추출·인용 대조 → 근거 표 → EVIDENCE_TABLE → 근거 DB → 2차 판정 → TARGET v2(근거 부족이라 강행 사유 필요) → 원문 삭제.
 - 순서 검사(앞 승인 없이 다음 단계 거부), 낡은 검수지 거부, 연구원 그룹 병합 뒤 확실성 재계산(HIGH → MODERATE), 인용문이 원문에 없는 연구원 수정 거부.
 - 구조 검사: `herb_ai/` 코드에 작물·성분명 없음, 결정론 모듈의 LLM import 없음, `eval`·`exec`·`subprocess` 없음, 출력 스키마 금지 필드 없음, API 키 마스킹.
@@ -67,8 +88,14 @@ NOT_RUN(원문 없음).
 - 원문을 지운 뒤에는 인용을 다시 대조할 수 없다(사용자 결정).
 - E1(독립 실험 수)은 에이전트1이 나눈 실험 수를 그대로 쓴다. 중복 출판(E3 "예")은 검수지에 표시만 하고, `duplicate_of`는 연구원이 정한다.
 
+- B 단계: 필요 반복 수는 선반 2개로 추정한 선반 분산에 크게 좌우된다(가상 시설 실행에서 핵심 성분 기준 처리당 9선반 = 대략값). 실제 값은 실측과 작기 반복으로 다시 계산한다.
+- B 단계: 가상 재배 시설의 생육·향 반응 계수는 모두 가정값이다. 가상 시설 결과를 실제 품종 특성으로 읽으면 안 된다.
+- B 단계: 가장자리 = 선반 양 끝 열로 정했다. 실제 선반 배치(조명·통풍)를 보고 바꿀 수 있다.
+
 ## 다음 할 일
 
 1. **네트워크가 허용된 `herb-guide-lab` 환경에서 새 세션을 연다.** 그 환경은 OpenAlex, PubMed, Europe PMC, Crossref, doi.org, PubMed Central, MDPI, Frontiers 주소를 이미 허용한다. 이 세션은 다른 세션이 만든 세션이라 그 환경으로 옮길 수 없었다. 그 환경에 `SMARTFARM_ANTHROPIC_API_KEY`가 있는지 확인한다.
 2. 실제 논문 5편으로 A 단계를 끝까지 돌린다(화학형 문헌 1편 + 처리 실험 4편 정도). 결과를 이 문서의 "추출 → 결정" 절에 적는다.
 3. 실제 연구원이 검수지(JSON)로 검수해 보고, 검수 시간과 불편한 점을 적는다.
+4. B 단계를 실제 재배로 하려면: 0차수 입력의 설정값·측정 절차서를 연구실 실제 값으로 고치고, 재배 뒤 수확·GC-MS 결과를 `import-measurements`로 넣는다(`docs/stage_b_guide.md`).
+5. C 단계(1차수: 대표 논문 조건 재현) 설계 전에 선반 2개 제약(8.2 #20)과 주 목적 가중치 합치는 방법(8.1 #11)을 정한다.

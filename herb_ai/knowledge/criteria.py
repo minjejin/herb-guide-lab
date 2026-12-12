@@ -122,17 +122,27 @@ def compute_chemotype(v2: list[CriterionAnswer], catalog: CriteriaCatalog,
         if c is None or c.id in aroma_extra:
             continue
         totals[c.id] = max(totals[c.id], float(a.value))
-    ranked = sorted(totals.items(), key=lambda kv: (-kv[1], kv[0]))
-    ko = {c.id: c.ko_name for c in catalog.compounds}
-    if ranked and ranked[0][1] > 0:
-        if len(ranked) == 1 or ranked[1][1] <= 0 or ranked[0][1] >= catalog.rules.v3_ratio * ranked[1][1]:
-            return f"{ko[ranked[0][0]]}형", False
-        return f"{ko[ranked[0][0]]}-{ko[ranked[1][0]]}형", False
+    ct = chemotype_from_values(dict(totals), catalog)
+    if ct != "UNCLEAR":
+        return ct, False
     if cultivar and crop:
         for name, ct in crop.known_cultivar_chemotypes.items():
             if name.casefold() in cultivar.casefold():
                 return ct, True
     return "UNCLEAR", False
+
+
+def chemotype_from_values(values: dict[str, float], catalog: CriteriaCatalog) -> str:
+    """성분 ID → 함량(같은 척도)으로 V3 규칙을 적용한다. 문헌값과 실측값에 같이 쓴다."""
+    aroma_extra = set(catalog.terms.get("aroma_outcomes", []))
+    ranked = sorted(((k, v) for k, v in values.items() if k not in aroma_extra and v is not None),
+                    key=lambda kv: (-kv[1], kv[0]))
+    ko = {c.id: c.ko_name for c in catalog.compounds}
+    if ranked and ranked[0][1] > 0:
+        if len(ranked) == 1 or ranked[1][1] <= 0 or ranked[0][1] >= catalog.rules.v3_ratio * ranked[1][1]:
+            return f"{ko[ranked[0][0]]}형"
+        return f"{ko[ranked[0][0]]}-{ko[ranked[1][0]]}형"
+    return "UNCLEAR"
 
 
 # ---------------------------------------------------------------- ② 실험 평가

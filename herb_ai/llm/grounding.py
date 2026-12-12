@@ -73,3 +73,53 @@ def check_answer(out: AnswerOut, *, experiment_id: str, phase: str, catalog: Cri
         if not value_in_quote(float(out.value), out.quote or ""):
             return bad("NUMBER_NOT_IN_QUOTE")
     return rec
+
+
+# ---------------------------------------------------------------- 해석문(에이전트3, B 단계 8번)
+
+import re as _re
+
+from herb_ai.knowledge.citation import numbers_in
+
+VERDICT_LABELS = {"REACHABLE": "가능", "PARTIAL": "부분", "DIFFICULT": "어려움",
+                  "INSUFFICIENT_EVIDENCE": "근거 부족", "NOT_ASSESSED": "판정 안 함"}
+CAUSAL_WORDS = ("때문", "유발", "증가시킨", "감소시킨", "효과가 있")
+_ID_TOKEN = _re.compile(r"[A-Za-z]+[-_]?\d+[\w.-]*|\d+차|\d+번")
+
+
+def _num_ok(x: float, table: dict[str, float]) -> bool:
+    for v in table.values():
+        if v == x or (v != 0 and abs(v - x) / abs(v) <= 0.01):
+            return True
+        for nd in range(0, 4):
+            if round(v, nd) == x or round(v * 100, nd) == x:   # 비율 → % 표기
+                return True
+    return False
+
+
+def check_interpretation(draft, numbers: dict[str, float], verdict: str, max_removed_share: float = 0.3):
+    """문장마다: 인용 ID가 숫자 표에 있는가, 문장의 숫자가 표의 값과 맞는가, 판정 표현이 결정론 판정과 같은가,
+    인과 표현이 없는가. 어긴 문장은 버린다(고쳐 쓰지 않는다). 버린 비율이 30%(예시)를 넘거나 한계가 없으면 실패."""
+    kept, removed = [], []
+    own = VERDICT_LABELS.get(verdict, verdict)
+    others = [lab for code, lab in VERDICT_LABELS.items() if code != verdict and lab not in own]
+    for s in list(draft.sentences) + list(draft.limitations):
+        bad = [i for i in s.cited_ids if i not in numbers]
+        text_wo_ids = _ID_TOKEN.sub(" ", s.text)
+        nums = [n for n in numbers_in(text_wo_ids)]
+        if bad:
+            removed.append((s.sentence_id, f"UNKNOWN_ID:{','.join(bad)}"))
+        elif any(not _num_ok(n, numbers) for n in nums):
+            removed.append((s.sentence_id, "NUMBER_NOT_IN_TABLE"))
+        elif any(code in s.text for code in VERDICT_LABELS if code != verdict) or \
+                any(f"판정은 {lab}" in s.text or f"'{lab}'" in s.text for lab in others):
+            removed.append((s.sentence_id, "VERDICT_MISMATCH"))
+        elif any(w in s.text for w in CAUSAL_WORDS):
+            removed.append((s.sentence_id, "CAUSAL_CLAIM"))
+        else:
+            kept.append(s.sentence_id)
+    total = len(draft.sentences) + len(draft.limitations)
+    has_limit = any(s.sentence_id in kept for s in draft.limitations)
+    passed = total > 0 and has_limit and len(removed) / total <= max_removed_share
+    return {"kept": kept, "removed": removed, "passed": passed,
+            "reason": None if passed else ("NO_LIMITATION" if not has_limit else "TOO_MANY_REMOVED")}

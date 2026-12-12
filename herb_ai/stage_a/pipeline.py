@@ -459,7 +459,14 @@ class StageA:
                           artifact_hash=sheet["artifact_hash"])
         return p
 
+    def _artifact(self, kind: str, version: int):
+        """B 단계가 덮어써 자기 승인 종류의 산출물을 돌려준다. 없으면 None."""
+        return None
+
     def _current_artifact_hash(self, kind: str, version: int) -> str:
+        extra = self._artifact(kind, version)
+        if extra is not None:
+            return content_hash(_dump(extra))
         if kind == "REQUIREMENTS":
             return content_hash(_dump(self.form))
         if kind == "TARGET":
@@ -494,7 +501,9 @@ class StageA:
         if decision == "APPROVED_WITH_EDITS" and not (has_edits and reason):
             raise StageError("APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다")
         override = bool(sheet.get("override_feasibility"))
-        if kind == "TARGET" and decision != "REJECTED":
+        cultivar_decision = sheet.get("cultivar_decision")
+        self._check_sheet(kind, version, sheet)
+        if kind == "TARGET" and decision != "REJECTED" and cultivar_decision not in ("ADJUST_TARGET", "STOP"):
             res = [FeasibilityAssessment.model_validate(x) for x in self._read(f"feasibility_{version}.json")]
             blocked = [r.cultivar for r in res if r.verdict in ("DIFFICULT", "INSUFFICIENT_EVIDENCE")
                        and not r.provisional]
@@ -506,11 +515,15 @@ class StageA:
         rec = ReviewRecord(review_id=f"APR-{len(self.reviews()) + 1:06d}", project_id=self.form.project_id,
                            kind=kind, version=version, decision=decision, reviewer=reviewer, reason=reason,
                            artifact_hash=artifact_hash, edits=[{k: v} for k, v in edits.items() if v],
-                           override_feasibility=override, decided_at=utcnow(), actor=self.actor)
+                           override_feasibility=override, cultivar_decision=cultivar_decision,
+                           decided_at=utcnow(), actor=self.actor)
         self._write("reviews.json", self.reviews() + [rec])
         self.audit.append("REVIEW_DECIDED", reviewer, kind=kind, version=version, decision=decision,
                           artifact_hash=artifact_hash, review_id=rec.review_id)
         return rec
+
+    def _check_sheet(self, kind: str, version: int, sheet: dict) -> None:
+        """B 단계가 덮어써 추가 검사를 한다."""
 
     def _apply_edits(self, kind: str, edits: dict, reviewer: str) -> str:
         if kind == "SCREENING":
@@ -579,11 +592,14 @@ def _count(results: dict[str, ScreeningResult]) -> dict[str, int]:
 
 
 def fill_sheet(path: Path, decision: str, reviewer: str, reason: str | None = None, *,
-               edits: dict | None = None, override_feasibility: bool = False) -> None:
+               edits: dict | None = None, override_feasibility: bool = False,
+               cultivar_decision: str | None = None) -> None:
     """검수지 채우기(테스트·모의 연구원용). 실제 연구원은 JSON을 직접 고친다."""
     s = json.loads(Path(path).read_text(encoding="utf-8"))
     s.update({"decision": decision, "reviewer": reviewer, "reason": reason,
               "override_feasibility": override_feasibility})
+    if cultivar_decision is not None:
+        s["cultivar_decision"] = cultivar_decision
     if edits:
         s["edits"].update(edits)
     Path(path).write_text(json.dumps(s, ensure_ascii=False, indent=1), encoding="utf-8")
