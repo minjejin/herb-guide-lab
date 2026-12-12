@@ -123,3 +123,72 @@ def check_interpretation(draft, numbers: dict[str, float], verdict: str, max_rem
     passed = total > 0 and has_limit and len(removed) / total <= max_removed_share
     return {"kept": kept, "removed": removed, "passed": passed,
             "reason": None if passed else ("NO_LIMITATION" if not has_limit else "TOO_MANY_REMOVED")}
+
+
+# ---------------------------------------------------------------- C 단계(요인 후보·수정안·판정 기록)
+
+def check_factor_proposals(draft, factor_codes: set[str], bundle_ids: set[str]):
+    kept, removed = [], []
+    for i, p in enumerate(draft.proposals):
+        if p.factor_code not in factor_codes:
+            removed.append((i, "UNKNOWN_FACTOR"))
+        elif not p.bundle_ids or any(b not in bundle_ids for b in p.bundle_ids):
+            removed.append((i, "UNKNOWN_OR_EMPTY_BUNDLE"))
+        elif numbers_in(p.rationale):
+            removed.append((i, "NUMBER_IN_RATIONALE"))
+        else:
+            kept.append(p)
+    return kept, removed
+
+
+def check_agent2(draft, conditions: dict, allowed_ids: set[str], key_outcomes: set[str]):
+    """conditions: 조건 ID → {"unit", "lo", "hi", "treatment_value"}."""
+    mods, exps, removed = [], [], []
+    for i, m in enumerate(draft.modifications):
+        c = conditions.get(m.condition_id)
+        if c is None:
+            removed.append((f"M{i}", "UNKNOWN_CONDITION"))
+        elif m.unit != c["unit"]:
+            removed.append((f"M{i}", "UNIT_MISMATCH"))
+        elif not m.evidence_ids or any(e not in allowed_ids for e in m.evidence_ids):
+            removed.append((f"M{i}", "UNGROUNDED_SETPOINT"))
+        elif not (c["lo"] <= m.value <= c["hi"]):
+            removed.append((f"M{i}", "OUT_OF_RANGE_SETPOINT"))
+        elif m.value == c["treatment_value"]:
+            removed.append((f"M{i}", "NO_CHANGE"))
+        else:
+            mods.append(m)
+    for i, e in enumerate(draft.expected):
+        if e.condition_id not in conditions:
+            removed.append((f"X{i}", "UNKNOWN_CONDITION"))
+        elif e.outcome not in key_outcomes:
+            removed.append((f"X{i}", "UNKNOWN_OUTCOME"))
+        elif any(x not in allowed_ids for x in e.evidence_ids):
+            removed.append((f"X{i}", "UNKNOWN_EVIDENCE"))
+        else:
+            exps.append(e)
+    return mods, exps, removed
+
+
+def check_judgments(draft, python_judgment: dict[str, str], allowed_ids: set[str], numbers: dict[str, float]):
+    kept, removed = [], []
+    seen = set()
+    for r in draft.records:
+        if r.condition_id not in python_judgment or r.condition_id in seen:
+            removed.append((r.condition_id, "UNKNOWN_OR_DUPLICATE_CONDITION"))
+        elif r.judgment != python_judgment[r.condition_id]:
+            removed.append((r.condition_id, "JUDGMENT_MISMATCH"))
+        elif any(x not in allowed_ids for x in r.evidence + r.counter_evidence):
+            removed.append((r.condition_id, "UNKNOWN_ID"))
+        elif r.judgment != "UNDETERMINED" and not r.evidence:
+            removed.append((r.condition_id, "NO_EVIDENCE"))
+        elif not r.counter_evidence and "없음" not in r.statement:
+            removed.append((r.condition_id, "COUNTER_EVIDENCE_NOT_STATED"))
+        elif any(not _num_ok(n, numbers) for n in numbers_in(_ID_TOKEN.sub(" ", r.statement))):
+            removed.append((r.condition_id, "NUMBER_NOT_IN_TABLE"))
+        elif any(w in r.statement for w in CAUSAL_WORDS):
+            removed.append((r.condition_id, "CAUSAL_CLAIM"))
+        else:
+            kept.append(r)
+            seen.add(r.condition_id)
+    return kept, removed

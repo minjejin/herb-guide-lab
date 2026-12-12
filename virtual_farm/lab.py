@@ -23,7 +23,12 @@ FAULT_VAR = {"HVAC_FAILURE": "air_temp_day_c", "EC_DRIFT": "ec_ms_cm", "LIGHT_DI
 
 class VirtualLab:
     def __init__(self, crop_profile_id: str, seed: int = 0, faults: list[dict] | None = None,
-                 state_path: Path | None = None):
+                 state_path: Path | None = None, facility_seed: int | None = None,
+                 anchor_setpoints: dict | None = None):
+        """seed: 작기마다 다른 난수(작기 효과·개체 잡음). facility_seed: 작기가 바뀌어도 같은 선반 고유 효과.
+        anchor_setpoints: 처리 반응의 기준점(0차수 설정값). 없으면 계획서 기본 설정값."""
+        self.facility_seed = seed if facility_seed is None else facility_seed
+        self.anchor = anchor_setpoints
         self.truth = json.loads((TRUTH_DIR / f"{crop_profile_id}.json").read_text(encoding="utf-8"))
         self.seed = seed
         self.faults = faults or []
@@ -60,12 +65,18 @@ class VirtualLab:
             actual[var] = actual[var] * (1 + f["delta"]) if f["kind"] == "LIGHT_DIM" else actual[var] + f["delta"]
         out = []
         room = plan.layout.shelves[0].room_id
-        for var in ("air_temp_day_c", "air_temp_night_c", "rh_pct", "co2_ppm", "ec_ms_cm", "ph"):
+        for var in ("air_temp_day_c", "air_temp_night_c", "rh_pct", "co2_ppm"):
             sig = t["sensor_sigma"][var]
             out.append(Reading(day=day, room_id=room, variable=var, value=round(actual[var] + rng.normal(0, sig), 3),
                                sensor_id=f"{room}-{var}"))
-        for sh in plan.layout.shelves:
-            v = actual["ppfd_umol_m2_s"] * (1 + rng.normal(0, t["sensor_sigma"]["ppfd_umol_m2_s"]))
+        for sh in plan.layout.shelves:   # 선반마다 양액 탱크가 따로 있다(사용자 확인 2026-12-12)
+            for var in ("ec_ms_cm", "ph"):
+                base = plan.setpoint_for(var, sh.shelf_id) + (actual[var] - sp[var])
+                out.append(Reading(day=day, room_id=sh.room_id, shelf_id=sh.shelf_id, variable=var,
+                                   value=round(base + rng.normal(0, t["sensor_sigma"][var]), 3),
+                                   sensor_id=f"{sh.shelf_id}-{var}"))
+            ppfd = plan.setpoint_for("ppfd_umol_m2_s", sh.shelf_id) * actual["ppfd_umol_m2_s"] / sp["ppfd_umol_m2_s"]
+            v = ppfd * (1 + rng.normal(0, t["sensor_sigma"]["ppfd_umol_m2_s"]))
             out.append(Reading(day=day, room_id=sh.room_id, shelf_id=sh.shelf_id, variable="ppfd_umol_m2_s",
                                value=round(v, 1), sensor_id=f"{sh.shelf_id}-ppfd"))
             leaf_t = actual["air_temp_day_c"] + t["layer_temp_offset_c"] * (sh.layer - 1)
@@ -87,17 +98,32 @@ class VirtualLab:
     def harvest(self) -> tuple[list[HarvestRow], list[GcmsRow]]:
         plan, t = self.plan, self.truth
         rng = np.random.default_rng([self.seed, 7])
-        shelf_fw = {s.shelf_id: rng.normal(0, t["sigma_shelf_fw"]) for s in plan.layout.shelves}
-        shelf_ar = {s.shelf_id: rng.normal(0, t["sigma_shelf_aroma"]) for s in plan.layout.shelves}
+        frng = np.random.default_rng([self.facility_seed, 11])          # 작기와 무관한 선반 고유 효과
+        shelf_fw = {s.shelf_id: frng.normal(0, t["sigma_shelf_fw"]) for s in plan.layout.shelves}
+        shelf_ar = {s.shelf_id: frng.normal(0, t["sigma_shelf_aroma"]) for s in plan.layout.shelves}
+        run_fw = rng.normal(0, t.get("sigma_run_fw", 0.0))
+        run_ar = rng.normal(0, t.get("sigma_run_aroma", 0.0))
+        sxr = {s.shelf_id: rng.normal(0, t.get("sigma_shelf_x_run", 0.0)) for s in plan.layout.shelves}
+        anchor = self.anchor or plan.setpoints.model_dump()
+
+        def response(shelf_id: str, outcome: str) -> float:
+            """처리 반응(가정값): 기준점 대비 설정값 차이 × 단위당 log 효과."""
+            eff = 0.0
+            for var, per in t.get("treatment_response", {}).items():
+                delta = plan.setpoint_for(var, shelf_id) - anchor[var]
+                eff += per.get(outcome, 0.0) * delta
+            return eff
         harvest, plant_scale = [], {}
         for p in plan.plants:
             stress = self.state["stress_days"].get(p.shelf_id, 0)
             log_fw = (math.log(t["fresh_weight_g"]) + shelf_fw[p.shelf_id] + (t["edge_effect_fw"] if p.edge else 0)
-                      + t["stress_fw_per_day"] * stress + rng.normal(0, t["sigma_plant_fw"]))
+                      + t["stress_fw_per_day"] * stress + rng.normal(0, t["sigma_plant_fw"])
+                      + run_fw + sxr[p.shelf_id] + response(p.shelf_id, "FRESH_WEIGHT"))
             harvest.append(HarvestRow(plant_id=p.plant_id, shelf_id=p.shelf_id,
                                       fresh_weight_g=round(math.exp(log_fw), 1)))
             plant_scale[p.plant_id] = (shelf_ar[p.shelf_id] + (t["edge_effect_aroma"] if p.edge else 0)
-                                       + t["stress_aroma_per_day"] * stress)
+                                       + t["stress_aroma_per_day"] * stress + run_ar + sxr[p.shelf_id])
+        shelf_of = {p.plant_id: p.shelf_id for p in plan.plants}
         batch_of = {pid: b for b, ids in plan.gcms_batches.items() for pid in ids}
         bias = {(b, c): rng.normal(0, t["gcms_batch_bias_sd"]) for b in plan.gcms_batches
                 for c in t["compounds_ug_per_g_fw"]}
@@ -106,7 +132,7 @@ class VirtualLab:
             b = batch_of[pid]
             for name, base in t["compounds_ug_per_g_fw"].items():
                 v = math.exp(math.log(base) + plant_scale[pid] + rng.normal(0, t["sigma_plant_aroma"])
-                             + bias[(b, name)] + rng.normal(0, t["gcms_cv"]))
+                             + bias[(b, name)] + rng.normal(0, t["gcms_cv"]) + response(shelf_of[pid], name))
                 rows.append(GcmsRow(sample_id=f"GC-{i + 1:03d}", plant_id=pid, compound_raw=name,
                                     conc=round(v, 3) if v >= lod else None, unit="ug_per_g_fw", lod=lod, batch_id=b,
                                     method_id="SD-GCMS-IS"))

@@ -114,6 +114,14 @@ class Round0Plan(_M):
     seed: int
     design_trace: list[str]
     is_example: bool = True
+    # C 단계: 선반별 처리 설정값(선반 ID → {설정값 키: 값}). 0차수는 비어 있다
+    shelf_setpoints: dict[str, dict[str, float]] = {}
+    run_label: str | None = None
+
+    def setpoint_for(self, variable: str, shelf_id: str | None) -> float:
+        if shelf_id and variable in self.shelf_setpoints.get(shelf_id, {}):
+            return self.shelf_setpoints[shelf_id][variable]
+        return getattr(self.setpoints, variable)
 
 
 class Reading(_M):

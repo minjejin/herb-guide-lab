@@ -41,6 +41,12 @@ class MockLLMClient:
             return _keyword_screen(payload), {"model": None}
         if task == "draft_interpretation":
             return _template_interpretation(payload), {"model": None}
+        if task == "propose_factors":
+            return _rule_factors(payload), {"model": None}
+        if task == "propose_modification":
+            return _rule_agent2(payload), {"model": None}
+        if task == "draft_judgment":
+            return _template_judgment(payload), {"model": None}
         return ExtractionDraft(publication_answers=[], experiments=[]), {"model": None}
 
 
@@ -122,3 +128,47 @@ def _template_interpretation(payload: dict):
     lim = [S(sentence_id="L1", text=f"선반 {n.get('N:n_shelves', 0):g}개로 선반 분산을 추정해 필요 반복 수는 대략값이다.",
              cited_ids=["N:n_shelves"])]
     return InterpretationDraft(sentences=sents, limitations=lim)
+
+
+def _rule_factors(payload: dict):
+    """요인마다 확실성 높음·중간 묶음을 근거로, 목표 간극을 줄이는 방향의 후보를 낸다(필터는 흉내 내지 않는다)."""
+    from herb_ai.llm.schemas import FactorProposalDraft, FactorProposalOut
+    gaps = payload.get("target_gaps", {})
+    by: dict[str, list[dict]] = {}
+    for b in payload.get("bundles", []):
+        by.setdefault(b["factor"], []).append(b)
+    out = []
+    for f, bs in by.items():
+        good = [b for b in bs if b["certainty"] in ("HIGH", "MODERATE")] or bs
+        score = sum((b.get("pooled_lnrr") or 0) * (1 if gaps.get(b["outcome"].split("@")[0], 0) > 0 else -1)
+                    for b in good if b["outcome"].split("@")[0] in gaps)
+        out.append(FactorProposalOut(factor_code=f, direction="INCREASE" if score >= 0 else "DECREASE",
+                                     bundle_ids=[b["bundle_id"] for b in good],
+                                     rationale="근거 묶음의 효과 방향이 목표 간극을 줄이는 쪽이다(모의 규칙)."))
+    return FactorProposalDraft(proposals=out)
+
+
+def _rule_agent2(payload: dict):
+    """수정안 없음. 예상 결과는 결정론 참고 예상을 그대로 옮긴다(모의 규칙, 명세 7.5의 MAINTAIN에 해당)."""
+    from herb_ai.llm.schemas import Agent2Draft, ExpectationOut
+    exps = [ExpectationOut(condition_id=x["condition_id"], outcome=x["outcome"], direction=x["direction"],
+                           magnitude_pct=x["magnitude_pct"], evidence_ids=x["evidence_ids"],
+                           rationale="결정론 참고 예상과 같다(모의).")
+            for x in payload.get("reference_expectations", [])]
+    return Agent2Draft(modifications=[], expected=exps)
+
+
+def _template_judgment(payload: dict):
+    from herb_ai.llm.schemas import JudgmentDraft, JudgmentOut
+    fb = {"POSITIVE": "KEEP", "NEGATIVE": "REVERT", "UNDETERMINED": "CHECK_MORE"}
+    recs = []
+    for c in payload.get("conditions", []):
+        sig = [e["effect_id"] for e in c["effects"] if e["significant"]]
+        contra = [e["effect_id"] for e in c["effects"] if e["reproduction"] == "CONTRADICTED"]
+        j = c["python_judgment"]
+        recs.append(JudgmentOut(
+            condition_id=c["condition_id"], judgment=j, evidence=sig if j != "UNDETERMINED" else [],
+            counter_evidence=contra, feedback_to_agent2=fb[j],
+            statement=f"{c['condition_id']} 조건의 Python 판정은 {j}이다. "
+                      + ("반대 근거 없음." if not contra else "문헌과 반대 방향인 효과가 있다.")))
+    return JudgmentDraft(records=recs)

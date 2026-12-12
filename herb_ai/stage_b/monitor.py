@@ -36,7 +36,7 @@ class Monitor:
                 by_key[f"{r.variable}|{r.shelf_id or r.room_id}"].append(r)
         for key, rs in sorted(by_key.items()):
             var, scope = key.split("|")
-            sp = self.sp[var]
+            sp = self.plan.setpoint_for(var, rs[0].shelf_id)
             obs = sum(r.value for r in rs) / len(rs)
             band = self.bands[var]
             tol = _tol(band, sp)

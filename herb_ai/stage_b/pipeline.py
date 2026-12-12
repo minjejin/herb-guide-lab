@@ -62,6 +62,18 @@ def _read_rows(path: Path, model):
 
 
 class StageB(StageA):
+    # 재배 실행 범위. 0차수는 프로젝트 폴더 바로 아래, C 단계 작기는 "c/run<k>/" 아래에 둔다.
+    run: str = ""
+    design_version: int = 1          # 이 재배를 승인한 DESIGN 버전
+    event_base: int = 0              # OPERATION_EVENT 버전 번호의 시작값(작기마다 다르게)
+
+    def _r(self, name: str) -> str:
+        return f"{self.run}{name}"
+
+    def _write(self, name: str, data) -> None:
+        self._p(name).parent.mkdir(parents=True, exist_ok=True)
+        super()._write(name, data)
+
     # ------------------------------------------------------------ 5. 설계
     def submit_round0(self, inp: Round0Input | dict) -> Path:
         self._require("TARGET", 2)
@@ -70,36 +82,36 @@ class StageB(StageA):
             plan = make_plan("PLAN-R0-001", self.form, inp)
         except DesignError as e:
             raise StageError(f"0차수 계획을 만들 수 없다: {e}") from None
-        self._write("round0_plan.json", plan)
+        self._write(self._r("round0_plan.json"), plan)
         self.audit.append("ROUND0_PLAN", "DETERMINISTIC", hash=content_hash(plan))
         return self._sheet("DESIGN", 1, plan, {"plan": _dump(plan), "design_trace": plan.design_trace})
 
     @property
     def plan(self) -> Round0Plan:
-        d = self._read("round0_plan.json")
+        d = self._read(self._r("round0_plan.json"))
         if d is None:
             raise StageError("0차수 계획서가 없다")
         return Round0Plan.model_validate(d)
 
     def export_config(self) -> Path:
-        self._require("DESIGN")
-        p = self._p("controller_config.json")
-        self._write("controller_config.json", controller_config(self.plan))
+        self._require("DESIGN", self.design_version)
+        p = self._p(self._r("controller_config.json"))
+        self._write(self._r("controller_config.json"), controller_config(self.plan))
         self.audit.append("CONFIG_EXPORTED", "DETERMINISTIC", export_only=True)
         return p
 
     # ------------------------------------------------------------ 6. 실행·감시
     def _cult(self) -> dict:
-        return self._read("cultivation.json", {"day": 0, "monitor": {}, "events": [], "pending": None,
+        return self._read(self._r("cultivation.json"), {"day": 0, "monitor": {}, "events": [], "pending": None,
                                                "started": False, "harvested": False})
 
     def start_cultivation(self, adapter: CultivationAdapter) -> None:
-        self._require("DESIGN")
+        self._require("DESIGN", self.design_version)
         c = self._cult()
         if not c["started"]:
             self.export_config()
             c["started"] = True
-            self._write("cultivation.json", c)
+            self._write(self._r("cultivation.json"), c)
             self.audit.append("CULTIVATION_STARTED", self.actor, plan_id=self.plan.plan_id)
         adapter.start(self.plan)
 
@@ -124,11 +136,11 @@ class StageB(StageA):
                               "DETERMINISTIC", anomaly_id=ev["anomaly"]["anomaly_id"], day=c["day"])
         mon = Monitor(plan, c["monitor"])
         end = plan.duration_days if days is None else min(plan.duration_days, c["day"] + days)
-        seq = len(c["events"]) + (1 if c["pending"] else 0)
+        seq = self.event_base + len(c["events"]) + (1 if c["pending"] else 0)
         while c["day"] < end:
             readings = adapter.step_day()
             c["day"] += 1
-            with self._p("readings.jsonl").open("a", encoding="utf-8") as f:
+            with self._p(self._r("readings.jsonl")).open("a", encoding="utf-8") as f:
                 for r in readings:
                     f.write(r.model_dump_json() + "\n")
             anomalies = mon.check(readings, lambda: f"ANO-{seq + 1:04d}")
@@ -140,7 +152,7 @@ class StageB(StageA):
                       "other_anomalies": _dump(anomalies[1:])}
                 c["pending"] = ev
                 c["monitor"] = mon.state()
-                self._write("cultivation.json", c)
+                self._write(self._r("cultivation.json"), c)
                 self.audit.append("ANOMALY", "DETERMINISTIC", **_dump(a))
                 sheet = self._sheet("OPERATION_EVENT", seq, ev, {
                     "anomaly": _dump(a), "proposal": _dump(prop), "other_anomalies": _dump(anomalies[1:]),
@@ -148,7 +160,7 @@ class StageB(StageA):
                             "거부하면 보정 없이 계속하고, 그 사실이 데이터에 남는다"})
                 return {"status": "ANOMALY", "day": c["day"], "sheet": str(sheet)}
         c["monitor"] = mon.state()
-        self._write("cultivation.json", c)
+        self._write(self._r("cultivation.json"), c)
         return {"status": "DONE" if c["day"] >= plan.duration_days else "RUNNING", "day": c["day"]}
 
     def _decision(self, kind: str, version: int):
@@ -163,30 +175,30 @@ class StageB(StageA):
             raise StageError("작기가 끝나지 않았거나 처리하지 않은 이상이 있다")
         h, g = adapter.harvest()
         c["harvested"] = True
-        self._write("cultivation.json", c)
+        self._write(self._r("cultivation.json"), c)
         return self.import_measurements(h, g, origin="VIRTUAL_FARM")
 
     def import_measurements(self, harvest, gcms, origin: str = "CSV") -> dict:
         """실제 재배를 하면 같은 CSV 형식으로 실측값을 넣는다."""
-        self._require("DESIGN")
+        self._require("DESIGN", self.design_version)
         if isinstance(harvest, (str, Path)):
             harvest = _read_rows(Path(harvest), HarvestRow)
         if isinstance(gcms, (str, Path)):
             gcms = _read_rows(Path(gcms), GcmsRow)
-        (self.dir / "data").mkdir(exist_ok=True)
-        _write_rows(self._p("data/harvest.csv"), HARVEST_FIELDS, harvest)
-        _write_rows(self._p("data/gcms.csv"), GCMS_FIELDS, gcms)
-        self._write("data/lock_edits.json", {"compound_mappings": {}, "exclusions": {}, "origin": origin})
+        self._p(self._r("data")).mkdir(parents=True, exist_ok=True)
+        _write_rows(self._p(self._r("data/harvest.csv")), HARVEST_FIELDS, harvest)
+        _write_rows(self._p(self._r("data/gcms.csv")), GCMS_FIELDS, gcms)
+        self._write(self._r("data/lock_edits.json"), {"compound_mappings": {}, "exclusions": {}, "origin": origin})
         self.audit.append("MEASUREMENTS_IMPORTED", self.actor, origin=origin, harvest_rows=len(harvest),
                           gcms_rows=len(gcms))
         return {"harvest_rows": len(harvest), "gcms_rows": len(gcms), "origin": origin}
 
     # ------------------------------------------------------------ 7. 데이터 잠금
     def _measurements(self):
-        if not self._p("data/harvest.csv").exists():
+        if not self._p(self._r("data/harvest.csv")).exists():
             raise StageError("수확·GC-MS 데이터가 없다")
-        return (_read_rows(self._p("data/harvest.csv"), HarvestRow), _read_rows(self._p("data/gcms.csv"), GcmsRow),
-                self._read("data/lock_edits.json"))
+        return (_read_rows(self._p(self._r("data/harvest.csv")), HarvestRow), _read_rows(self._p(self._r("data/gcms.csv")), GcmsRow),
+                self._read(self._r("data/lock_edits.json")))
 
     def _lock_bundle(self) -> dict:
         h, g, edits = self._measurements()
@@ -201,7 +213,8 @@ class StageB(StageA):
     def lock_data(self) -> Path:
         bundle = self._lock_bundle()
         n = len([r for r in self.reviews() if r.kind == "DATA_LOCK"]) + 1
-        self._write("data/lock_bundle.json", bundle)
+        self._write(self._r("data/lock_bundle.json"), bundle)
+        self._write(self._r("data/lock_version.json"), {"version": n})
         return self._sheet("DATA_LOCK", n, bundle, {
             **bundle, "note": "unmapped_names(미등록 성분명)는 격리되어 분석에서 빠진다. 매핑하려면 "
                               "edits.compound_mappings에 {원래 이름: 성분 ID}를 쓴다. 시료·식물을 빼려면 "
@@ -209,8 +222,14 @@ class StageB(StageA):
             edits_template={"compound_mappings": [{"raw": "", "compound_id": "", "reason": ""}],
                             "exclusions": [{"id": "", "reason": ""}]})
 
+    def lock_version(self) -> int:
+        d = self._read(self._r("data/lock_version.json"))
+        if d is None:
+            raise StageError("데이터 잠금 요청이 없다(lock-data)")
+        return d["version"]
+
     def data_lock(self):
-        rec = self.approved("DATA_LOCK")
+        rec = self.approved("DATA_LOCK", self.lock_version())
         if rec is None:
             raise StageError("DATA_LOCK 승인이 없다")
         return rec
@@ -219,7 +238,7 @@ class StageB(StageA):
     def analyze(self) -> Path:
         rec = self.data_lock()
         h, g, edits = self._measurements()
-        bundle = self._read("data/lock_bundle.json")
+        bundle = self._read(self._r("data/lock_bundle.json"))
         if content_hash({"h": _dump(h), "g": _dump(g)}) != bundle["data_hash"]:
             raise StageError("잠근 뒤 데이터가 바뀌었다. 다시 잠근다")
         lock_id = f"LOCK-{rec.version:06d}@v{rec.version}"
@@ -273,8 +292,12 @@ class StageB(StageA):
 
     # ------------------------------------------------------------ 검수 훅
     def _artifact(self, kind: str, version: int):
-        if kind == "DESIGN":
-            return _dump(self.plan)
+        if kind == "DESIGN" and version == 1:
+            saved, self.run = self.run, ""
+            try:
+                return _dump(self.plan)
+            finally:
+                self.run = saved
         if kind == "OPERATION_EVENT":
             c = self._cult()
             ev = c["pending"] if c["pending"] and c["pending"]["version"] == version else None
@@ -282,7 +305,9 @@ class StageB(StageA):
                 raise StageError("열린 이상 사건이 아니다")
             return ev
         if kind == "DATA_LOCK":
-            return self._read("data/lock_bundle.json")
+            if version != self.lock_version():
+                raise StageError(f"이 작기의 데이터 잠금 버전은 {self.lock_version()}이다")
+            return self._read(self._r("data/lock_bundle.json"))
         if kind == "TARGET" and version == 3:
             return self._target3_artifact()
         return None
@@ -296,7 +321,7 @@ class StageB(StageA):
 
     def _apply_edits(self, kind: str, edits: dict, reviewer: str) -> str:
         if kind == "DATA_LOCK":
-            e = self._read("data/lock_edits.json")
+            e = self._read(self._r("data/lock_edits.json"))
             for m in edits.get("compound_mappings", []):
                 if not m.get("reason") or not self.catalog.compound_by_name(m["compound_id"]):
                     raise StageError(f"성분명 매핑이 잘못되었다(사전에 있는 성분 ID와 사유 필요): {m}")
@@ -305,20 +330,20 @@ class StageB(StageA):
                 if not x.get("reason"):
                     raise StageError(f"제외에는 사유가 필요하다: {x}")
                 e["exclusions"][x["id"]] = f"{x['reason']} ({reviewer})"
-            self._write("data/lock_edits.json", e)
+            self._write(self._r("data/lock_edits.json"), e)
             bundle = self._lock_bundle()
-            self._write("data/lock_bundle.json", bundle)
+            self._write(self._r("data/lock_bundle.json"), bundle)
             return content_hash(_dump(bundle))
         return super()._apply_edits(kind, edits, reviewer)
 
     def status(self) -> dict:
         s = super().status()
         c = self._cult()
-        s.update({"5_round0_plan": self._p("round0_plan.json").exists(),
-                  "DESIGN": bool(self.approved("DESIGN")) if self._p("reviews.json").exists() else False,
+        s.update({"5_round0_plan": self._p(self._r("round0_plan.json")).exists(),
+                  "DESIGN": bool(self.approved("DESIGN", 1)) if self._p("reviews.json").exists() else False,
                   "6_day": c["day"], "6_pending_event": bool(c["pending"]),
-                  "7_data": self._p("data/harvest.csv").exists(),
-                  "DATA_LOCK": bool(self.approved("DATA_LOCK")) if self._p("reviews.json").exists() else False,
+                  "7_data": self._p(self._r("data/harvest.csv")).exists(),
+                  "DATA_LOCK": bool(self.approved("DATA_LOCK", 1)) if self._p("reviews.json").exists() else False,
                   "8_baseline_report": self._p("baseline_report.json").exists(),
                   "TARGET_v3": bool(self.approved("TARGET", 3)) if self._p("reviews.json").exists() else False})
         return s
