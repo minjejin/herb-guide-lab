@@ -69,7 +69,10 @@ class AcceptanceCriteria(BaseModel):
     aroma_distance_max: float = Field(gt=0, description="목표 향과의 Aitchison 거리 상한")
     intensity_min_ratio: float = Field(gt=0, le=1.5, description="핵심 성분 총함량 하한(기준 시료 대비 비율)")
     yield_min_g_per_plant: float = Field(ge=0)
-    rounds_meeting_required: int = Field(default=2, ge=1, description="연속 충족 차수")
+    # 잠정 결정(docs/decisions/stage_d_design.md 11장 #5, 사용자 확인 전): 서로 다른 차수에서 충족하면 되고
+    # 연속일 필요는 없다. 여기에 최근 판정 MEETS, FAILS 이력 없음, D 사전 등록 재현 1회를 함께 요구한다(8.6절)
+    rounds_meeting_required: int = Field(
+        default=2, ge=1, description="서로 다른 충족 차수(연속 불요, 최근 MEETS, FAILS 없음)")
     sensory_required: bool = False
 
 

@@ -8,12 +8,18 @@
   작기 효과, 선반×작기 효과. 선반 고유 효과는 facility_seed로 작기가 바뀌어도 같게 둔다. 선반마다 양액 탱크가
   따로면(layout.tank_per_shelf) EC·pH를 선반마다 재고 양액 고장도 선반마다 생기고 고친다.
   facility_seed를 주지 않으면(0차수) 검수(2026-12-12)된 계산 순서를 그대로 쓴다.
+- 정답 변형(D 단계 설계 10장): truth/variants/<작물 프로파일>.<변형>.json의 overrides를 기본 정답 위에 덮어쓴다.
+  확장 반응(이차항, 상호작용, 포화)과 성분별 작기·선반×작기 잡음을 더할 수 있다. 모든 값은 가정값이다.
+  변형을 주지 않으면 기본 정답과 기존 계산 순서를 그대로 써서 출력이 바이트 단위로 같다.
 같은 시드와 같은 보정 기록이면 같은 결과가 나온다(상태는 JSON으로 저장해 다시 이어 간다).
 """
 from __future__ import annotations
 
+import copy
+import hashlib
 import json
 import math
+import re
 from pathlib import Path
 
 import numpy as np
@@ -21,25 +27,166 @@ import numpy as np
 from herb_ai.domain.round0 import CorrectionProposal, GcmsRow, HarvestRow, Reading, Round0Plan
 
 TRUTH_DIR = Path(__file__).resolve().parent / "truth"
+VARIANT_DIR = TRUTH_DIR / "variants"
 
 FAULT_VAR = {"HVAC_FAILURE": "air_temp_day_c", "EC_DRIFT": "ec_ms_cm", "LIGHT_DIM": "ppfd_umol_m2_s"}
+
+# 변형 정답만 쓰는 선택 키(기본 정답에는 없다. 없으면 효과 0)
+EXTENSION_KEYS = ("treatment_response_quadratic", "treatment_response_interaction",
+                  "treatment_response_saturation", "sigma_run_compound", "sigma_sxr_compound")
+VARIANT_FIELDS = {"variant", "crop_profile_id", "source", "is_example", "description", "notes", "overrides"}
+_VARIANT_NAME = re.compile(r"[A-Za-z0-9_-]{1,32}")
+FRESH_WEIGHT = "FRESH_WEIGHT"      # 정답 파일의 생체중 반응 키(성분 반응 키는 정답 파일의 성분 이름)
+
+
+class TruthVariantError(ValueError):
+    """정답 변형 파일이 없거나 형식이 틀렸거나, 이미 고정된 변형과 다르다."""
+
+
+def _deep_merge(base: dict, over: dict) -> dict:
+    """dict는 키마다 재귀로 덮어쓰고, 그 밖의 값(수, 문자열, 목록)은 통째로 바꾼다."""
+    out = copy.deepcopy(base)
+    for k, v in over.items():
+        if isinstance(v, dict) and isinstance(out.get(k), dict):
+            out[k] = _deep_merge(out[k], v)
+        else:
+            out[k] = copy.deepcopy(v)
+    return out
+
+
+def _num(x, where: str, *, nonneg: bool = False) -> float:
+    if isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x) or (nonneg and x < 0):
+        raise TruthVariantError(f"{where}: 유한한 수{'(0 이상)' if nonneg else ''}여야 한다")
+    return float(x)
+
+
+def _check_extensions(t: dict) -> None:
+    """확장 키의 형식을 검사한다. 반응 결과 이름은 생체중 또는 정답 파일의 성분 이름이어야 한다."""
+    compounds = set(t["compounds_ug_per_g_fw"])
+    outcomes = compounds | {FRESH_WEIGHT}
+
+    def outcome(name, where):
+        if name not in outcomes:
+            raise TruthVariantError(f"{where}: 모르는 결과 이름 {name!r}")
+
+    quad = t.get("treatment_response_quadratic", {})
+    if not isinstance(quad, dict):
+        raise TruthVariantError("treatment_response_quadratic은 {설정값 키: {결과: 계수}}여야 한다")
+    for var, per in quad.items():
+        if not isinstance(per, dict):
+            raise TruthVariantError(f"treatment_response_quadratic.{var}은 {{결과: 계수}}여야 한다")
+        for o, c in per.items():
+            outcome(o, f"treatment_response_quadratic.{var}")
+            _num(c, f"treatment_response_quadratic.{var}.{o}")
+    inter = t.get("treatment_response_interaction", [])
+    if not isinstance(inter, list):
+        raise TruthVariantError("treatment_response_interaction은 [{vars, outcome, coef}] 목록이어야 한다")
+    for i, term in enumerate(inter):
+        where = f"treatment_response_interaction[{i}]"
+        if not isinstance(term, dict) or set(term) - {"vars", "outcome", "coef", "note"} \
+                or not {"vars", "outcome", "coef"} <= set(term):
+            raise TruthVariantError(f"{where}: 키는 vars, outcome, coef(그리고 note)여야 한다")
+        vs = term["vars"]
+        if not isinstance(vs, list) or len(vs) != 2 or vs[0] == vs[1] or not all(isinstance(v, str) for v in vs):
+            raise TruthVariantError(f"{where}.vars: 서로 다른 설정값 키 2개여야 한다")
+        outcome(term["outcome"], where)
+        _num(term["coef"], f"{where}.coef")
+    sat = t.get("treatment_response_saturation", {})
+    if not isinstance(sat, dict):
+        raise TruthVariantError("treatment_response_saturation은 {설정값 키: {delta_sat, 결과: 계수}}여야 한다")
+    for var, spec in sat.items():
+        if not isinstance(spec, dict) or "delta_sat" not in spec:
+            raise TruthVariantError(f"treatment_response_saturation.{var}에 delta_sat이 없다")
+        _num(spec["delta_sat"], f"treatment_response_saturation.{var}.delta_sat", nonneg=True)
+        for o, c in spec.items():
+            if o != "delta_sat":
+                outcome(o, f"treatment_response_saturation.{var}")
+                _num(c, f"treatment_response_saturation.{var}.{o}", nonneg=True)   # 포화는 늘 깎는 쪽
+    for key in ("sigma_run_compound", "sigma_sxr_compound"):
+        if key not in t:
+            continue
+        v = t[key]
+        if isinstance(v, dict):
+            for c, s in v.items():
+                if c not in compounds:
+                    raise TruthVariantError(f"{key}: 모르는 성분 이름 {c!r}")
+                _num(s, f"{key}.{c}", nonneg=True)
+        else:
+            _num(v, key, nonneg=True)
+
+
+def variant_path(crop_profile_id: str, variant: str) -> Path:
+    if not isinstance(variant, str) or not _VARIANT_NAME.fullmatch(variant):
+        raise TruthVariantError(f"정답 변형 이름 {variant!r}: 영문·숫자·_·- 1~32자여야 한다")
+    return VARIANT_DIR / f"{crop_profile_id}.{variant}.json"
+
+
+def list_variants(crop_profile_id: str) -> list[str]:
+    """그 작물 프로파일에 있는 정답 변형 이름(정렬)."""
+    prefix = f"{crop_profile_id}."
+    return sorted(p.name[len(prefix):-len(".json")] for p in VARIANT_DIR.glob(f"{prefix}*.json"))
+
+
+def load_truth(crop_profile_id: str, variant: str | None = None) -> dict:
+    """기본 정답(truth/<작물 프로파일>.json)에 변형 overrides를 덮어쓴 정답. variant가 None이면 기본 정답 그대로다.
+    overrides에는 기본 정답에 있는 키나 EXTENSION_KEYS만 쓸 수 있다(오타가 조용히 무시되지 않게)."""
+    base = json.loads((TRUTH_DIR / f"{crop_profile_id}.json").read_text(encoding="utf-8"))
+    if variant is None:
+        return base
+    path = variant_path(crop_profile_id, variant)
+    if not path.is_file():
+        raise TruthVariantError(f"정답 변형 파일이 없다: {path.name} (있는 변형: {list_variants(crop_profile_id)})")
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(doc, dict) or set(doc) - VARIANT_FIELDS or "overrides" not in doc:
+        raise TruthVariantError(f"{path.name}: 최상위 키는 {sorted(VARIANT_FIELDS)} 안이고 overrides가 있어야 한다")
+    if doc.get("variant") != variant or doc.get("crop_profile_id") != crop_profile_id:
+        raise TruthVariantError(f"{path.name}: variant·crop_profile_id가 파일 이름과 다르다")
+    if doc.get("is_example") is not True:
+        raise TruthVariantError(f"{path.name}: 정답 변형은 가정값이므로 is_example이 true여야 한다")
+    over = doc["overrides"]
+    if not isinstance(over, dict):
+        raise TruthVariantError(f"{path.name}: overrides는 dict여야 한다")
+    unknown = set(over) - set(base) - set(EXTENSION_KEYS)
+    if unknown:
+        raise TruthVariantError(f"{path.name}: 모르는 정답 키 {sorted(unknown)}")
+    truth = _deep_merge(base, over)
+    _check_extensions(truth)
+    return truth
+
+
+def truth_hash(truth: dict) -> str:
+    """정답 내용의 해시(키 정렬 JSON의 SHA-256). 같은 정답인지 작기 사이에 비교할 때 쓴다."""
+    raw = json.dumps(truth, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+def _compound_sigma(t: dict, key: str, name: str) -> float:
+    v = t.get(key, 0.0)
+    return float(v.get(name, 0.0)) if isinstance(v, dict) else float(v)
 
 
 class VirtualLab:
     def __init__(self, crop_profile_id: str, seed: int = 0, faults: list[dict] | None = None,
                  state_path: Path | None = None, facility_seed: int | None = None,
-                 anchor_setpoints: dict | None = None):
+                 anchor_setpoints: dict | None = None, truth_variant: str | None = None):
         """seed: 작기마다 다른 난수. facility_seed: 작기가 바뀌어도 같은 선반 고유 효과(1차수만).
-        anchor_setpoints: 처리 반응의 기준점(0차수 설정값). 없으면 계획서 기본 설정값."""
+        anchor_setpoints: 처리 반응의 기준점(0차수 설정값). 없으면 계획서 기본 설정값.
+        truth_variant: 정답 변형 이름(예: "V1"). None이면 기본 정답. 저장된 상태와 변형이 다르면 TruthVariantError."""
         self.facility_seed = facility_seed
         self.anchor = anchor_setpoints
-        self.truth = json.loads((TRUTH_DIR / f"{crop_profile_id}.json").read_text(encoding="utf-8"))
+        self.truth_variant = truth_variant
+        self.truth = load_truth(crop_profile_id, truth_variant)
         self.seed = seed
         self.faults = faults or []
         self.state_path = Path(state_path) if state_path else None
         self.state = {"day": 0, "resolved": [], "stress_days": {}, "temp_excess": {}}
+        if truth_variant is not None:              # 변형이 없으면 상태 파일 형식도 그대로 둔다
+            self.state["truth_variant"] = truth_variant
         if self.state_path and self.state_path.exists():
             self.state = json.loads(self.state_path.read_text(encoding="utf-8"))
+            if self.state.get("truth_variant") != truth_variant:
+                raise TruthVariantError(f"이 작기 상태는 정답 변형 {self.state.get('truth_variant')!r}로 시작했다 "
+                                        f"(요청: {truth_variant!r})")
         self.plan: Round0Plan | None = None
 
     def _save(self):
@@ -139,6 +286,31 @@ class VirtualLab:
             run_ar = rng.normal(0, t.get("sigma_run_aroma", 0.0))
             sxr = {s: rng.normal(0, t.get("sigma_shelf_x_run", 0.0)) for s in shelves}
         anchor = self.anchor or plan.setpoints.model_dump()
+        quad = t.get("treatment_response_quadratic", {})
+        inter = t.get("treatment_response_interaction", [])
+        sat = t.get("treatment_response_saturation", {})
+        ext_vars = set(quad) | set(sat) | {v for term in inter for v in term["vars"]}
+        if ext_vars - set(anchor):
+            raise TruthVariantError(f"정답 변형의 설정값 키 {sorted(ext_vars - set(anchor))}가 계획서에 없다")
+
+        def extended(shelf_id: str, outcome: str) -> float:
+            """변형 정답의 확장 반응(가정값, δ = 선반 설정값 − 기준점):
+            이차항 Σ quad·δ², 상호작용 Σ coef·δ_a·δ_b, 포화 −Σ coef·max(0, |δ| − delta_sat)²."""
+            def d(var):
+                return plan.setpoint_for(var, shelf_id) - anchor[var]
+            eff = 0.0
+            for var, per in quad.items():
+                if outcome in per:
+                    eff += per[outcome] * d(var) ** 2
+            for term in inter:
+                if term["outcome"] == outcome:
+                    a, b = term["vars"]
+                    eff += term["coef"] * d(a) * d(b)
+            for var, spec in sat.items():
+                over = abs(d(var)) - spec["delta_sat"]
+                if outcome in spec and over > 0:          # delta_sat 안쪽은 효과 0(기본 정답과 같은 값)
+                    eff -= spec[outcome] * over ** 2
+            return eff
 
         def response(shelf_id: str, outcome: str) -> float:
             """처리 반응(가정값): 기준점 대비 선반 설정값 차이 × 단위당 log 효과. 0차수는 0이다."""
@@ -147,7 +319,19 @@ class VirtualLab:
                 delta = plan.setpoint_for(var, shelf_id) - anchor[var]
                 if delta and outcome in per:
                     eff += per[outcome] * delta
+            if ext_vars:                       # 확장 키가 없으면 기존 계산 그대로(바이트 단위로 같은 출력)
+                eff += extended(shelf_id, outcome)
             return eff
+
+        # 성분별 작기·선반×작기 효과(변형 정답만, 기본 0). 별도 난수 흐름이라 기존 난수 순서를 바꾸지 않는다.
+        # 0차수(facility_seed 없음)에는 작기 효과를 두지 않으므로 이 잡음도 두지 않는다.
+        compound_noise = None
+        if self.facility_seed is not None and ("sigma_run_compound" in t or "sigma_sxr_compound" in t):
+            crng = np.random.default_rng([self.seed, 13])
+            names = list(t["compounds_ug_per_g_fw"])
+            run_c = {c: crng.normal(0, _compound_sigma(t, "sigma_run_compound", c)) for c in names}
+            sxr_c = {(s, c): crng.normal(0, _compound_sigma(t, "sigma_sxr_compound", c)) for s in shelves for c in names}
+            compound_noise = {(s, c): run_c[c] + sxr_c[(s, c)] for s in shelves for c in names}
 
         harvest, plant_scale = [], {}
         for p in plan.plants:
@@ -168,8 +352,11 @@ class VirtualLab:
         for i, pid in enumerate(plan.gcms_run_order):
             b = batch_of[pid]
             for name, base in t["compounds_ug_per_g_fw"].items():
-                v = math.exp(math.log(base) + plant_scale[pid] + rng.normal(0, t["sigma_plant_aroma"])
-                             + bias[(b, name)] + rng.normal(0, t["gcms_cv"]) + response(shelf_of[pid], name))
+                log_v = (math.log(base) + plant_scale[pid] + rng.normal(0, t["sigma_plant_aroma"])
+                         + bias[(b, name)] + rng.normal(0, t["gcms_cv"]) + response(shelf_of[pid], name))
+                if compound_noise is not None:
+                    log_v += compound_noise[(shelf_of[pid], name)]
+                v = math.exp(log_v)
                 rows.append(GcmsRow(sample_id=f"GC-{i + 1:03d}", plant_id=pid, compound_raw=name,
                                     conc=round(v, 3) if v >= lod else None, unit="ug_per_g_fw", lod=lod, batch_id=b,
                                     method_id="SD-GCMS-IS"))

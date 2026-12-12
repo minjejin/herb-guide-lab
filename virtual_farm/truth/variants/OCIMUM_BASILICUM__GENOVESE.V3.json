@@ -1,0 +1,17 @@
+{
+ "variant": "V3",
+ "crop_profile_id": "OCIMUM_BASILICUM__GENOVESE",
+ "source": "ASSUMED",
+ "is_example": true,
+ "description": "원적색 비율 반응의 정점이 C 시험 수준(0.122537) 근처인 이차항. 탐색해도 개선이 거의 없어 정체가 나고, 확정 또는 중단 보고로 끝나는 경로를 시험한다. C 작기 출력도 바뀐다(C 수준에서 효과는 줄지만 양수다). 모든 값은 가정값이며 검증된 작물 모델이 아니다",
+ "notes": {
+  "treatment_response_quadratic": "{설정값 키: {결과: 계수}}. 계수·δ²를 log 효과에 더한다. 단위는 (비율)^-2",
+  "정점(계산값)": "생체중 δ* = 0.8/(2×3.2) = 0.125, Linalool δ* = 1.5/(2×6) = 0.125. C 수준 0.122537에서 log 효과는 생체중 약 0.050, Linalool 약 0.094(기본 정답은 0.098, 0.184)",
+  "기대 경로": "정체 → 확정 처리가 있으면 확정, 없으면 중단 보고"
+ },
+ "overrides": {
+  "treatment_response_quadratic": {
+   "far_red_ratio": {"FRESH_WEIGHT": -3.2, "Linalool": -6.0}
+  }
+ }
+}

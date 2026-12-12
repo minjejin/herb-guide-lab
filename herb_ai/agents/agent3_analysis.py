@@ -100,3 +100,68 @@ def draft_judgments(report, bundle_ids: set[str], client):
         return [], {"error": err, "removed": []}, prov
     kept, removed = check_judgments(draft, {c["condition_id"]: c["python_judgment"] for c in conds}, ids, numbers)
     return [JudgmentRecord(**k.model_dump()) for k in kept], {"error": None, "removed": removed}, prov
+
+
+# ---------------------------------------------------------------- D 단계(n차수, 설계 7.2절, 슬롯 S11)
+
+def _get(obj, name: str, default=None):
+    """도메인 객체와 dict를 같이 받는다(보고서가 RoundReport이거나 그 dump일 수 있다)."""
+    if isinstance(obj, dict):
+        return obj.get(name, default)
+    return getattr(obj, name, default)
+
+
+def _significant(ci) -> bool:
+    return bool(ci) and (ci[0] > 0 or ci[1] < 0)
+
+
+def draft_round_judgments(report, allowed_ids: set[str], numbers: dict[str, float], python: dict[str, dict], client,
+                          source_key: str, *, reference: dict | None = None):
+    """n차수 처리별 판정 기록 초안(설계 7.2절). Python 값과 같은 기록만 남는다(`check_round_judgments`).
+
+    report: RoundReport 또는 그 dict(effects[{effect_id, treatment_id, outcome, lnrr, ci95}], comparison, arms,
+    round_outcome, ledger_scoring, expectation_scoring, warnings를 읽는다). python·allowed_ids·numbers는
+    `check_round_judgments` 설명과 같다. reference: 참고로만 보일 자료(예: 정지 규칙 권고).
+    돌려주는 값: (list[RoundJudgmentRecord], check{"error", "removed", "n_records"}, Provenance | None)."""
+    from pydantic_core import to_jsonable_python
+
+    from herb_ai.agents.common import call
+    from herb_ai.domain.round_d import RoundJudgmentRecord
+    from herb_ai.llm.grounding import check_round_judgments
+
+    effects = [to_jsonable_python(e) for e in (_get(report, "effects") or [])]
+    records = []
+    for arm_id in sorted(python):
+        p = python[arm_id]
+        tid = p["treatment_id"]
+        own = sorted(set(p.get("evidence_ids") or ()))
+        records.append({
+            "arm_id": arm_id, "treatment_id": tid, "python_judgment": p["judgment"],
+            "python_acceptance": p["acceptance_status"], "python_comparison": p.get("comparison"),
+            "evidence_ids": own, "combination": bool(p.get("combination")),
+            "attribution_ids": sorted(set(p.get("attribution_ids") or ())),
+            "significant_effect_ids": [e["effect_id"] for e in effects
+                                       if e.get("treatment_id") == tid and _significant(e.get("ci95"))],
+            "number_ids": sorted(i for i in numbers if tid in i.split(":"))})
+    arms = [{k: to_jsonable_python(_get(a, k)) for k in ("arm_id", "treatment_id", "role", "acceptance",
+                                                           "effect_judgment", "desirability", "hold_reason")}
+            for a in (_get(report, "arms") or [])]
+    payload = {"round_no": _get(report, "round_no"), "report_id": _get(report, "report_id"), "records": records,
+               "numbers": numbers, "arms": arms, "effects": effects,
+               "comparison": to_jsonable_python(_get(report, "comparison") or []),
+               "round_outcome": _get(report, "round_outcome"),
+               "ledger_scoring": to_jsonable_python(_get(report, "ledger_scoring") or []),
+               "expectation_scoring": to_jsonable_python(_get(report, "expectation_scoring") or []),
+               "warnings": list(_get(report, "warnings") or []),
+               "reference": to_jsonable_python(reference or {})}
+    draft, prov, err = call(client, "draft_round_judgment", "S11", payload, source_key)
+    if draft is None:
+        return [], {"error": err, "removed": [], "n_records": 0}, prov
+    kept, removed = check_round_judgments(draft, python, set(allowed_ids), numbers)
+    out = [RoundJudgmentRecord(arm_id=k.arm_id, treatment_id=python[k.arm_id]["treatment_id"], judgment=k.judgment,
+                               acceptance_status=k.acceptance_status, comparison=k.comparison,
+                               evidence=list(k.evidence or []), counter_evidence=list(k.counter_evidence or []),
+                               feedback_to_agent2=k.feedback_to_agent2, statement=k.statement,
+                               cited_numbers=list(k.cited_numbers or []))
+           for k in kept]
+    return out, {"error": None, "removed": removed, "n_records": len(draft.records)}, prov

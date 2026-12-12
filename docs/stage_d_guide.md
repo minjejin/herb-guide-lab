@@ -1,0 +1,137 @@
+# D 단계(2차수~: 조합 최적화) 사용법
+
+C 단계가 끝난 프로젝트에서 시작한다. 조건은 세 가지다.
+- INTERPRETATION v1이 승인되었다.
+- EVIDENCE_TABLE v2가 승인되었다.
+- `save-evidence-v2`로 근거 DB v2를 저장했다.
+
+명령은 `python -m herb_ai.stage_d.cli <명령> --project <ID>`이다. 가상 재배는 `python -m virtual_farm.run --project <ID> --run <n>`이다.
+설계와 결정은 `docs/decisions/stage_d_design.md`에 있다. 이 안내서는 **초안**이다. 아래의 잠정 결정은 사용자가 아직 확인하지 않았다.
+
+D 단계에서 Python과 에이전트의 몫은 다음과 같다.
+- **Python:** 판정·후보 수준·배치·정지 권고를 모두 정한다.
+- **에이전트2:** 후보 처리 수정안과 예상 결과 초안만 낸다.
+- **에이전트3:** 판정 기록 초안만 쓴다.
+- **연구원:** 모든 다음 행동을 검수지로 결정한다.
+
+실제 장비는 작동시키지 않는다. 설정 파일은 내보내기만 하고, 가상 재배 시설로만 재배를 돌린다.
+
+## 순서
+
+차수 k(첫 D 차수는 2)마다 아래를 되풀이한다. 탐색 차수 하나에 연구원 승인은 6건이다. NEXT_ROUND 1건, DESIGN 1건, 잠금 3건, INTERPRETATION 1건이고 이상 사건은 따로 센다.
+
+| 단계안 | 명령 | 검수 |
+|---|---|---|
+| 13 입력(2차수만) | `d-template --crop <작물 프로파일>` → `d_input.draft.json`을 고친다. 고칠 항목은 작기·차수 상한, 설정 간격 `factor_steps`, 부작용 규칙 `safety_rules`, 납기 `deadline`이다 | — |
+| 13 다음 행동 | 2차수는 `next-round --file d_input.draft.json`, 그 뒤 차수는 `next-round` | `review-apply --kind NEXT_ROUND --version <k>`. 검수지에 쓰는 것은 아래 "다음 행동 검수지"에 있다 |
+| 13 설계 | `design` | `review-apply --kind DESIGN --version <k+1>`. 수정 항목은 없다. 고칠 것이 있으면 거부하고 `next-round`를 다시 연다. 승인하면 원장 예측이 등록된다 |
+| 14 작기 n | 설정 파일: `export-config --run n`(내보내기 전용). 가상 재배: `python -m virtual_farm.run --project <ID> --run n`. 실제 재배 자료: `import-measurements --run n --harvest … --gcms …` | 이상 사건: `review-apply --kind OPERATION_EVENT --version <n×100+i>`. 잠금: `lock-data --run n` → `review-apply --kind DATA_LOCK --version <v>`. 검수 반영은 번호로 작기를 찾는다 |
+| 14 분석 | `analyze`(그 차수의 모든 잠금이 승인된 뒤) | `review-apply --kind INTERPRETATION --version <k>`. 수정 항목은 없다(고칠 것이 있으면 거부하고 사유를 남긴다) |
+| 15 결정 | 다음 `next-round`가 정지 규칙 권고를 검수지 기본값으로 낸다. FINALIZE를 승인하면 `handoff`, STOP·ADJUST_TARGET을 승인하면 `stop-report` | NEXT_ROUND v(k+1) |
+
+그 밖의 명령은 세 가지다.
+- `status`: C 상태와 함께 차수별 승인, 작기 진행, 원장 머리 해시, 남은 작기·차수를 보인다.
+- `ledger-verify`: 원장 해시 사슬과 설계별 원장 게이트를 확인한다. 사슬이 깨졌으면 종료 코드 1이다.
+- `lock-data --run n --force-relock --reason <사유>`: 해석이 승인된 차수(또는 C)의 작기를 다시 잠근다. 먼저 STALE이 될 하류 승인 목록을 보이고 감사에 `D_FORCE_RELOCK`을 남긴다.
+
+종료 코드는 0이 정상, 1이 거부·오류(표준 오류에 "중단: 사유"), 2가 사용법 오류다. 가상 시설 명령은 정답 변형을 거부하면 2를 돌려준다.
+
+## 차수와 작기
+
+- **탐색 차수(CONTINUE):** 유든 방진 3작기에 처리 3개를 둔다. 처리는 {대조군 CTL, 현 최적 INC, 후보 CAN}이고, 현 최적이 대조군이면 {CTL, CAN, CAN2}이다. 처리마다 선반별로 1회 기른다.
+- **확인 차수(CONFIRM_ROUND):** 교차 2작기에 {CTL, 확인 대상 CFM}을 둔다.
+- **작기 번호:** C 설계의 마지막 작기 다음부터 전역으로 이어진다. 파일은 `d/run<n>/`에 있다.
+  - 이상 사건 번호는 작기 n × 100 + i다.
+  - 잠금 버전은 프로젝트 전역 순번이다.
+- **가상 시설:**
+  - 처리 반응의 기준점은 0차수 설정값이다.
+  - 선반 고유 효과 시드(`--seed`, 기본 7)는 C와 같아야 C와 D 자료를 합칠 수 있다.
+  - 정답 변형(`--truth-variant`, 가정값)은 프로젝트 첫 작기의 값으로 고정되고, 다른 변형은 거부한다.
+- **G-LEDGER 게이트:** D 작기는 시작 전에 이 게이트를 통과해야 한다. 그 차수 모든 처리 × 지표의 예측이 원장에 있어야 하고, 사슬이 이어지고, 예측 묶음 해시가 설계와 같고, 등록 시각이 작기 시작 전이어야 한다.
+
+## 다음 행동 검수지(NEXT_ROUND v(k))
+
+`reviews/NEXT_ROUND_v<k>.json`의 별도 필드에 쓴다. 명령 인자로는 받지 않는다.
+
+| 필드 | 쓰는 법 |
+|---|---|
+| `decision` | APPROVED, APPROVED_WITH_EDITS(수정 항목이 있을 때), REJECTED |
+| `meta_option` | `allowed_options` 안에서 하나를 고른다. 권고는 `recommendation`이다 |
+| `meta_target` | FINALIZE·CONFIRM_ROUND면 처리 ID(권고는 `recommended_target`). 다른 옵션이면 비워 둔다 |
+| `reason` | 권고와 다른 옵션이나 대상을 고르면 반드시 쓴다 |
+| `flag_acks` | CONTINUE면 `requires_ack`의 플래그마다 `{flag, reason}`을 쓴다. 플래그는 CR-EXTRAP, SENSITIVE_CHOICE, 2차수의 PLANT_LEVEL_DEPENDENT다. 확인 대기 SURPRISE가 있는 처리를 FINALIZE하면 SURPRISE_ON_FINALIST도 쓴다 |
+| `edits.accept_modifications` | 에이전트2 수정안 채택 `[{modification_id, reason}]`(CONTINUE일 때만, 사유 필수). Python이 하드 필터로 다시 검사하고 같은 대리 모델로 다시 채점한다. 걸리면 거부하고 직전 결과를 그대로 둔다 |
+| `edits.set_candidate_value` | 연구원 직접 수정 `[{arm_id(기본 R<k>-CAN), factor_code, value, reason}]`. 후보 처리만 고칠 수 있다. 지금 후보 값과 설정 간격의 절반보다 적게 다른 값(바뀌지 않는 값)은 거부한다. 기록에는 "AI 검증 전 연구원 수정"으로 표시하고, 그 처리에 대한 에이전트2 예상은 채점하지 않는다 |
+
+메타 옵션의 뜻과 허용 조건은 다음과 같다. 문턱은 모두 예시값이다.
+
+| 옵션 | 뜻 | 허용 조건 |
+|---|---|---|
+| CONTINUE | 탐색 차수를 연다 | 남은 작기 ≥ 3, 남은 차수 ≥ 1(납기 포함), 후보 있음, G0-5 통과 |
+| CONFIRM_ROUND | 확인 차수를 연다 | 남은 작기 ≥ 2, 남은 차수 ≥ 1, 대상이 측정한 비대조군이고 FAILS 없음, 최근 판정 MEETS·BORDERLINE |
+| FINALIZE | 확정하고 E 단계로 넘긴다 | 대상이 Eligible이어야 한다. Eligible은 서로 다른 2개 차수 충족, 최근 MEETS, FAILS 없음, D 사전 등록 재현 1회를 모두 채운 처리다 |
+| STOP | 중단 보고(생장 가이드 없음) | 늘 가능 |
+| ADJUST_TARGET | 목표 조정 권고를 남기고 멈춘다 | 늘 가능. 목적 양식 변경은 A 단계 절차이고, 바꾸면 A·B·C·D 승인 사슬이 모두 무효가 된다 |
+
+응답하지 않으면 아무것도 진행하지 않는다. 확인된 D 요인이 없으면(C 판정에 POSITIVE가 없음) STOP·ADJUST_TARGET만 고를 수 있다. G0-5가 실패해도(목표 도달 불가: d_floor > aroma_distance_max) STOP·ADJUST_TARGET만 고를 수 있다.
+
+## 승인 사슬과 무효화
+
+승인 사슬(예시 양식: C 2작기)은 다음과 같다.
+```
+INTERPRETATION v1 + EVIDENCE_TABLE v2 → NEXT_ROUND v2 → DESIGN v3 → 작기 3·4·5(잠금) → INTERPRETATION v2
+  → NEXT_ROUND v3 → (CONTINUE·CONFIRM_ROUND) DESIGN v4 → … → NEXT_ROUND v(k)(FINALIZE·STOP·ADJUST_TARGET)
+```
+
+- **늘 다시 해시하는 승인:** NEXT_ROUND v ≥ 2와 INTERPRETATION v ≥ 2. 보고서, 제안, 처리 등록부, 대리 모델 스냅숏, 원장 검증 결과가 바뀌면 그 승인과 하류 승인이 모두 무효(STALE)가 된다.
+  - 무효가 되면 설정 내보내기, 작기 진행, 분석, 다음 제안이 모두 멈춘다.
+  - 원자료는 지우지 않는다.
+- **위에서 무효가 되는 경우:** 목적 양식, TARGET v3, 근거 DB v2, C INTERPRETATION v1 가운데 하나가 무효가 되면 D 전체가 멈춘다.
+- **작기를 시작한 뒤:** 차수 k의 작기를 하나라도 시작하면 그 차수의 NEXT_ROUND·DESIGN을 다시 제안하거나 다시 승인할 수 없다.
+- **D에서 받지 않는 검수:** EVIDENCE_TABLE v3와 TARGET v4 검수는 D 단계에서 받지 않는다. 근거 표 갱신과 요인 추가(ADD_FACTOR)는 D에서 하지 않는다.
+- **원장:** 원장(`d/ledger.jsonl`)은 해시 사슬로 잇고, 추가만 한다. 해석 전에 원장 게이트를 다시 검사하고, 실패하면 `LEDGER_TAMPERED`로 분석하지 않는다.
+
+## 결과 읽는 법
+
+| 파일 | 내용 |
+|---|---|
+| `d/d_input.json` | D 입력. 모든 값이 예시값이다(`is_example`) |
+| `d/treatments.json` | 처리 등록부. TRT001은 대조군이다. 그 밖의 출처는 C 조건, D 후보, 채택 수정안(D_MODIFIED), 연구원 직접 수정(RESEARCHER)이다. 설정 간격으로 반올림해 같은 설정이면 같은 ID를 쓴다 |
+| `d/round<k>/next_round.json` | 판정 이력(C 소급 판정과 동결된 차수 판정), 현 최적과 상태(CONFIRMABLE / PROVISIONAL / CONTROL), 정지 평가(규칙 0~6, 사유 코드, 허용 옵션), 탐색 공간, 신뢰 영역, 후보 순위, 민감도, 플래그, 검출 가능 바람직도 차이, 에이전트2 수정안·예상과 검증 기록 |
+| `d/round<k>/surrogate.json` | 대리 모델 스냅숏: 성분·생체중·강도별 베이지안 선형 모형, 합동 분산, LOSO 진단. 후보 선택과 원장 예측에만 쓰고 판정에는 쓰지 않는다 |
+| `d/round2/retro.json` | C 1차수 소급 판정의 상세(처리별 결과, 비교, 소급 바람직도, PLANT_LEVEL_DEPENDENT) |
+| `d/round<k>/design.json` | 배치(유든 또는 교차), 무작위화 시드, 측정·시료 계획, 사전 등록, 원장 예측, 등록한 에이전트2 예상 |
+| `d/round<k>/report.json` | 차수 판정이다. 처리별로 합격 판정(MEETS / BORDERLINE / FAILS / HELD)과 판정 구간이 있다. 판정 구간은 단위 구간과 식물 단위 구간을 모두 덮는 양측 95%다. 효과(lnRR), 처리 비교(BETTER / WORSE / UNDETERMINED / HELD), 원장 채점(HIT / MISS / SURPRISE / UNOBSERVABLE), 예상 채점, 상호작용 확인(표시만)도 들어 있다 |
+| `d/round<k>/judgments.json` | 에이전트3 판정 기록 초안. 판정 값은 Python 판정과 같아야 남는다 |
+| `d/handoff_e.json` | FINALIZE 뒤 E 단계 인계: 확정 처리 설정값, 판정 이력, E 예측 초안, 적용 범위(시험한 수준), 한계 |
+| `d/stop_report.json`, `d/adjust_target.json` | 중단 보고(생장 가이드 없음), 목표 조정 권고 |
+
+## 잠정 결정과 예시값
+
+다음은 설계 11장의 잠정 결정이다. 모두 사용자 확인 전이며, D 입력(`d_input`)의 값으로 바꿀 수 있다.
+
+| 항목 | 지금 값(예시) | 비고 |
+|---|---|---|
+| 예시 목표의 도달 가능성 | 예시 목적 양식은 G0-5에 걸려 ADJUST_TARGET을 권고한다 | 미량 목표 성분이 검출 한계 미만이다(d_floor ≈ 1.99 > 0.5). 시험은 도달 가능한 변형 양식으로 한다 |
+| D 작기·차수 상한 | `max_runs` 6, `max_rounds` 2 | 납기(`deadline`)를 넣으면 남은 차수를 다시 계산한다 |
+| 차수 구조 | 탐색 = 유든 3작기, 확인 = 교차 2작기 | 선반 2개 가정 |
+| 충족 차수 | 서로 다른 2개 차수(연속 불요), 최근 MEETS, FAILS 없음, D 사전 등록 재현 1회 | C 1차수는 G0-4 통과 때 센다 |
+| 분산 사전 | ν₀ = 2, ω₀² 향·강도 0.005, 생체중 0.0025 | 초기 판정을 좌우한다 |
+| 판정 구간 | 양측 95%, 정확한 t(ν) | — |
+| 신뢰 영역 | ρ 처음 0.25(0.1~0.4), 외삽 0.5 차단, 0.3 초과 확인 필요 | 사후 sd 0.30은 보수 모드에서만 차단한다 |
+| 후보 선택 | 현 최적이 CONFIRMABLE이면 EXPLOIT(p_meet ≥ 0.3, cEI 최대), 아니면 FEASIBILITY_SEEK | — |
+| 비교·정체 | BETTER = P ≥ 0.9이고 E[ΔD] ≥ 0.02. 정체 = BETTER 없음이고 개선 평균 최대 < max(0.02, 0.5 × MDE) | — |
+| 목표 조정 권고 | d_floor 초과 또는 pf* < 0.05면 즉시, pf* < 0.2가 2회 연속이면 권고 | — |
+| D 요인 | C에서 POSITIVE이고 보류 없는 선반 단위 요인만, 최대 3 | 방 단위 요인(기온·습도·CO2)은 뺀다 |
+| 부작용 규칙 | SE-TIPBURN(EC ≥ 2.4이고 PPFD ≥ 350이면 후보에서 뺀다) | 연구원이 데이터로 정한다 |
+| 가상 시설 정답 변형 | V0~V3 | 모두 가정값이다 |
+
+## 검증 상태와 한계
+
+- 모의 LLM, SIMULATED 연구원, 가상 재배 시설로만 시험했다(MOCK_TESTED).
+  - 에이전트2(S18)·에이전트3(S11) 슬롯의 실제 API 시험은 따로 기록한다(`docs/STATUS.md`).
+  - 실제 연구원 검수, 실제 GC-MS 파일, 실제 장비 경로는 검증하지 않았다.
+- 탐색은 시험 범위 주변의 국소 개선과 확인이다. 생장 가이드는 "시험한 것 가운데 최선"이다.
+- 검출력에 한계가 있다. 한 차수로 검출할 수 있는 바람직도 차이가 크다(대략 0.07~0.17). 그래서 정체나 BORDERLINE이 자주 나올 수 있다.
+- 원적색 비율과 광주기는 가상 시설이 측정값을 내지 않아 감시하지 않는다.
+- 2요인 조합 경로(정답 변형 V2)의 종단 시험은 C 판정을 고정한 시험 장치로 했다. 예시 근거 표에는 EC 묶음이 없다.

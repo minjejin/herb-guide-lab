@@ -141,9 +141,62 @@ class JudgmentDraft(_Strict):
     records: list[JudgmentOut]
 
 
+# ---------------------------------------------------------------- D 단계(n차수, 설계 7장)
+# 항목의 모든 키는 "필수, null 허용"이다(기본값을 두지 않는다. 위 AnswerItemOut 주석과 같은 이유).
+# NaN·무한대는 스키마에서 먼저 막는다(allow_inf_nan=False). null 값의 처리는 grounding의 검증 규칙이 정한다.
+
+class _StrictNum(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+
+
+class RoundModificationOut(_StrictNum):
+    """에이전트2 후보 처리 수정안(설계 7.1절). 수치는 value 하나로만 낸다(설정값·명령 필드 없음).
+    순번은 목록 순서(M0, M1, …)이고 예상 결과의 for_modifications가 이 순번을 가리킨다."""
+    arm_id: str | None
+    factor_code: str | None
+    value: float | None
+    unit: str | None
+    evidence_ids: list[str] | None
+    rationale: str | None
+
+
+class RoundExpectationOut(_StrictNum):
+    """에이전트2 예상 결과(같은 차수 대조군 대비 방향과 크기 %). for_modifications는 전제한 수정안 순번(M0, …)."""
+    arm_id: str | None
+    outcome: str | None
+    direction: Literal["UP", "DOWN", "NONE"] | None
+    magnitude_pct: float | None
+    evidence_ids: list[str] | None
+    rationale: str | None
+    for_modifications: list[str] | None
+
+
+class RoundAgent2Draft(_StrictNum):
+    modifications: list[RoundModificationOut]
+    expected: list[RoundExpectationOut]
+
+
+class RoundJudgmentOut(_StrictNum):
+    """에이전트3 차수 판정 기록(설계 7.2절). 판정·합격·비교 값은 Python 값을 옮겨 적기만 한다."""
+    arm_id: str | None
+    judgment: Literal["POSITIVE", "NEGATIVE", "UNDETERMINED"] | None
+    acceptance_status: Literal["MEETS", "BORDERLINE", "FAILS", "HELD"] | None
+    comparison: Literal["BETTER", "WORSE", "UNDETERMINED", "HELD"] | None
+    evidence: list[str] | None
+    counter_evidence: list[str] | None
+    feedback_to_agent2: Literal["KEEP", "REVERT", "CHECK_MORE"] | None
+    statement: str | None
+    cited_numbers: list[str] | None
+
+
+class RoundJudgmentDraft(_StrictNum):
+    records: list[RoundJudgmentOut]
+
+
 SCHEMAS = {"screen": ScreeningDraft, "extract": ExtractionDraft, "draft_interpretation": InterpretationDraft,
            "propose_factors": FactorProposalDraft, "propose_modification": Agent2Draft,
-           "draft_judgment": JudgmentDraft}
+           "draft_judgment": JudgmentDraft, "propose_round_modification": RoundAgent2Draft,
+           "draft_round_judgment": RoundJudgmentDraft}
 
 
 def schema_field_names(model: type[BaseModel]) -> set[str]:
