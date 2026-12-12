@@ -16,6 +16,7 @@ design_review_id까지 확인한다. D 범위에서 산출물을 계산할 수 �
 from __future__ import annotations
 
 import functools
+import json
 import math
 from contextlib import contextmanager
 from datetime import date, datetime, timedelta, timezone
@@ -26,9 +27,10 @@ from herb_ai.domain.round0 import GcmsRow, HarvestRow, Round0Input, Round0Plan
 from herb_ai.domain.round1 import Round1Report
 from herb_ai.domain.round_d import (
     AROMA_DISTANCE, DESIRABILITY, FRESH_WEIGHT, INTENSITY, AcceptanceEntry, DRun, HandoffE, LedgerPrediction,
-    NextRoundProposal, RoundArm, RoundDesign, RoundModification, RoundReport, SearchSpace, StageDInput,
+    NextRoundProposal, RoundArm, RoundDesign, RoundModification, RoundReport, SafetyRule, SearchSpace, StageDInput,
     SurrogateSnapshot, TreatmentRecord, UnitSummary,
 )
+from herb_ai.knowledge.catalogs import DATA_DIR
 from herb_ai.stage_a.pipeline import StageError, _dump, table_from_json
 from herb_ai.stage_b.analysis import map_compounds
 from herb_ai.stage_b.design import DesignError, make_plan
@@ -52,7 +54,9 @@ CONFIRM_MULTIPLIER = 1.0                      # 교차 대비 분산 배수
 D_INPUT = "d/d_input.json"
 TREATMENTS = "d/treatments.json"
 LEDGER = "d/ledger.jsonl"
+TERMINAL_FILES = ("d/handoff_e.json", "d/stop_report.json", "d/adjust_target.json")   # D 종료 산출물(8.7절)
 EDIT_KEYS = ("accept_modifications", "set_candidate_value")
+APPROVED_DECISIONS = ("APPROVED", "APPROVED_WITH_EDITS")
 NEXT_ROUND_NOTE = (
     "meta_option에 FINALIZE / CONTINUE / CONFIRM_ROUND / STOP / ADJUST_TARGET 가운데 하나를 쓴다(allowed_options 안). "
     "FINALIZE·CONFIRM_ROUND는 meta_target(처리 ID)이 필요하다. 권고(recommendation)와 다르게 고르면 reason이 필요하다. "
@@ -91,21 +95,53 @@ def _rp(k: int, name: str) -> str:
     return f"d/round{k}/{name}.json"
 
 
+def _unique_registry(rows: list):
+    """처리 등록부의 처리 ID는 유일해야 한다. 같은 ID가 둘 이상이면 어느 설정값이 맞는지 정할 수 없으므로 거부한다
+    (뒤에 덧붙인 행이 앞 행을 덮어 승인 해시 밖에서 실행 설정값이 바뀌는 길을 막는다, D 검수 2026-12-12)."""
+    ids = [r.treatment_id if isinstance(r, TreatmentRecord) else (r or {}).get("treatment_id") for r in rows]
+    dup = sorted({i for i in ids if ids.count(i) > 1}, key=str)
+    if dup:
+        raise StageError(f"처리 등록부(d/treatments.json)에 같은 처리 ID가 둘 이상이다: {dup}")
+    return rows
+
+
+def _same_setpoints(a: dict, b: dict) -> bool:
+    """설정값 전체가 같은가(키가 같고 값 차이가 부동소수 잡음 수준)."""
+    return set(a) == set(b) and all(abs(float(a[k]) - float(b[k])) <= 1e-9 * max(1.0, abs(float(b[k]))) for k in a)
+
+
 # ---------------------------------------------------------------- 작기 실행 범위
 
 class _RelockMixin:
-    """재잠금 정책(9.3절): 그 작기 차수(C면 1차수)의 INTERPRETATION이 승인된 뒤 다시 잠그려면 force와 사유가 필요하다.
-    하류 승인 목록을 먼저 보이고 감사에 D_FORCE_RELOCK을 남긴다."""
+    """재잠금 정책(9.3절): 그 작기 차수(C면 1차수)의 INTERPRETATION이 한 번이라도 승인된 뒤 다시 잠그거나 측정 자료를
+    다시 넣으려면 force와 사유가 필요하다. 하류 승인 목록을 먼저 보이고 감사에 D_FORCE_RELOCK을 남긴다.
+    지금 유효한지가 아니라 승인 기록이 있었는지로 판단한다(먼저 잠금을 무효로 만들어 정책을 피하는 길을 막는다).
+    다음 차수 작기를 시작했거나 D 종료 산출물이 있으면 force로도 받지 않는다(하류를 다시 만들 수 없어 D가 멈춘다)."""
+
+    def _relock_policy(self, force: bool, reason: str | None, action: str) -> None:
+        run_no = self.crossover.run_no
+        stale = self.parent._relock_downstream(run_no)
+        if not stale:
+            return
+        blocked = self.parent._relock_blocked(run_no)
+        if blocked:
+            raise StageError(f"작기 {run_no}: {blocked}. 다시 잠그면 STALE이 될 하류 승인 {stale}을 다시 만들 수 없어 D가 "
+                             "멈춘다(복구 절차는 설계 결정이 필요하다)")
+        if not force or not isinstance(reason, str) or not reason.strip():
+            what = "재잠금" if action == "LOCK_DATA" else "측정 자료 재등록"
+            raise StageError(f"작기 {run_no}: 해석 승인 뒤 {what}은 --force-relock과 사유가 필요하다. "
+                             f"STALE이 될 하류 승인: {stale}")
+        self.audit.append("D_FORCE_RELOCK", self.actor, run_no=run_no, reason=reason, stale=stale, action=action)
+
+    def _before_data(self, origin: str) -> None:
+        """측정 자료를 받기 전 검사(D 작기는 작기 시작 조건). C 작기는 없다."""
+
+    def _after_data(self, origin: str) -> None:
+        """측정 자료를 받은 뒤 기록(D 작기는 작기 시작 기록). C 작기는 없다."""
 
     def lock_data(self, force: bool = False, reason: str | None = None) -> Path:
         with self.parent._memo_scope():
-            stale = self.parent._relock_downstream(self.crossover.run_no)
-            if stale:
-                if not force or not isinstance(reason, str) or not reason.strip():
-                    raise StageError(f"작기 {self.crossover.run_no}: 해석 승인 뒤 재잠금은 --force-relock과 사유가 "
-                                     f"필요하다. STALE이 될 하류 승인: {stale}")
-                self.audit.append("D_FORCE_RELOCK", self.actor, run_no=self.crossover.run_no, reason=reason,
-                                  stale=stale)
+            self._relock_policy(force, reason, "LOCK_DATA")
             return super().lock_data()
 
     def _write(self, name: str, data) -> None:
@@ -120,9 +156,16 @@ class _RelockMixin:
         with self.parent._memo_scope():
             return super().harvest(adapter)
 
-    def import_measurements(self, harvest, gcms, origin: str = "CSV") -> dict:
+    def import_measurements(self, harvest, gcms, origin: str = "CSV", force: bool = False,
+                            reason: str | None = None) -> dict:
+        # 같은 자료를 다시 넣어도 잠금 수정 번호(revision)가 바뀌어 잠금과 그 아래 승인이 무효가 된다. 그래서 재잠금과
+        # 같은 정책을 쓴다(D 검수 2026-12-12)
         with self.parent._memo_scope():
-            return super().import_measurements(harvest, gcms, origin)
+            self._relock_policy(force, reason, "IMPORT_MEASUREMENTS")
+            self._before_data("IMPORT_MEASUREMENTS")
+            out = super().import_measurements(harvest, gcms, origin)
+            self._after_data("IMPORT_MEASUREMENTS")
+            return out
 
     def export_config(self) -> Path:
         with self.parent._memo_scope():
@@ -139,27 +182,80 @@ class CRunScope(_RelockMixin, RunScope):
 
 class DRunScope(_RelockMixin, RunScope):
     """D 작기 하나의 실행 범위(12.4절). B 단계 실행·감시·수확·잠금 코드를 그대로 쓰고, 파일 위치(d/run<n>/),
-    이상 사건 번호(n×100+i), 앞 승인 DESIGN v(k+1)만 다르다. 작기 시작 전에 G-LEDGER 게이트를 검사한다."""
+    이상 사건 번호(n×100+i), 앞 승인 DESIGN v(k+1)만 다르다. 작기 시작 전에 G-LEDGER 게이트를 검사한다.
+
+    작기 시작(9.3절): 가상 시설 시작(start_cultivation), 설정 파일 내보내기(export_config, 실제 재배 경로),
+    측정 자료 등록(import_measurements) 가운데 처음 것이 이 작기의 시작이다. 처음 기록할 때 G-LEDGER를 통과해야 하고
+    cultivation.json에 started_at·design_review_id·start_origin을 남긴다. B의 `started`(가상 재배 진행 표시)는
+    가상 시설 시작 때만 켠다(켜면 B가 재배 중인 작기의 자료 등록을 막는다)."""
 
     def __init__(self, parent: "StageD", run: DRun):
         super().__init__(parent, run)          # run_no·run_dir는 덕 타이핑(RunScope는 CrossoverRun을 가정)
         self.d_run = run
         self.design_version = run.round_no + 1   # 인스턴스 속성(차수마다 다르다)
 
+    def _mark_started(self, origin: str, write: bool = True) -> dict:
+        """작기 시작 기록. 이미 있으면 그 시각으로 G-LEDGER를 다시 검사하고 그대로 둔다(실패하면 닫는다).
+        처음이면 DESIGN v(k+1) 승인, (차수 첫 작기이고 측정 자료 등록이 아니면) 납기 조건, G-LEDGER(등록 시각 < 지금)를
+        검사한 뒤 기록한다.
+        write=False면 검사만 한다(측정 자료 등록 전 검사. 등록에 성공한 뒤 기록한다)."""
+        k = self.d_run.round_no
+        design_rec = self.parent._require("DESIGN", k + 1)
+        design = self.parent._design_d(k)
+        c = self._cult()
+        start = c.get("started_at")
+        now = start or _now_us()
+        gate = self.parent._ledger_gate(design, start_at=now)
+        if not gate["ok"]:
+            raise StageError(f"G-LEDGER: 원장 예측이 작기 시작 조건을 채우지 않는다: {gate['problems']}")
+        if start:
+            return {"started_at": start, "design_review_id": c.get("design_review_id"),
+                    "start_origin": c.get("start_origin")}
+        if origin != "IMPORT_MEASUREMENTS" and not self.parent._started_runs_d(k):
+            # 납기 조건은 재배를 시작하는 때(설정 내보내기·가상 시설 시작)만 다시 검사한다. 측정 자료 등록은 이미 기른
+            # 작기의 자료라, 그 사이 날짜가 지나 납기 조건을 넘었다고 자료를 받지 않으면 기른 작기를 잃는다(재확인 2026-12-12)
+            nr = self.parent._require("NEXT_ROUND", k)
+            problem = self.parent._deadline_problem(k, nr.meta_option)
+            if problem:
+                raise StageError(problem)
+        mark = {"started_at": now, "design_review_id": design_rec.review_id, "start_origin": origin}
+        if not write:
+            return mark
+        c.update(mark)
+        self._write(self._r("cultivation.json"), c)
+        self.audit.append("D_RUN_STARTED", self.actor, run_no=self.d_run.run_no, round_no=k, origin=origin,
+                          design_review_id=design_rec.review_id)
+        return mark
+
+    def _before_data(self, origin: str) -> None:
+        self._mark_started(origin, write=False)
+
+    def _after_data(self, origin: str) -> None:
+        self._mark_started(origin)
+
     def start_cultivation(self, adapter) -> None:
         with self.parent._memo_scope():
-            k = self.d_run.round_no
-            self.parent._require("DESIGN", k + 1)
-            design = self.parent._design_d(k)
-            started = self._cult().get("started_at")
-            gate = self.parent._ledger_gate(design, start_at=started or _now_us())
-            if not gate["ok"]:
-                raise StageError(f"G-LEDGER: 원장 예측이 작기 시작 조건을 채우지 않는다: {gate['problems']}")
+            self.plan                    # 작기 계획(설정값 하드 필터 재검사)을 먼저 만든다. 실패하면 시작 기록이 없다
+            self._mark_started("VIRTUAL_FARM")
             super().start_cultivation(adapter)
-            c = self._cult()
-            if not c.get("started_at"):
-                c["started_at"] = _now_us()
-                self._write(self._r("cultivation.json"), c)
+
+    def export_config(self) -> Path:
+        """설정 파일 내보내기(실제 재배 경로의 작기 시작). 출처 표시는 이 작기를 연 DESIGN v(k+1) 승인으로 고친다
+        (B의 공통 함수는 C 작기 문구를 쓴다)."""
+        with self.parent._memo_scope():
+            self._mark_started("EXPORT_CONFIG", write=False)     # 검사만 하고, 파일을 쓴 뒤 시작을 기록한다
+            p = super().export_config()
+            mark = self._mark_started("EXPORT_CONFIG")
+            k = self.d_run.round_no
+            cfg = json.loads(p.read_text(encoding="utf-8"))
+            cfg["note"] = ("내보내기 전용 파일이다. 실제 장비 작동 대상이 확정되지 않아 이 시스템은 장비에 적용하지 않는다. "
+                           f"연구원이 제어기에 직접 입력한다. 모든 값은 승인된 {k}차수 설계(DESIGN v{k + 1}, "
+                           f"승인 {mark['design_review_id']})로 만든 작기 계획의 설정값이다. 처리 선반은 "
+                           "shelf_setpoints 값을 쓰고, 대조군 선반은 setpoints 값을 쓴다")
+            cfg["source_approval"] = {"kind": "DESIGN", "version": k + 1, "review_id": mark["design_review_id"],
+                                      "design_id": self.parent._design_d(k).design_id, "round_no": k}
+            self._write(self._r("controller_config.json"), cfg)
+            return p
 
 
 # ---------------------------------------------------------------- D 단계
@@ -204,7 +300,7 @@ class StageD(StageC):
         return StageDInput.model_validate(d)
 
     def _registry(self) -> list[TreatmentRecord]:
-        return [TreatmentRecord.model_validate(x) for x in self._read(TREATMENTS, [])]
+        return _unique_registry([TreatmentRecord.model_validate(x) for x in self._read(TREATMENTS, [])])
 
     def _reg_map(self) -> dict[str, TreatmentRecord]:
         return {r.treatment_id: r for r in self._registry()}
@@ -244,6 +340,22 @@ class StageD(StageC):
 
     def _outcomes(self) -> list[str]:
         return sorted(self._targets()) + [FRESH_WEIGHT, INTENSITY]
+
+    def _safety_rules_vs_template(self, inp: StageDInput) -> list[str]:
+        """작물 프로파일의 D 입력 양식(`templates/stage_d.<작물 프로파일>.json`)에 있는 부작용 규칙 가운데 이 D 입력에서
+        빠졌거나 조건이 바뀐 규칙 ID(양식이 없거나 읽을 수 없으면 빈 목록). 규칙 목록이 비지 않아도 양식의 규칙(예: 잎끝
+        마름)을 지우거나 문턱을 바꾸면 SAFETY 필터가 그만큼 약해지므로, 정지 규칙이 작기를 여는 선택에 확인을 요구한다
+        (검토 safety-F13 잔여, 재확인 2026-12-12). 규칙을 더하는 것은 보수적이라 묻지 않는다. 작물 값은 양식 데이터에서 읽는다."""
+        path = DATA_DIR / "templates" / f"stage_d.{self.form.crop_profile_id}.json"
+        try:
+            tpl = [SafetyRule.model_validate(r) for r in json.loads(path.read_text(encoding="utf-8"))["safety_rules"]]
+        except (OSError, ValueError, KeyError, TypeError):
+            return []
+
+        def conds(r: SafetyRule) -> list[tuple]:
+            return sorted((c.key, c.op, float(c.value)) for c in r.conditions)
+        mine = {r.rule_id: conds(r) for r in inp.safety_rules}
+        return sorted(r.rule_id for r in tpl if mine.get(r.rule_id) != conds(r))
 
     def _lod_sub(self) -> float:
         f = self.catalog.rules.feasibility
@@ -291,24 +403,128 @@ class StageD(StageC):
                 return k
             k += 1
 
-    def _started_runs_d(self, k: int) -> dict[int, str | None]:
-        """차수 k에서 시작한 작기와 그 작기를 연 DESIGN v(k+1) 승인 ID(작기 파일을 직접 읽는다)."""
+    def _run_starts(self, k: int) -> dict[int, dict]:
+        """차수 k에서 시작한 작기 → {design_review_id, started_at}(작기 파일을 직접 읽는다).
+        시작 기록(started·started_at)이 있거나, 시작 기록 없이 측정 자료·잠금 파일이 있는 작기를 시작한 것으로 센다
+        (자료가 있는데 시작 기록이 없으면 started_at None. 원장 게이트가 실패로 닫는다)."""
         if not self._p(_rp(k, "design")).exists():
             return {}
         out = {}
         for r in self._design_d(k).runs:
             c = self._read(f"{r.run_dir}cultivation.json") or {}
-            if c.get("started"):
-                out[r.run_no] = c.get("design_review_id")
+            if c.get("started") or c.get("started_at"):
+                out[r.run_no] = {"design_review_id": c.get("design_review_id"), "started_at": c.get("started_at")}
+                continue
+            for name in ("data/lock_edits.json", "data/lock_bundle.json", "data/harvest.csv", "data/gcms.csv"):
+                if self._p(f"{r.run_dir}{name}").exists():
+                    d = self._read(f"{r.run_dir}{name}") if name.endswith(".json") else {}
+                    out[r.run_no] = {"design_review_id": (d or {}).get("design_review_id"), "started_at": None}
+                    break
         return out
 
+    def _started_runs_d(self, k: int) -> dict[int, str | None]:
+        """차수 k에서 시작한 작기와 그 작기를 연 DESIGN v(k+1) 승인 ID."""
+        return {n: v["design_review_id"] for n, v in self._run_starts(k).items()}
+
     def _round_start_time(self, k: int) -> str | None:
-        times = []
-        for r in self._design_d(k).runs:
-            c = self._read(f"{r.run_dir}cultivation.json") or {}
-            if c.get("started_at"):
-                times.append(c["started_at"])
+        times = [v["started_at"] for v in self._run_starts(k).values() if v["started_at"]]
         return min(times, key=lambda t: datetime.fromisoformat(t)) if times else None
+
+    def _round_gate(self, k: int) -> dict:
+        """차수 k의 원장 게이트(첫 작기 시작 시각 기준). 시작 기록 없이 자료가 있는 작기가 있으면 실패로 닫는다."""
+        gate = self._ledger_gate(self._design_d(k), start_at=self._round_start_time(k))
+        missing = sorted(n for n, v in self._run_starts(k).items() if not v["started_at"])
+        if missing:
+            gate = {**gate, "ok": False,
+                    "problems": gate["problems"] + [f"NO_START_TIME: 시작 기록 없이 측정 자료가 있는 작기 {missing}"]}
+        return gate
+
+    def _ever_approved(self, kind: str, version: int) -> bool:
+        """그 (종류, 버전)에 승인 기록이 한 번이라도 있었는가(지금 유효한지와 무관)."""
+        return any(r.kind == kind and r.version == version and r.decision in APPROVED_DECISIONS
+                   for r in self.reviews())
+
+    def _terminal_files(self) -> dict[str, str | None]:
+        """있는 D 종료 산출물 → 그 산출물이 기록한 NEXT_ROUND 승인 ID."""
+        out = {}
+        for name in TERMINAL_FILES:
+            d = self._read(name)
+            if d is not None:
+                rid = d.get("next_round_review_id") or (d.get("validity_inputs") or {}).get("next_round_review_id")
+                out[name] = rid
+        return out
+
+    def _later_activity(self, k: int) -> list[str]:
+        """차수 k 뒤에 이미 일어난 일(뒤 차수에서 시작한 작기, D 종료 산출물). 있으면 k차수 산출물을 다시 만들지 않는다
+        (다시 만들면 뒤 차수 승인이 무효가 되는데, 시작한 차수의 NEXT_ROUND는 다시 만들 수 없어 D가 멈춘다)."""
+        out, j = [], k + 1
+        while self._p(_rp(j, "next_round")).exists() or self._p(_rp(j, "design")).exists():
+            started = self._started_runs_d(j)
+            if started:
+                out.append(f"{j}차수 작기 {sorted(started)} 시작")
+            j += 1
+        out += [f"종료 산출물 {n}" for n in self._terminal_files()]
+        return out
+
+    def _invalid_chain(self) -> list[str]:
+        """승인 기록은 있는데 지금 유효하지 않은 D 사슬 승인(앞 단계 C 해석·근거 표·TARGET v3 포함)."""
+        out = [f"{kind} v{v}" for kind, v in (("TARGET", 3), ("INTERPRETATION", 1), ("EVIDENCE_TABLE", 2))
+               if self._ever_approved(kind, v) and self.approved(kind, v) is None]
+        k = 2
+        while self._p(_rp(k, "next_round")).exists():
+            out += [f"{kind} v{v}" for kind, v in (("NEXT_ROUND", k), ("DESIGN", k + 1), ("INTERPRETATION", k))
+                    if self._ever_approved(kind, v) and self.approved(kind, v) is None]
+            k += 1
+        return out
+
+    def _guard_later(self, k: int, what: str) -> None:
+        """k차수 산출물을 (다시) 만들기 전 검사: 뒤 차수 활동이 있으면 거부한다(상위 승인 무효로 차수가 되돌아간 경우)."""
+        later = self._later_activity(k)
+        if later:
+            bad = self._invalid_chain()
+            raise StageError(f"상위 승인 무효: 지금 유효한 승인 사슬로는 {k}차수인데 뒤에 이미 {later}가 있어 "
+                             f"{what}를 다시 만들지 않는다. 무효가 된 승인: {bad or '없음'}. 바뀐 파일을 되돌리거나 "
+                             "연구원이 복구 방법을 정한다")
+
+    # ------------------------------------------------------------ 앞 단계(0차수·C) 산출물 재생성 막기
+    def _guard_upstream(self, what: str, *, round0: bool = False) -> None:
+        """D 단계를 시작한 프로젝트에서 0차수·C 산출물을 다시 만들기 전 검사(재확인 2026-12-12).
+        같은 자료여도 다시 만들면 산출물이 바뀌어(수정 번호·시각) 그 승인부터 D 승인 사슬이 조용히 무효가 된다.
+        - C 해석·근거 표(round0=False): D 작기를 시작했거나 D 종료 산출물이 있으면 막는다. 시작한 차수의 NEXT_ROUND는
+          다시 만들 수 없어 D가 멈추기 때문이다(D 작기 재잠금의 `_relock_blocked`와 같은 기준). 그 전에는 다시 승인해 복구한다.
+        - 0차수 잠금·자료·분석(round0=True): D 프로젝트에서는 늘 막는다. TARGET v3가 무효가 되면 C 작기를 이미 시작해
+          C 설계(DESIGN v2)를 다시 승인할 수 없기 때문이다."""
+        if not self._p(D_INPUT).exists():
+            return
+        later = ["D 입력(d/d_input.json)과 C 작기 시작"] if round0 else self._later_activity(1)
+        if later:
+            raise StageError(f"D 활동 {later}이 있어 {what}를 다시 하지 않는다. 다시 하면 그 승인부터 D 승인 사슬이 "
+                             "무효가 되어 D를 이어 갈 수 없다(복구 절차는 연구원이 정한다)")
+
+    @_command
+    def lock_data(self) -> Path:
+        self._guard_upstream("0차수 데이터 잠금", round0=True)
+        return super().lock_data()
+
+    @_command
+    def import_measurements(self, harvest, gcms, origin: str = "CSV") -> dict:
+        self._guard_upstream("0차수 측정 자료 등록", round0=True)
+        return super().import_measurements(harvest, gcms, origin)
+
+    @_command
+    def analyze(self) -> Path:
+        self._guard_upstream("0차수 분석(TARGET v3)", round0=True)
+        return super().analyze()
+
+    @_command
+    def analyze_round1(self) -> Path:
+        self._guard_upstream("1차수(C) 분석(INTERPRETATION v1)")
+        return super().analyze_round1()
+
+    @_command
+    def update_evidence(self) -> Path:
+        self._guard_upstream("근거 표 갱신(EVIDENCE_TABLE v2)")
+        return super().update_evidence()
 
     # ------------------------------------------------------------ 작기 찾기·계획
     def run_scope(self, run_no: int) -> RunScope:
@@ -359,8 +575,12 @@ class StageD(StageC):
             rec = reg.get(arm.treatment_id)
             if rec is None:
                 raise StageError(f"작기 {run_no}: 처리 등록부에 없는 처리 {arm.treatment_id}")
-            self._check_point(rec.setpoints, space, inp, base_sp, tank, f"작기 {run_no} {arm_id}")
-            diff = {k_: v for k_, v in rec.setpoints.items() if abs(v - base_sp[k_]) > 1e-9 * max(1.0, abs(base_sp[k_]))}
+            # 실행 설정값은 승인된 설계(DESIGN v(k+1) 해시 대상)의 값을 쓴다. 등록부는 대조용이다(D 검수 2026-12-12)
+            sp_ = {k_: float(v) for k_, v in arm.setpoints.items()}
+            if not _same_setpoints(sp_, rec.setpoints):
+                raise StageError(f"작기 {run_no} {arm_id}: 처리 등록부의 {arm.treatment_id} 설정값이 승인된 설계와 다르다")
+            self._check_point(sp_, space, inp, base_sp, tank, f"작기 {run_no} {arm_id}")
+            diff = {k_: v for k_, v in sp_.items() if abs(v - base_sp[k_]) > 1e-9 * max(1.0, abs(base_sp[k_]))}
             if arm.role != "CONTROL" and diff:
                 shelf_sp[shelf] = diff
             label.append(f"{shelf}={arm_id}({arm.treatment_id})")
@@ -495,6 +715,7 @@ class StageD(StageC):
             raise StageError(f"NEXT_ROUND v{k}가 {nr.meta_option}으로 승인되어 D가 끝났다(handoff·stop-report)")
         if self._started_runs_d(k):
             raise StageError(f"{k}차수 작기를 시작한 뒤에는 NEXT_ROUND v{k}를 다시 만들 수 없다")
+        self._guard_later(k, f"NEXT_ROUND v{k}")
         new_input = False
         if k == 2 and inp is not None:
             try:
@@ -544,7 +765,7 @@ class StageD(StageC):
             if not v["ok"]:
                 blocked.append(f"원장 검증 실패: {v['problems']}")
             for j in range(2, k):
-                g = self._ledger_gate(self._design_d(j), start_at=self._round_start_time(j))
+                g = self._round_gate(j)
                 if not g["ok"]:
                     blocked.append(f"{j}차수 원장 게이트: {g['problems']}")
         if blocked:
@@ -599,6 +820,7 @@ class StageD(StageC):
         g05 = d_floor is None or d_floor <= dmax
         m_req = form.acceptance.rounds_meeting_required
         lock_ids = {n: self._lock_id(n) for n in prev_runs}
+        space_tids = sp.in_space_ids(reg, space)   # 탐색 공간 안 처리(현 최적·확인·확정 대상, 검토 stop-F3)
 
         # 판정 이력(소급·동결)과 현 최적
         retro_details = None
@@ -625,9 +847,11 @@ class StageD(StageC):
             cur = prev.incumbent.get("treatment_id")
             inc, inc_status, inc_trace = sr.next_incumbent(
                 cur, prev.incumbent.get("status"), {a.treatment_id: a.acceptance for a in rep.arms}, rep.comparison,
-                pooled_D, history=history, m_req=m_req)
+                pooled_D, history=history, m_req=m_req, in_space=space_tids)
         settings = sr.setting_summary(history, m_req)
         trace += inc_trace
+        # 실측 MEETS가 있으면 목표 거리는 도달한 것이라 G0-5를 통과로 둔다(stop_rule.evaluate와 같은 기준, 검토 stop-F1)
+        g05 = g05 or bool(sr.measured_meets(history))
 
         # 대리 모델과 후보(탐색 공간이 있고 G0-5를 통과할 때)
         snap, prop, power, mde, lit = None, None, {}, None, None
@@ -673,7 +897,10 @@ class StageD(StageC):
         gates = {"blocked": [], "d_floor": d_floor, "aroma_distance_max": dmax, "no_factor": space is None,
                  "g0_4": g04, "plant_level_dependent": pld, "lod_bound": sorted(lod),
                  "G0-1": True, "G0-2": True, "G0-3": {"shelves": len(shelves), "factors": len(d_keys)},
-                 "G0-6": inp.intensity_reference, "is_example": True}
+                 "G0-6": inp.intensity_reference, "is_example": True,
+                 "d_floor_infimum": acc.d_floor_infimum(targets, lod, self._lod_sub()),
+                 "safety_rule_ids": [r.rule_id for r in inp.safety_rules],
+                 "safety_rules_changed": self._safety_rules_vs_template(inp)}
         model = {"status": prop["status"] if prop else "NOT_RUN",
                  "pf_star": prop["pf_star"] if prop else None,
                  "pf_star_prev": self._proposal(k - 1).stop_eval.pf_star if k >= 3 else None,
@@ -681,7 +908,7 @@ class StageD(StageC):
                  "mde_D": mde, "pooled_D": pooled_D, "requires_ack": prop["requires_ack"] if prop else []}
         try:
             ev = sr.evaluate(history, reg, {"treatment_id": inc, "status": inc_status}, model, budget, gates,
-                             inp.stop, m_req, after_round=k - 1)
+                             inp.stop, m_req, after_round=k - 1, in_space=space_tids)
         except ValueError as e:
             raise StageError(f"정지 규칙을 평가할 수 없다: {e}") from None
 
@@ -832,7 +1059,7 @@ class StageD(StageC):
             except ValueError as e:
                 raise StageError(f"후보를 처리 등록부에 넣을 수 없다: {e}") from None
             arms.append(RoundArm(arm_id=f"R{k}-{name}", role="CANDIDATE", treatment_id=rec.treatment_id,
-                                 setpoints=rec.setpoints))
+                                 setpoints=rec.setpoints, source="D_CANDIDATE"))
         return arms, reg
 
     def _evidence_by_factor(self, space: SearchSpace, db2: dict, k: int) -> tuple[dict[str, list[str]], set[str]]:
@@ -935,7 +1162,11 @@ class StageD(StageC):
                 raise StageError(f"직접 수정할 수 있는 처리는 후보뿐이다: {row}")
             if d is None:
                 raise StageError(f"탐색 공간 밖 요인은 바꿀 수 없다: {row}")
-            if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(float(v)):
+            try:
+                ok = not isinstance(v, bool) and isinstance(v, (int, float)) and math.isfinite(float(v))
+            except (OverflowError, ValueError):       # 아주 큰 정수는 float로 바꿀 수 없다
+                ok = False
+            if not ok:
                 raise StageError(f"직접 수정 값이 수가 아니다: {row}")
             if abs(float(v) - float(a.setpoints[d.setpoint_key])) < d.step / 2:
                 # 에이전트2 수정안의 NO_CHANGE와 같은 기준. 바뀌지 않는 값을 연구원 수정으로 기록하면 그 처리의
@@ -960,19 +1191,36 @@ class StageD(StageC):
         inc_arm = arms.get(f"R{k}-INC") or arms[f"R{k}-CTL"]
         new_arms = dict(arms)
         scores: dict[str, object] = {}
+        conservative = bool(prop.trust_box and prop.trust_box.mode == "CONSERVATIVE")
         for arm_id, ch in changes.items():
             pt = {**arms[arm_id].setpoints, **ch}
+            # 등록부는 값을 간격 격자로 반올림해 저장한다. 원래 값과 반올림한 값(실제로 등록·재배되는 값)을 모두
+            # 하드 필터로 검사한다(임계값 바로 아래 값이 반올림되어 부작용 규칙 위로 올라가는 경우, D 검수 2026-12-12)
+            snapped = {**pt, **{d.setpoint_key: sp.snap(pt[d.setpoint_key], d.step, d.control_value)
+                                for d in space.dimensions}}
             details: list[str] = []
             hits = sp.point_blocks(pt, space, prop.trust_box, measured, inp, base, form, tank_per_shelf=tank,
                                    details=details)
+            hits += [h for h in sp.point_blocks(snapped, space, prop.trust_box, measured, inp, base, form,
+                                                tank_per_shelf=tank, details=details) if h not in hits]
             if hits:
                 raise StageError(f"{arm_id} 수정 점이 하드 필터 {hits}에 걸린다: {details}")
             s = acquire.score_points(snap, [pt], inc_arm.setpoints, space, form, inp, measured=measured,
                                      lod_rel_pct=self.catalog.rules.feasibility.below_lod_relative_pct,
                                      mde=prop.power.get("mde"),
-                                     mode="CONSERVATIVE" if (prop.trust_box and prop.trust_box.mode == "CONSERVATIVE")
-                                     else "NORMAL")[0]
-            need = [f for f in s.flags if f in acquire.FLAGS_REQUIRE_ACK and f not in acks]
+                                     mode="CONSERVATIVE" if conservative else "NORMAL")[0]
+            # 결정론 후보가 지켜야 하는 선택 자격(6.4절)을 수정 점에도 적용한다. 자격 밖이면 플래그를 달고 확인을 받는다.
+            # 보수 모드에서는 사후 sd가 큰 점을 후보에서 빼고, EXPLOIT에서는 p_meet 하한이 있다(모두 예시값).
+            # 수정 점의 민감도(6.7절)는 다시 계산하지 않으므로 그 표시를 단다
+            extra = []
+            if conservative and s.max_sd is not None and s.max_sd > inp.posterior_sd_flag and "CR-UNCERTAIN" not in s.flags:
+                extra.append("CR-UNCERTAIN")
+            if prop.selection_mode == "EXPLOIT" and s.p_meet is not None and s.p_meet < inp.stop.p_meet_min:
+                extra.append("LOW_P_MEET")
+            extra.append("SENSITIVITY_NOT_COMPUTED")
+            s = s.model_copy(update={"flags": list(s.flags) + extra})
+            ack_flags = set(acquire.FLAGS_REQUIRE_ACK) | {"LOW_P_MEET"} | ({"CR-UNCERTAIN"} if conservative else set())
+            need = [f for f in s.flags if f in ack_flags and f not in acks]
             if need:
                 raise StageError(f"{arm_id} 수정 점에 확인(flag_acks)이 필요한 플래그 {need}가 생긴다")
             source = "RESEARCHER" if arm_id in researcher else "D_MODIFIED"
@@ -983,8 +1231,10 @@ class StageD(StageC):
                                        d_keys=[d.setpoint_key for d in space.dimensions])
             except ValueError as e:
                 raise StageError(f"수정 처리를 등록할 수 없다: {e}") from None
-            new_arms[arm_id] = arms[arm_id].model_copy(update={"treatment_id": rec.treatment_id,
-                                                               "setpoints": rec.setpoints})
+            # 이 차수 칸의 출처(등록부의 출처는 처음 등록의 것이라 다를 수 있다, 검토 safety-F06)
+            new_arms[arm_id] = arms[arm_id].model_copy(update={
+                "treatment_id": rec.treatment_id, "setpoints": rec.setpoints, "source": source,
+                "modified_by": by.get(arm_id, []) + researcher.get(arm_id, [])})
             scores[arm_id] = s
         tids = [a.treatment_id for a in new_arms.values()]
         if len(set(tids)) != len(tids):
@@ -997,6 +1247,7 @@ class StageD(StageC):
         for r in new_records:
             mods_out.append(r.model_copy(update={"model_score": scores[r.arm_id]}))
         new_prop = prop.model_copy(update={
+            "treatments_hash": content_hash(_dump([r for r in reg if r.first_round <= k])),
             "final_arms": [new_arms[a.arm_id] for a in prop.final_arms], "modifications": mods_out,
             "accepted_modifications": accepted + [r.modification_id for r in new_records],
             "trace": prop.trace + [f"수정 반영({reviewer}): {arm}: {ch} → {new_arms[arm].treatment_id}, 같은 스냅숏 "
@@ -1010,15 +1261,23 @@ class StageD(StageC):
 
     # ------------------------------------------------------------ 13. DESIGN v(k+1)
     @_command
-    def propose_design(self) -> Path:
+    def propose_design(self, redo: bool = False) -> Path:
         """NEXT_ROUND v(k)가 CONTINUE·CONFIRM_ROUND로 승인된 뒤 DESIGN v(k+1) 검수지(배치·측정 계획·사전 등록·
-        원장 예측·등록 예상 결과)."""
+        원장 예측·등록 예상 결과). 지금 NEXT_ROUND 승인으로 만든 DESIGN v(k+1)이 이미 승인되어 있으면 다시 만들지 않고
+        그 검수지를 돌려준다(다시 만들면 승인이 무효가 되고 원장에 새 순번 예측이 쌓인다). 다시 만들려면 redo=True."""
         k = self._current_round()
         nr = self._require("NEXT_ROUND", k)
         if nr.meta_option not in CONTINUE_OPTIONS:
             raise StageError(f"NEXT_ROUND v{k}가 {nr.meta_option}이라 차수를 설계하지 않는다")
         if self._started_runs_d(k):
             raise StageError(f"{k}차수 작기를 시작한 뒤에는 설계를 바꿀 수 없다")
+        self._guard_later(k, f"DESIGN v{k + 1}")
+        choice = self._recheck_choice(k, nr)
+        problem = self._deadline_problem(k, nr.meta_option)
+        if problem:
+            raise StageError(problem)
+        if not redo and self.approved("DESIGN", k + 1) is not None and self.sheet_path("DESIGN", k + 1).exists():
+            return self.sheet_path("DESIGN", k + 1)
         prop = self._proposal(k)
         inp = self.d_input()
         form = self.form
@@ -1106,11 +1365,17 @@ class StageD(StageC):
                     acc_map.setdefault(m.arm_id, []).append(m.modification_id)
         expected = slots.register_expectations(prop.expected, acc_map, researcher_arms,
                                                {a.arm_id: a.treatment_id for a in arms})
+        ev = prop.stop_eval
+        choice_note = (f"NEXT_ROUND v{k} 선택 {nr.meta_option}" + (f"({nr.meta_target})" if nr.meta_target else "")
+                       + f", 권고 {ev.recommendation}" + (f"({ev.target_treatment})" if ev.target_treatment else "")
+                       + (" — 권고와 다른 선택(override_of_recommendation)" if choice["override_of_recommendation"]
+                          else ""))
         design = RoundDesign(
             design_id=design_id, round_no=k, kind=kind, next_round_review_id=nr.review_id, arms=arms, runs=runs,
             randomization=rand, sample_plan=splan, preregistration=prereg, plan_hash=p_hash, predictions=preds,
             predictions_hash=predictions_hash(preds), expected=expected,
-            trace=[f"{nr.meta_option}: {kind} {len(runs)}작기(작기 {runs[0].run_no}~{runs[-1].run_no}), 배치 시드 "
+            trace=[choice_note,
+                   f"{nr.meta_option}: {kind} {len(runs)}작기(작기 {runs[0].run_no}~{runs[-1].run_no}), 배치 시드 "
                    f"{rand['seed']}(예시)", f"원장 예측 {len(preds)}개(관측 잡음 배수 {mult:.4g}, 예시 설계)",
                    f"에이전트2 예상 {len(expected)}개 등록(채점 {sum(e.status == 'REGISTERED' for e in expected)}개)"]
             + ([] if metrics else ["대리 모델이 없거나 MODEL_FAILED라 원장 예측이 없다"]))
@@ -1156,6 +1421,7 @@ class StageD(StageC):
     def analyze_round(self) -> Path:
         """원장 검증 → 측정 모형 판정(analysis.analyze_round) → 에이전트3 → INTERPRETATION v(k) 검수지."""
         k = self._current_round()
+        self._guard_later(k, f"{k}차수 보고서·INTERPRETATION v{k}")
         nr = self._require("NEXT_ROUND", k)
         if nr.meta_option not in CONTINUE_OPTIONS:
             raise StageError(f"NEXT_ROUND v{k}가 {nr.meta_option}이라 분석할 차수가 없다")
@@ -1171,7 +1437,7 @@ class StageD(StageC):
             except StageError:
                 raise StageError(f"작기 {r.run_no}: 잠금 승인이 없다. 그 차수의 모든 잠금이 승인되어야 한다") from None
             locks.append(f"LOCK-{rec.version:06d}@v{rec.version}")
-        gate = self._ledger_gate(design, start_at=self._round_start_time(k))
+        gate = self._round_gate(k)
         if not gate["ok"]:
             raise StageError(f"LEDGER_TAMPERED: 원장 검증에 실패해 분석하지 않는다: {gate['problems']}")
         inp = self.d_input()
@@ -1215,17 +1481,62 @@ class StageD(StageC):
                     "고칠 것이 있으면 거부하고 사유를 남긴다(수정 항목 없음)"})
 
     # ------------------------------------------------------------ 15. 인계·중단 보고
-    def _terminal(self, options: tuple[str, ...]):
+    def _terminal(self, options: tuple[str, ...], name: str):
         k = self._current_round()
+        later = sorted({r.version for r in self.reviews()
+                        if r.kind == "NEXT_ROUND" and r.version > k and r.decision in APPROVED_DECISIONS})
+        if later:
+            raise StageError(f"상위 승인 무효: NEXT_ROUND v{later[-1]}까지 승인 기록이 있는데 지금 유효한 승인 사슬로는 "
+                             f"{k}차수다. 무효가 된 승인: {self._invalid_chain() or '없음'}")
         nr = self._require("NEXT_ROUND", k)
         if nr.meta_option not in options:
             raise StageError(f"NEXT_ROUND v{k}의 결정이 {nr.meta_option}이다({'/'.join(options)} 승인 뒤에만)")
-        return k, nr
+        # 승인 기록의 선택(meta_option·meta_target·flag_acks)을 정지 평가로 다시 검사한다(기록만 믿지 않는다)
+        choice = self._recheck_choice(k, nr)
+        # 서로 모순되는 종료 산출물을 함께 두지 않는다(같은 종류의 재실행은 같은 승인일 때만)
+        for f, rid in self._terminal_files().items():
+            if f != name or rid != nr.review_id:
+                raise StageError(f"이미 다른 종료 산출물 {f}(NEXT_ROUND 승인 {rid})이 있다. 지금 승인 {nr.review_id}와 "
+                                 "모순되는 종료 산출물을 만들지 않는다")
+        return k, nr, choice
+
+    def _decided_option(self) -> str | None:
+        """지금 차수 NEXT_ROUND 승인의 메타 옵션(없으면 None). 종료 산출물 파일 이름을 고를 때만 쓴다."""
+        nr = self.approved("NEXT_ROUND", self._current_round())
+        return nr.meta_option if nr is not None else None
+
+    def _recheck_choice(self, k: int, nr) -> dict:
+        """승인된 NEXT_ROUND v(k)의 선택을 지금 next_round.json의 정지 평가로 다시 검사한다(8.6절, 실패하면 닫는다)."""
+        try:
+            return sr.check_choice(self._proposal(k).stop_eval, nr.meta_option, nr.meta_target, nr.reason,
+                                   nr.flag_acks or [])
+        except ValueError as e:
+            raise StageError(f"NEXT_ROUND v{k} 승인 기록의 선택({nr.meta_option}, {nr.meta_target})이 정지 평가와 "
+                             f"맞지 않는다: {e}") from None
+
+    def _deadline_problem(self, k: int, option: str | None) -> str | None:
+        """납기가 있을 때 다음 차수 열기(CONTINUE·CONFIRM_ROUND)를 오늘 날짜로 다시 검사한다(3.5·8.6절).
+        제안한 날에는 허용되었어도 그 뒤 날짜가 지나 조건을 넘으면 사유 문자열, 아니면 None."""
+        ev = self._proposal(k).stop_eval
+        b = ev.budget or {}
+        if not b.get("deadline") or option not in CONTINUE_OPTIONS:
+            return None
+        today = date.today().isoformat()
+        try:
+            now = sr._budget(sr.budget_inputs(self.d_input(), runs_started=b["runs_started"],
+                                              rounds_designed=b["rounds_designed"], today=today))
+        except (KeyError, ValueError) as e:
+            return f"납기 조건을 다시 계산할 수 없다: {e}"
+        need, end = (("R_rem_explore", "explore_end") if option == "CONTINUE" else ("R_rem_confirm", "confirm_end"))
+        if now[need] < 1:
+            return (f"납기 조건: 제안한 날({b.get('today')})에는 {option}이 허용되었지만 오늘({today}) 기준 다음 차수 종료 "
+                    f"예정 {now[end]}이 상한 {now['latest_round_end']}을 넘는다(예시 기간). next-round를 다시 실행한다")
+        return None
 
     @_command
     def handoff(self) -> Path:
         """FINALIZE 승인 뒤 E 단계로 넘기는 것(`d/handoff_e.json`, 8.7절)."""
-        k, nr = self._terminal(("FINALIZE",))
+        k, nr, choice = self._terminal(("FINALIZE",), "d/handoff_e.json")
         prop = self._proposal(k)
         inp = self.d_input()
         form = self.form
@@ -1233,6 +1544,14 @@ class StageD(StageC):
         fid = nr.meta_target
         if fid not in regm:
             raise StageError(f"확정 처리 {fid}가 처리 등록부에 없다")
+        # 확정 처리 설정값은 NEXT_ROUND v(k) 검수 대상(first_round ≤ k인 등록부 행)이어야 하고, 그 처리를 쓴 승인된
+        # D 설계가 있으면 그 설계의 값과 같아야 한다(D 검수 2026-12-12)
+        if regm[fid].first_round > k:
+            raise StageError(f"확정 처리 {fid}의 등록 차수가 {k}차수 뒤다(NEXT_ROUND v{k} 검수 대상이 아니다)")
+        for j in range(2, k):
+            for a in self._design_d(j).arms:
+                if a.treatment_id == fid and not _same_setpoints(a.setpoints, regm[fid].setpoints):
+                    raise StageError(f"확정 처리 {fid}의 등록부 설정값이 승인된 {j}차수 설계와 다르다")
         space = prop.search_space
         snap = self._snapshot_d(k)
         runs = self._rounds_runs(k)
@@ -1260,9 +1579,12 @@ class StageD(StageC):
             validity_inputs={"tested_levels_range": tested, "fixed_conditions": space.fixed_setpoints if space else {},
                              "cultivar": self.plan.cultivar, "protocol_hash": phash, "duration_days": duration,
                              "intensity_reference": inp.intensity_reference,
-                             "evidence_db_v2_hash": content_hash(self.approved_db_v2()),
+                             "evidence_db_v2_hash": self._db_v2_hash(),
                              "rounds_meeting": settings.get("M"), "meet_rounds": settings.get("meet_rounds"),
                              "pooled_desirability": pooled.get(fid), "next_round_review_id": nr.review_id,
+                             "recommendation": prop.stop_eval.recommendation,
+                             "recommended_target": prop.stop_eval.target_treatment,
+                             "override_of_recommendation": choice["override_of_recommendation"],
                              "recommended_e_design": "2작기 교차(확정 처리 대 대조군) + 관능(예시)",
                              "acceptance_module": "herb_ai.stage_d.acceptance", "is_example": True},
             stop_eval_hash=content_hash(prop.stop_eval), interpretation_chain=chain, limitations=LIMITATIONS)
@@ -1273,12 +1595,13 @@ class StageD(StageC):
     @_command
     def stop_report(self) -> Path:
         """STOP이면 `d/stop_report.json`(생장 가이드 없음, 명세 B11), ADJUST_TARGET이면 `d/adjust_target.json`."""
-        k, nr = self._terminal(("STOP", "ADJUST_TARGET"))
+        name = "d/adjust_target.json" if self._decided_option() == "ADJUST_TARGET" else "d/stop_report.json"
+        k, nr, choice = self._terminal(("STOP", "ADJUST_TARGET"), name)
         prop = self._proposal(k)
         ev = prop.stop_eval
         base = {"round_no": k, "next_round_review_id": nr.review_id, "decision": nr.meta_option,
                 "recommendation": ev.recommendation, "reason_code": ev.reason_code,
-                "override_of_recommendation": nr.meta_option != ev.recommendation, "reason": nr.reason,
+                "override_of_recommendation": choice["override_of_recommendation"], "reason": nr.reason,
                 "stop_eval_hash": content_hash(ev), "is_example": True}
         if nr.meta_option == "ADJUST_TARGET":
             out = {**base, "d_floor": ev.gates.get("d_floor"), "aroma_distance_max": ev.gates.get("aroma_distance_max"),
@@ -1310,7 +1633,7 @@ class StageD(StageC):
         k = 2
         while self._p(_rp(k, "design")).exists():
             d = self._design_d(k)
-            designs[d.design_id] = self._ledger_gate(d, start_at=self._round_start_time(k))
+            designs[d.design_id] = self._round_gate(k)
             k += 1
         return {**out, "designs": designs}
 
@@ -1334,13 +1657,22 @@ class StageD(StageC):
             d = self._require("DESIGN", k + 1)
             design = self._design_d(k)
             locks = {str(r.run_no): self._lock_id(r.run_no) for r in design.runs}
-            gate = self._ledger_gate(design, start_at=self._round_start_time(k))
+            gate = self._round_gate(k)
             return {"design_review_id": d.review_id, "lock_review_ids": locks, "report": self._read(_rp(k, "report")),
                     "judgments": self._read(_rp(k, "judgments")),
                     "ledger_check": {x: gate[x] for x in ("ok", "problems", "n_predictions")}}
         if (kind == "EVIDENCE_TABLE" and version >= 3) or (kind == "TARGET" and version >= 4):
             raise StageError(f"D 단계에서는 {kind} v{version}을 만들지 않는다")
         return super()._artifact(kind, version)
+
+    def _db_v2_hash(self) -> str:
+        """지금 승인에 맞는 근거 DB v2의 내용 해시. 저장 시각(saved_at)과 v1 파일 해시(supersedes.hash, v1 저장 시각에
+        따라 바뀐다)는 뺀다. 같은 내용을 다시 저장하기만 해도 D 승인이 모두 무효가 되던 것을 막는다(D 검수 2026-12-12).
+        v1과의 연결은 approved_db_v2가 계속 검사하고, v1 승인 ID는 EVIDENCE_TABLE v2 검수 대상에 들어 있다."""
+        db = self.approved_db_v2()
+        body = {k: v for k, v in db.items() if k not in ("saved_at", "supersedes")}
+        body["supersedes_file"] = (db.get("supersedes") or {}).get("file")
+        return content_hash(body)
 
     def _next_round_artifact(self, k: int) -> dict:
         """NEXT_ROUND v(k) 검수 대상(9.1절)."""
@@ -1358,9 +1690,11 @@ class StageD(StageC):
         if d_in is None or nxt.get("d_input_hash") != content_hash(StageDInput.model_validate(d_in)):
             raise StageError("D 입력이 제안을 만든 뒤 바뀌었다")
         locks = {str(n): self._lock_id(n) for n in self._rounds_runs(k)}
-        treatments = [r for r in self._read(TREATMENTS, []) if r.get("first_round", 1) <= k]
+        # 처리 ID가 겹치는 등록부는 계산하지 않는다(실패하면 닫는다). 행의 first_round로 이 차수 이후 행을 빼는 것은
+        # 다음 차수 제안이 행을 더해도 이 승인이 살아 있게 하려는 것이고, ID가 유일하므로 같은 ID를 숨길 수 없다
+        treatments = [r for r in _unique_registry(self._read(TREATMENTS, [])) if r.get("first_round", 1) <= k]
         out = {"previous_interpretation_review_id": prev.review_id, "evidence_table_v2_review_id": e2.review_id,
-               "evidence_db_v2_hash": content_hash(self.approved_db_v2()), "target3_review_id": t3.review_id,
+               "evidence_db_v2_hash": self._db_v2_hash(), "target3_review_id": t3.review_id,
                "d_input": d_in, "lock_review_ids": locks, "treatments": treatments, "next_round": nxt,
                "surrogate": self._read(_rp(k, "surrogate"))}
         if k >= 3:
@@ -1410,13 +1744,24 @@ class StageD(StageC):
     def apply_review(self, kind: str, version: int):
         self._memo_clear()
         self._pending_acks = None
+        self._pending_choice = None
+        n_before = len(self.reviews())
         try:
             rec = super().apply_review(kind, version)
         finally:
             self._memo_clear()
+        if len(self.reviews()) == n_before:      # 같은 검수지 재반영(새 기록 없음): 원장 등록도 이미 했다
+            return rec
         if kind == "DESIGN" and version >= 3 and rec.decision != "REJECTED":
             self._register_predictions(version - 1)
         return rec
+
+    def _review_extra(self, kind: str, version: int, sheet: dict) -> dict:
+        """NEXT_ROUND(v ≥ 2) 승인 기록에 권고와 다른 선택인지(override_of_recommendation, 8.6절)를 남긴다."""
+        choice = getattr(self, "_pending_choice", None)
+        if kind == "NEXT_ROUND" and version >= 2 and sheet.get("decision") != "REJECTED" and choice:
+            return {"override_of_recommendation": bool(choice["override_of_recommendation"])}
+        return {}
 
     def _check_sheet(self, kind: str, version: int, sheet: dict) -> None:
         edits = sheet.get("edits") or {}
@@ -1428,6 +1773,10 @@ class StageD(StageC):
                 raise StageError("NEXT_ROUND는 v2부터다")
             if self._started_runs_d(version):
                 raise StageError(f"{version}차수 작기를 시작한 뒤에는 NEXT_ROUND v{version}를 다시 승인할 수 없다")
+            done = self._terminal_files()
+            if done:
+                raise StageError(f"D 종료 산출물 {sorted(done)}을 만든 뒤에는 NEXT_ROUND v{version}를 다시 결정할 수 없다"
+                                 "(모순되는 종료 산출물이 함께 남는다)")
             if set(edits) - set(EDIT_KEYS):
                 raise StageError(f"NEXT_ROUND에서 고칠 수 있는 항목은 {EDIT_KEYS}뿐이다")
             for rows in edits.values():
@@ -1445,10 +1794,13 @@ class StageD(StageC):
                     raise StageError("수정안 채택·직접 수정은 meta_option이 CONTINUE일 때만 받는다")
                 ev = self._proposal(version).stop_eval
                 try:
-                    sr.check_choice(ev, opt, sheet.get("meta_target"), sheet.get("reason"),
-                                    sheet.get("flag_acks") or [])
+                    self._pending_choice = sr.check_choice(ev, opt, sheet.get("meta_target"), sheet.get("reason"),
+                                                           sheet.get("flag_acks") or [])
                 except ValueError as e:
                     raise StageError(str(e)) from None
+                problem = self._deadline_problem(version, opt)
+                if problem:
+                    raise StageError(problem)
                 self._pending_acks = list(sheet.get("flag_acks") or [])
         if kind == "DESIGN" and version >= 3:
             if self._started_runs_d(version - 1):
@@ -1456,6 +1808,10 @@ class StageD(StageC):
             if any(edits.get(x) for x in edits):
                 raise StageError("DESIGN에는 수정 항목이 없다. 고칠 것이 있으면 거부하고 NEXT_ROUND를 다시 연다")
             if decision != "REJECTED":
+                nr = self._require("NEXT_ROUND", version - 1)
+                problem = self._deadline_problem(version - 1, nr.meta_option)
+                if problem:
+                    raise StageError(problem)
                 self._precheck_ledger(version - 1)
         if kind == "INTERPRETATION" and version >= 2 and any(edits.get(x) for x in edits):
             raise StageError("INTERPRETATION에는 수정 항목이 없다. 고칠 것이 있으면 거부하고 사유를 남긴다")
@@ -1479,24 +1835,31 @@ class StageD(StageC):
         return super()._apply_edits(kind, edits, reviewer)
 
     def _relock_downstream(self, run_no: int) -> list[str]:
-        """그 작기 차수(C면 1)의 INTERPRETATION이 승인된 뒤 다시 잠그면 STALE이 될 하류 승인(없으면 빈 목록)."""
-        scope = self.run_scope(run_no)
-        if scope.lock_version() is None:
-            return []
+        """그 작기 차수(C면 1)의 INTERPRETATION에 승인 기록이 있으면 다시 잠그거나 자료를 다시 넣을 때 STALE이 될(또는
+        이미 무효인) 하류 승인 목록(없으면 빈 목록). 지금 유효한지가 아니라 승인 기록이 있었는지로 판단한다.
+        먼저 잠금을 무효로 만든 뒤(같은 자료 재등록, 파일 삭제 등) force 없이 다시 잠그는 길을 막는다(D 검수 2026-12-12)."""
         k = self._round_of_run(run_no)
-        if self.approved("INTERPRETATION", k) is None:
+        if not self._ever_approved("INTERPRETATION", k):
             return []
         out = [f"INTERPRETATION v{k}"]
-        if k == 1 and self.approved("EVIDENCE_TABLE", 2):
+        if k == 1 and self._ever_approved("EVIDENCE_TABLE", 2):
             out.append("EVIDENCE_TABLE v2")
         j = max(2, k + 1)
         while True:
             found = [f"{kind} v{v}" for kind, v in (("NEXT_ROUND", j), ("DESIGN", j + 1), ("INTERPRETATION", j))
-                     if self.approved(kind, v)]
+                     if self._ever_approved(kind, v)]
             if not found:
                 return out
             out += found
             j += 1
+
+    def _relock_blocked(self, run_no: int) -> str | None:
+        """force로도 다시 잠글 수 없는 경우의 사유(없으면 None). 다음 차수 작기를 이미 시작했거나 D 종료 산출물이 있으면
+        다시 잠근 뒤 하류 NEXT_ROUND를 다시 만들 수 없다(차수 시작 뒤 재제안 거부, 종료 뒤 재결정 거부). 그대로 두면 D가
+        영구히 멈추므로 막는다(설계 9.3절의 두 규칙이 겹치는 곳, D 검수 2026-12-12. 복구 절차는 설계 결정이 필요하다)."""
+        k = self._round_of_run(run_no)
+        later = self._later_activity(max(1, k))
+        return f"뒤 차수 활동 {later}이 있어 다시 잠글 수 없다" if later else None
 
     # ------------------------------------------------------------ 상태
     @_command
@@ -1528,5 +1891,20 @@ class StageD(StageC):
             started = sum(len(self._started_runs_d(j)) for j in range(2, k))
             designed = sum(1 for j in range(2, k) if has and self.approved("DESIGN", j + 1))
             d["remaining"] = {"runs": inp.max_runs - started, "rounds": inp.max_rounds - designed}
+        terminal = self._terminal_files()
+        if terminal:
+            d["terminal"] = {name: {"next_round_review_id": rid, "current": self._terminal_current(rid)}
+                             for name, rid in terminal.items()}
         s["D"] = d
         return s
+
+    def _terminal_current(self, review_id: str | None) -> bool:
+        """종료 산출물이 기록한 NEXT_ROUND 승인 ID가 지금도 유효한 승인인가(E 단계·GUIDE_RELEASE가 읽기 전에 확인한다)."""
+        rec = next((r for r in self.reviews() if r.review_id == review_id and r.kind == "NEXT_ROUND"), None)
+        cur = self.approved("NEXT_ROUND", rec.version) if rec is not None else None
+        return cur is not None and cur.review_id == review_id
+
+    def verify_terminal(self) -> dict[str, bool]:
+        """있는 D 종료 산출물마다 기록한 NEXT_ROUND 승인이 지금도 유효한지(8.7절 인계 파일을 읽는 쪽이 먼저 부른다)."""
+        with self._memo_scope():
+            return {name: self._terminal_current(rid) for name, rid in self._terminal_files().items()}

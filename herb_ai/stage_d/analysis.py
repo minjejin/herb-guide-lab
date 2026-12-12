@@ -7,9 +7,14 @@
   - 강도비 I: 같은 차수 대조군 대비 log 강도 대비(작기 안 대비) → exp. 대조군의 강도비는 정의상 1이다.
   - 생체중 y: 처리 최소제곱 평균, 분산 = 모형 분산 + σ_run²/J_r, t(min(ν_ω, ν_run)).
   - 향 거리 d: 성분별 최소제곱 평균 조성과 목표의 Aitchison 거리. 성분별 평균을 (모형 분산 + σ_run²/J_r)와
-    t(min(ν_ω, ν_run)) 척도로 2,000회(예시, 시드 고정) 뽑은 거리의 2.5·97.5% 분위.
+    t(min(ν_ω, ν_run)) 척도로 2,000회(예시, 시드 고정) 뽑은 거리 표본의 97.5% 분위 q를 쓴다.
+    상한 = max(q, d̂), 하한 = min(d̂, max(0, 2·d̂ − q))(기본 붓스트랩 하한). 거리는 노름이라 표본이 위로 치우치므로
+    백분위 하한을 그대로 쓰면 거짓 FAILS가 명목보다 잦다(검토 stats-D-STAT-01).
+  - 측정 모형의 계수 행렬 순위가 모자라면(예: 유든 차수에서 단위 하나 손실) 선반 효과를 이전 차수 합동 적합의
+    추정값(분산 포함)을 사전 관측으로 더해 다시 맞춘다. 그래도 구간을 낼 수 없는 처리는 HOLD_MODEL로 보류한다.
 - 비교: 같은 차수 처리 최소제곱 평균의 다변량 t 표본(척도 ν/χ²_ν를 결과에 공통으로, 결과 사이 상관 0)으로
-  바람직도 D(같은 차수 대조군 기준)를 계산한다. P(D_a > D_b) ≥ 0.9이고 E[ΔD] ≥ 0.02면 BETTER, P ≤ 0.1이면 WORSE,
+  바람직도 D(같은 차수 대조군 기준)를 계산한다. P = P(ΔD > 0) + 0.5·P(ΔD = 0)(동률 표본은 반씩 센다. 두 처리
+  모두 점수가 0이나 1로 잘린 표본은 어느 쪽도 낫지 않다)이고, P ≥ 0.9이고 E[ΔD] ≥ 0.02면 BETTER, P ≤ 0.1이면 WORSE,
   그 밖은 UNDETERMINED, 한쪽이라도 HELD면 HELD(문턱은 `StopRuleSpec` 예시값).
 - 원장 채점은 `ledger.score`, 에이전트2 예상 채점은 C `score_expectations`를 처리별로 걸러 쓴다.
 - 숫자 표 ID: `N:R{k}:{처리}:{지표}`, 효과 `EFF-D:R{k}:{처리}:{결과}`, 비교 `CMP-D:R{k}:{a}:{b}`.
@@ -38,7 +43,7 @@ from herb_ai.stage_d import acceptance as acc
 from herb_ai.stage_d.layout import planned_counts
 from herb_ai.stage_d.ledger import score as ledger_score
 from herb_ai.stage_d.stats import (
-    OlsFit, RoundFit, _unit_design, cholesky_jitter, contrast, fit_ols, round_fit, t_quantile_exact,
+    OlsFit, RoundFit, _unit_design, cholesky_jitter, contrast, fit_ols, round_fit, shelf_effects, t_quantile_exact,
 )
 from herb_ai.stage_d.surrogate import desirability_array, draw_coefficients, phi, point_z, sample_seed_rng
 
@@ -50,6 +55,8 @@ DISPLAY_DIGITS = {"dist": 3, "fw": 1, "int": 3, "D": 3, "lnrr": 3, "p": 3, "dD":
 PLANT_LEVEL_NOTE = ("식물 단위 구간은 식물을 반복으로 센 참고값이다(가반복). 판정에는 단위 구간과 식물 단위 구간을 "
                     "모두 덮는 구간을 쓴다")
 _SAME_TOL = 1e-9
+TIE_TOL = 1e-12                  # 바람직도 차이가 이 값 이하면 동률로 본다(부동소수 허용 오차)
+TIE_NOTE_SHARE = 0.5             # 예시: 동률 표본 비율이 이보다 크거나 같으면 비교 추적에 경고를 단다
 
 
 # ---------------------------------------------------------------- 작은 도구
@@ -104,6 +111,24 @@ def _log_dist(logp: np.ndarray, log_target: np.ndarray) -> np.ndarray:
     K = a.shape[1]
     d2 = np.sum(a * a, axis=1) - np.sum(a, axis=1) ** 2 / K
     return np.sqrt(np.maximum(d2, 0.0))
+
+
+def distance_interval(means, variances, df: int, log_target: np.ndarray, n: int, rng: np.random.Generator,
+                      level: float) -> tuple[float, float]:
+    """향 거리 판정 구간(설계 8.2절, 검토 stats-D-STAT-01). means·variances: 성분별 log 최소제곱 평균과 그 분산.
+
+    성분별 평균을 다변량 t(df)로 n회 뽑아 거리 표본을 만들고, q = 그 거리의 (1 + level)/2 분위라 할 때
+    상한 = max(q, d̂), 하한 = min(d̂, max(0, 2·d̂ − q))(기본 붓스트랩 하한)이다. d̂은 평균 조성의 거리(점추정)다.
+    거리는 노름이라 추정값 주변 표본의 거리가 위로 치우친다(점추정 0이어도 표본 거리는 0보다 크다). 백분위 하한을
+    그대로 쓰면 하한이 점추정과 참값보다 커져 거짓 FAILS가 명목보다 잦다. 기본 붓스트랩 하한은 그 치우침을 되돌리고
+    점추정을 넘지 않는다. 상한은 백분위 그대로라 보수적이다(거짓 MEETS 쪽은 바꾸지 않는다)."""
+    mu = np.asarray(means, dtype=float)
+    x = _draw(mu, np.diag(np.maximum(np.asarray(variances, dtype=float), 0.0)), df, n, rng)
+    d = _log_dist(x, log_target)
+    dh = float(_log_dist(mu.reshape(1, -1), log_target)[0])
+    hi = max(float(np.quantile(d, 0.5 + level / 2.0)), dh)
+    lo = min(dh, max(0.0, 2.0 * dh - hi))
+    return lo, hi
 
 
 # ---------------------------------------------------------------- 식물 단위(가반복) 적합
@@ -172,8 +197,10 @@ def _arm_counts(spec: _Arm, used: list[UnitSummary], expected: dict[tuple[int, s
 def _block(units: list[UnitSummary], variance: dict[str, VarianceEstimate], specs: list[_Arm], control_arm: str,
            form: PurposeForm, d_input: StageDInput, *, round_no: int, seed_key: int,
            expected: dict[tuple[int, str], str] | None, planned: dict[tuple[int, str], int],
-           invalid_runs: Iterable[int] = (), reference_intensity: float | None = None) -> _Block:
-    """한 차수 자료(유든·확인 차수, 또는 C 조건 하나의 교차 쌍)의 처리별 판정."""
+           invalid_runs: Iterable[int] = (), reference_intensity: float | None = None,
+           shelf_prior: dict[str, dict[str, tuple[float, float]]] | None = None) -> _Block:
+    """한 차수 자료(유든·확인 차수, 또는 C 조건 하나의 교차 쌍)의 처리별 판정.
+    shelf_prior: 이전 차수 합동 적합의 선반 효과(`stats.shelf_effects`). 순위가 모자랄 때만 쓴다."""
     invalid = {int(r) for r in invalid_runs}
     arm_of = {s.treatment_id: s.arm_id for s in specs}
     by_arm = {s.arm_id: s for s in specs}
@@ -191,11 +218,14 @@ def _block(units: list[UnitSummary], variance: dict[str, VarianceEstimate], spec
     q = _Q(d_input.acceptance_ci)
     fit = None
     try:
-        fit = round_fit(used, var_used, arm_of, control_arm=control_arm) if used else None
+        fit = (round_fit(used, var_used, arm_of, control_arm=control_arm, shelf_prior=shelf_prior)
+               if used else None)
     except ValueError as e:
         trace.append(f"측정 모형을 맞추지 못했다: {e}")
     if fit is not None and fit.failed:
         trace.append(f"적합하지 못한 결과: {fit.failed}")
+    if fit is not None and fit.shelf_prior_used:
+        trace.append(f"선반 효과 사전으로 맞춘 결과(식물 단위 구간 없음): {fit.shelf_prior_used}")
     plant: dict[str, _PlantFit] = {}
     if fit is not None:
         for o in fit.outcomes:
@@ -204,7 +234,6 @@ def _block(units: list[UnitSummary], variance: dict[str, VarianceEstimate], spec
             if pf is not None:
                 plant[o] = pf
     ofs = fit.outcomes if fit is not None else {}
-    lo_q, hi_q = (1 - d_input.acceptance_ci) / 2, 1 - (1 - d_input.acceptance_ci) / 2
 
     # ---- 처리별 지표 구간
     def contrast_iv(o, arm):
@@ -252,11 +281,8 @@ def _block(units: list[UnitSummary], variance: dict[str, VarianceEstimate], spec
         n = d_input.acceptance_draws
 
         def mc(means, vs, df, part):
-            x = _draw(np.array(means), np.diag(np.maximum(vs, 0.0)), df, n, _seed(d_input, round_no, seed_key, 1,
-                                                                                    idx, part))
-            d = _log_dist(x, lt)
-            lo, hi = np.quantile(d, [lo_q, hi_q])
-            return float(lo), float(hi)
+            return distance_interval(means, vs, df, lt, n, _seed(d_input, round_no, seed_key, 1, idx, part),
+                                     d_input.acceptance_ci)
 
         unit = mc(means_u, vars_u, min(dfs_u), 0)
         pl = mc(means_p, vars_p, min(dfs_p), 1) if len(means_p) == len(tkeys) else None
@@ -324,6 +350,16 @@ def _block(units: list[UnitSummary], variance: dict[str, VarianceEstimate], spec
         holds[s.arm_id] = acc.hold_reason(c["valid"], c["shelves"], c["n_gcms"], c["n_planned"],
                                           d_input.min_sample_share, d_input.min_gcms_samples,
                                           lock_valid=c["lock_valid"])
+        if holds[s.arm_id] is None:
+            # 자료는 충분한데 측정 모형이 구간을 내지 못한 경우도 사유 코드를 남긴다(검토 stats-D-STAT-04)
+            r = raw[s.arm_id]
+            gone = [name for name, iv in (("aroma_distance", r["dist"]), ("fresh_weight", r["fw"]),
+                                          ("intensity_ratio", r["int"]))
+                    if iv is None or iv.lo is None or iv.hi is None]
+            if gone:
+                why = (f"적합 실패 {dict(sorted(fit.failed.items()))}" if fit is not None and fit.failed
+                       else "측정 모형을 맞추지 못함" if fit is None else "합동 분산 또는 대조군 자료 없음")
+                holds[s.arm_id] = f"HOLD_MODEL: 측정 모형으로 구간을 낼 수 없는 지표 {gone}({why})"
     if holds[control_arm]:
         for s in specs:
             if s.arm_id != control_arm:
@@ -465,17 +501,23 @@ def _compare(block: _Block, a_arm: str, b_arm: str, d_input: StageDInput, compar
     if dD.size == 0:
         return RoundComparison(**base, prob_a_better=None, mean_delta=None, result="HELD", draws=0,
                                trace=["바람직도 표본이 정의되지 않는다(대조군 거리 0)"])
-    p, e = float(np.mean(dD > 0)), float(np.mean(dD))
+    # 동률(ΔD = 0, 두 처리 모두 점수가 0이나 1로 잘린 표본)은 어느 쪽도 낫지 않으므로 반씩 센다(검토 stats-D-STAT-05)
+    tie = np.abs(dD) <= TIE_TOL
+    p_tie = float(np.mean(tie))
+    p = float(np.mean(dD > TIE_TOL)) + 0.5 * p_tie
+    e = float(np.mean(dD))
     if p >= st.better_prob and e >= st.better_delta:
         res = "BETTER"
     elif p <= st.worse_prob:
         res = "WORSE"
     else:
         res = "UNDETERMINED"
-    return RoundComparison(**base, prob_a_better=p, mean_delta=e, result=res, draws=int(dD.size),
-                           trace=[f"P(ΔD > 0) = {p:.4f}, E[ΔD] = {e:.4f}; BETTER: P ≥ {st.better_prob} 그리고 "
-                                  f"E ≥ {st.better_delta}, WORSE: P ≤ {st.worse_prob}(예시). 다변량 t(ν = "
-                                  f"{block.draw_df}) {dD.size}회"])
+    trace = [f"P = P(ΔD > 0) + 0.5·P(ΔD = 0) = {p:.4f}(동률 비율 {p_tie:.4f}), E[ΔD] = {e:.4f}; BETTER: P ≥ "
+             f"{st.better_prob} 그리고 E ≥ {st.better_delta}, WORSE: P ≤ {st.worse_prob}(예시). 다변량 t(ν = "
+             f"{block.draw_df}) {dD.size}회"]
+    if p_tie >= TIE_NOTE_SHARE:
+        trace.append(f"표본의 {p_tie:.0%}가 동률(두 처리 모두 바람직도 점수가 잘림)이라 비교 정보가 적다")
+    return RoundComparison(**base, prob_a_better=p, mean_delta=e, result=res, draws=int(dD.size), trace=trace)
 
 
 # ---------------------------------------------------------------- 8.1~8.4 차수 판정
@@ -573,6 +615,21 @@ def interaction_check(block_results: dict[str, ArmRoundResult], specs: list[_Arm
             "is_example": True}
 
 
+def _prior_shelf_effects(prior_units: list[UnitSummary], variance: dict[str, VarianceEstimate], form: PurposeForm,
+                         control_id: str) -> dict[str, dict[str, tuple[float, float]]]:
+    """이전 차수(C·이전 D) 단위 전체로 맞춘 합동 M1의 선반 효과(추정값, 분산). 차수 판정 적합의 순위가 모자랄
+    때만 쓴다(`stats.round_fit`의 shelf_prior). 이전 단위가 없거나 맞출 수 없으면 빈 dict."""
+    if not prior_units or control_id not in {u.treatment_id for u in prior_units}:
+        return {}
+    var_used = {o: variance[o] for o in _outcomes(form) if o in variance}
+    try:
+        fit = round_fit(prior_units, var_used, {u.treatment_id: u.treatment_id for u in prior_units},
+                        control_arm=control_id)
+    except ValueError:
+        return {}
+    return shelf_effects(fit)
+
+
 def analyze_round(design: RoundDesign, units: Iterable[UnitSummary], variance: dict[str, VarianceEstimate],
                   registry: Iterable[TreatmentRecord], form: PurposeForm, d_input: StageDInput,
                   predictions: Iterable[LedgerPrediction], expectations: Iterable[RoundExpectation],
@@ -608,8 +665,10 @@ def analyze_round(design: RoundDesign, units: Iterable[UnitSummary], variance: d
         if arm is None or by_arm[arm].treatment_id != u.treatment_id:
             raise ValueError(f"작기 {u.run_no} 선반 {u.shelf_id}: 단위 처리 {u.treatment_id}가 설계 배치와 다르다")
     us = sorted(us, key=lambda u: (u.run_no, u.shelf_id))
+    shelf_prior = _prior_shelf_effects([u for u in units if 1 <= u.round_no < k], variance, form, control_id)
     block = _block(us, variance, specs, control_arm, form, d_input, round_no=k, seed_key=0, expected=expected,
-                   planned=planned, invalid_runs=invalid_lock_runs, reference_intensity=reference_intensity)
+                   planned=planned, invalid_runs=invalid_lock_runs, reference_intensity=reference_intensity,
+                   shelf_prior=shelf_prior)
     res = block.results
 
     # 비교
@@ -703,9 +762,12 @@ def analyze_round(design: RoundDesign, units: Iterable[UnitSummary], variance: d
         "분산(ω̂², ψ̂², σ̂_run²)은 직전 합동값으로 고정. t 분위수는 정확한 t(ν)",
         f"판정 구간: 양측 {d_input.acceptance_ci:.0%}, 단위 구간과 식물 단위 구간을 모두 덮는 구간",
         "강도비 = 같은 차수 대조군 대비(대조군 1), 생체중 = 최소제곱 평균(분산 + σ_run²/J), "
-        f"향 거리 = 성분별 최소제곱 평균 조성의 Aitchison 거리(몬테카를로 {d_input.acceptance_draws}회, 예시)",
-        f"비교: 다변량 t 표본 바람직도, BETTER = P ≥ {st.better_prob} 그리고 E[ΔD] ≥ {st.better_delta}, "
-        f"WORSE = P ≤ {st.worse_prob}(예시)",
+        f"향 거리 = 성분별 최소제곱 평균 조성의 Aitchison 거리(몬테카를로 {d_input.acceptance_draws}회, 예시. "
+        "상한 = 표본 거리 97.5% 분위, 하한 = max(0, 2·점추정 − 그 분위))",
+        "계수 행렬 순위가 모자라면 선반 효과를 이전 차수 합동 추정값으로 고정해 다시 맞추고, 그래도 구간이 없으면 "
+        "HOLD_MODEL로 보류",
+        f"비교: 다변량 t 표본 바람직도, P = P(ΔD > 0) + 0.5·P(ΔD = 0), BETTER = P ≥ {st.better_prob} 그리고 "
+        f"E[ΔD] ≥ {st.better_delta}, WORSE = P ≤ {st.worse_prob}(예시)",
         f"바람직도 기준점: 향 점수 0 = 대조군 거리 × {d_input.desirability['aroma_ref_multiple']}, "
         f"수량 점수 1 = 대조군 × {d_input.desirability['yield_ref_ratio']}(예시)",
         "대리 모델은 판정에 쓰지 않는다(원장 채점과 상호작용 확인 표시에만 예측을 쓴다)",
@@ -898,32 +960,44 @@ def pooled_desirability(units: Iterable[UnitSummary], variance: dict[str, Varian
 
 # ---------------------------------------------------------------- 숫자 표
 
+def _display(v: float, digits: int, side: str | None = None) -> float:
+    """표시 자릿수로 줄인 값. 점추정은 가장 가깝게 반올림하고, 구간 끝값은 바깥쪽으로 반올림한다
+    (하한은 내림, 상한은 올림). 그래서 기준을 넘지 못한 끝값이 표시에서 기준값과 같아 보이지 않는다
+    (예: 하한 39.97 g → 39.9, 검토 stats-D-STAT-06). 곱한 값의 부동소수 잡음은 9자리에서 지운다."""
+    if side is None:
+        return round(v, digits)
+    scale = 10 ** digits
+    x = round(v * scale, 9)
+    return (math.floor(x) if side == "lo" else math.ceil(x)) / scale
+
+
 def number_table(report: RoundReport | dict) -> dict[str, float]:
-    """에이전트3 숫자 표(설계 8.3절): ID `N:R{k}:{처리}:{지표}` → 표시 자릿수(DISPLAY_DIGITS, 예시)로 반올림한 값.
+    """에이전트3 숫자 표(설계 8.3절): ID `N:R{k}:{처리}:{지표}` → 표시 자릿수(DISPLAY_DIGITS, 예시)로 줄인 값.
+    점추정은 가장 가깝게 반올림하고, 구간 끝값(_lo·_hi)은 바깥쪽으로 반올림한다(`_display`).
     지표: dist·dist_lo·dist_hi(향 거리), fw·fw_lo·fw_hi(생체중 g), int·int_lo·int_hi(강도비), D(바람직도),
     lnrr_{결과}·lnrr_{결과}_lo·lnrr_{결과}_hi(효과), p_better_{b}·dD_{b}(비교, a 처리 행), z_{지표}(원장 z)."""
     r = report if isinstance(report, RoundReport) else RoundReport.model_validate(report)
     k = r.round_no
     out: dict[str, float] = {}
 
-    def put(tid, metric, v, kind):
+    def put(tid, metric, v, kind, side=None):
         if v is None or not math.isfinite(float(v)):
             return
-        out[f"N:R{k}:{tid}:{metric}"] = round(float(v), DISPLAY_DIGITS[kind])
+        out[f"N:R{k}:{tid}:{metric}"] = _display(float(v), DISPLAY_DIGITS[kind], side)
 
     for a in r.arms:
         for name, iv, kind in (("dist", a.aroma_distance, "dist"), ("fw", a.fresh_weight, "fw"),
                                ("int", a.intensity_ratio, "int")):
             if iv is not None:
                 put(a.treatment_id, name, iv.mean, kind)
-                put(a.treatment_id, f"{name}_lo", iv.lo, kind)
-                put(a.treatment_id, f"{name}_hi", iv.hi, kind)
+                put(a.treatment_id, f"{name}_lo", iv.lo, kind, "lo")
+                put(a.treatment_id, f"{name}_hi", iv.hi, kind, "hi")
         put(a.treatment_id, "D", a.desirability, "D")
     for e in r.effects:
         put(e.treatment_id, f"lnrr_{e.outcome}", e.lnrr, "lnrr")
         if e.ci95 is not None:
-            put(e.treatment_id, f"lnrr_{e.outcome}_lo", e.ci95[0], "lnrr")
-            put(e.treatment_id, f"lnrr_{e.outcome}_hi", e.ci95[1], "lnrr")
+            put(e.treatment_id, f"lnrr_{e.outcome}_lo", e.ci95[0], "lnrr", "lo")
+            put(e.treatment_id, f"lnrr_{e.outcome}_hi", e.ci95[1], "lnrr", "hi")
     for c in r.comparison:
         put(c.a_treatment, f"p_better_{c.b_treatment}", c.prob_a_better, "p")
         put(c.a_treatment, f"dD_{c.b_treatment}", c.mean_delta, "dD")

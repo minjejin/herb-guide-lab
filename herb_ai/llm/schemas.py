@@ -5,9 +5,9 @@
 """
 from __future__ import annotations
 
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 FORBIDDEN_FIELD_NAMES = frozenset({
     "approved", "approval", "execute", "command", "setpoint", "risk_level", "support_grade", "verdict",
@@ -149,12 +149,17 @@ class _StrictNum(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
 
 
+# 수치 필드는 엄격 모드로 받는다: 정수·실수만 받고 true/false, "0.08", "1_8" 같은 문자열은 스키마 오류다
+# (느슨한 모드는 true를 1.0으로, "1_8"을 18.0으로 바꿔 받아 설정값 제안으로 통과시켰다, D 검수 2026-12-12)
+StrictNumber = Annotated[float, Field(strict=True)]
+
+
 class RoundModificationOut(_StrictNum):
     """에이전트2 후보 처리 수정안(설계 7.1절). 수치는 value 하나로만 낸다(설정값·명령 필드 없음).
     순번은 목록 순서(M0, M1, …)이고 예상 결과의 for_modifications가 이 순번을 가리킨다."""
     arm_id: str | None
     factor_code: str | None
-    value: float | None
+    value: StrictNumber | None
     unit: str | None
     evidence_ids: list[str] | None
     rationale: str | None
@@ -165,7 +170,7 @@ class RoundExpectationOut(_StrictNum):
     arm_id: str | None
     outcome: str | None
     direction: Literal["UP", "DOWN", "NONE"] | None
-    magnitude_pct: float | None
+    magnitude_pct: StrictNumber | None
     evidence_ids: list[str] | None
     rationale: str | None
     for_modifications: list[str] | None

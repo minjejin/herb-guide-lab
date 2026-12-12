@@ -246,8 +246,9 @@ def test_number_table_ids_and_display_rounding():
     assert nt == AN.number_table(json.loads(rep.model_dump_json()))            # 도메인 객체와 dict 모두
     assert all(re.fullmatch(r"N:R2:TRT00[123]:[A-Za-z0-9_]+", k) for k in nt)
     can = next(a for a in rep.arms if a.arm_id == "R2-CAN")
-    assert nt["N:R2:TRT003:dist_hi"] == round(can.aroma_distance.hi, 3)
-    assert nt["N:R2:TRT003:fw_lo"] == round(can.fresh_weight.lo, 1)
+    # 구간 끝값은 바깥쪽으로 반올림한다(하한 내림, 상한 올림, 검토 stats-D-STAT-06)
+    assert nt["N:R2:TRT003:dist_hi"] == math.ceil(round(can.aroma_distance.hi * 1000, 9)) / 1000
+    assert nt["N:R2:TRT003:fw_lo"] == math.floor(round(can.fresh_weight.lo * 10, 9)) / 10
     assert nt["N:R2:TRT003:int"] == round(can.intensity_ratio.mean, 3)
     assert nt["N:R2:TRT003:D"] == round(can.desirability, 3)
     assert nt["N:R2:TRT001:int_lo"] == 1.0
@@ -571,8 +572,10 @@ def test_rule0_blocked():
 
 
 def test_rule1_adjust_target_codes_and_priority():
-    # 목표 도달 불가(d_floor > 상한)는 확정 자격(규칙 2)보다 먼저다
-    e = ev(_r2(), inc="TRT002", gates={"d_floor": 1.99})
+    # 목표 도달 불가(d_floor > 상한)이고 실측 MEETS가 없으면 규칙 1이다. 실측 MEETS가 있으면 G0-5는 실측으로
+    # 통과한다(검토 stop-F1, tests/test_stage_d_review_fixes_a.py)
+    no_meet = [E("TRT001", 1, "BORDERLINE", "CONTROL"), E("TRT002", 1, "BORDERLINE", "C_CONDITION")]
+    e = ev(no_meet, inc="TRT002", k=1, gates={"d_floor": 1.99})
     assert (e.recommendation, e.reason_code) == ("ADJUST_TARGET", "UNREACHABLE_FLOOR")
     assert e.allowed_options == ["STOP", "ADJUST_TARGET"] and not e.gates["G0-5"]
     for opt, target in (("CONTINUE", None), ("FINALIZE", "TRT002"), ("CONFIRM_ROUND", "TRT002")):

@@ -2,6 +2,8 @@
 
 재배 실행(6번)은 가상 재배 시설 명령 `python -m virtual_farm.run --project <ID>`가 한다.
 실제 재배를 했으면 `import-measurements`로 수확·GC-MS CSV를 넣는다.
+D 단계를 시작한 프로젝트(d/d_input.json이 있다)에서는 0차수 산출물을 다시 만드는 명령(REBUILD_COMMANDS)을 받지 않는다
+(0차수 재잠금·재분석은 TARGET v3부터 D 승인 사슬을 무효로 만든다).
 """
 from __future__ import annotations
 
@@ -17,6 +19,7 @@ from herb_ai.stage_a.pipeline import StageError
 from herb_ai.stage_b.pipeline import StageB
 
 KINDS = ["REQUIREMENTS", "TARGET", "SCREENING", "EVIDENCE_TABLE", "DESIGN", "OPERATION_EVENT", "DATA_LOCK"]
+REBUILD_COMMANDS = ("submit-round0", "import-measurements", "lock-data", "analyze")   # D 프로젝트에서는 받지 않는다
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -49,6 +52,11 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if client is not None:
             print(f"LLM 모드: {client.mode}")
+        if a.command in REBUILD_COMMANDS and (pdir / "d" / "d_input.json").exists():
+            # D 단계를 시작한 프로젝트에서 0차수 자료를 다시 잠그거나 다시 분석하면 TARGET v3부터 D 승인 사슬이 조용히
+            # 무효가 되고, 작기를 시작한 C·D 설계는 다시 승인할 수 없다(재확인 2026-12-12)
+            raise StageError("D 단계를 시작한 프로젝트다. 0차수 산출물을 다시 만들면 D 승인 사슬이 무효가 되므로 이 명령을 "
+                             "받지 않는다(D 명령은 python -m herb_ai.stage_d.cli)")
         if a.command == "submit-round0":
             if not a.file:
                 raise StageError("--file로 0차수 입력 파일을 지정한다")

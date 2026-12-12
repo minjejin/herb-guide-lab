@@ -12,8 +12,9 @@ import json
 import math
 import re
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
+from herb_ai.llm.client import LLMFailure
 from herb_ai.llm.schemas import AnswerOut, ExtractionDraft, ScreeningDraft, complete_draft
 
 
@@ -36,7 +37,12 @@ class MockLLMClient:
         if isinstance(draft, list):
             draft = draft[min(n_before, len(draft) - 1)]
         if draft is not None:
-            return schema.model_validate(complete_draft(draft)), {"model": None}
+            try:
+                return schema.model_validate(complete_draft(draft)), {"model": None}
+            except ValidationError as e:
+                # 실제 클라이언트(claude_client)와 같은 계약: 스키마 위반은 LLMFailure("SCHEMA")이고 흐름은
+                # "초안 없음"(H10)으로 계속된다(D 검수 2026-12-12)
+                raise LLMFailure("SCHEMA", str(e)[:300]) from None
         payload = _payload(user)
         if task == "screen":
             return _keyword_screen(payload), {"model": None}

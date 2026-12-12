@@ -37,7 +37,7 @@ META_OPTIONS: tuple[str, ...] = ("FINALIZE", "CONTINUE", "CONFIRM_ROUND", "STOP"
 
 # D 단계 다음 행동 필드. 기본값이면 저장할 때 빼서 A·B·C 검수 기록의 직렬화(근거 DB에 넣는 승인 사본 포함)를
 # 바이트 단위로 그대로 둔다. 기존 reviews.json은 이 키가 없어도 기본값으로 읽힌다.
-_NEXT_ROUND_DEFAULTS = {"meta_option": None, "meta_target": None, "flag_acks": []}
+_NEXT_ROUND_DEFAULTS = {"meta_option": None, "meta_target": None, "flag_acks": [], "override_of_recommendation": None}
 
 
 class ReviewRecord(BaseModel):
@@ -59,6 +59,8 @@ class ReviewRecord(BaseModel):
     meta_option: MetaOption | None = None
     meta_target: str | None = None   # FINALIZE·CONFIRM_ROUND 대상 처리 ID
     flag_acks: list[dict] = []       # [{flag, reason}] 확인이 필요한 플래그의 연구원 확인
+    # 정지 규칙 권고와 다른 선택인가(설계 8.6절). D 검수 훅이 check_choice로 계산해 넣는다(연구원이 쓰는 값이 아니다)
+    override_of_recommendation: bool | None = None
 
     @model_serializer(mode="wrap")
     def _omit_default_next_round_fields(self, handler):

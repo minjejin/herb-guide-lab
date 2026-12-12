@@ -159,7 +159,7 @@ def test_agent2_check_reason_codes_each():
         _exp(why="생체중이 12 % 늘 것이다."),                                 # X12
         _exp(arm="R2-INC", outcome="INTENSITY", direction="NONE", pct=None, premise=None),   # X13 통과
         _exp(arm="R2-CAN2", premise=("M15",)),                               # X14 상한으로 버린 수정안
-        _exp(outcome="CMP_A", why="CO2와 B12 같은 ID 글자는 숫자로 세지 않는다."),   # X15 통과
+        _exp(outcome="CMP_A", why="R2-CAN과 B1 같은 ID 글자는 숫자로 세지 않는다."),   # X15 통과(알려진 ID)
     ]
     kept_m, kept_x, removed = check_round_agent2(_agent2(mods, exps), slots, {"B1"}, KEYS, _check(), max_mods=1)
     got = dict(removed)
@@ -203,6 +203,13 @@ def test_agent2_check_reason_codes_each():
         expected=[RoundExpectationOut.model_construct(**_exp(pct=math.inf))])
     _, _, removed = check_round_agent2(raw, slots, {"B1"}, KEYS, _check())
     assert removed == [("M0", "NON_FINITE"), ("X0", "NON_FINITE")]
+    seen |= {c for _, c in removed}
+    # ---- 예상 방향과 크기 부호가 어긋나면 버린다(D 검수 2026-12-12). NONE은 크기가 없거나 5 % 이하(예시)
+    mism = [_exp(direction="UP", pct=-95.0), _exp(outcome="INTENSITY", direction="NONE", pct=250.0),
+            _exp(outcome="CMP_A", direction="DOWN", pct=-5.0)]
+    _, kept_x, removed = check_round_agent2(_agent2([], mism), slots, {"B1"}, KEYS, _check())
+    assert removed == [("X0", "DIRECTION_MAGNITUDE_MISMATCH"), ("X1", "DIRECTION_MAGNITUDE_MISMATCH")]
+    assert [x["ref"] for x in kept_x] == ["X2"]
     seen |= {c for _, c in removed}
     assert seen == set(ROUND_AGENT2_CODES)
 
@@ -287,6 +294,10 @@ def test_judgment_check_reason_codes_each():
         _rec(cited_numbers=["N:R2:TRT004:zzz"]),                             # 14
         _rec(statement="향 거리 상한은 0.61이다. 반대 근거 없음.", cited_numbers=["N:R2:TRT004:dist_hi"]),  # 15 반올림 바꿈
         _rec(statement="생체중 하한은 55.2 g이다. 반대 근거 없음."),           # 16 표에 있어도 인용하지 않음
+        _rec(statement="생체중 하한은 50.1 g이다. 반대 근거 없음.",
+             cited_numbers=["N:R2:TRT002:fw_lo"]),                           # 다른 처리 숫자를 밝히지 않고 인용
+        _rec(statement="합격 판정은 FAILS이다. 반대 근거 없음."),             # Python 값(MEETS)과 다른 코드
+        _rec(statement="이 처리는 확정 가능하다. 반대 근거 없음."),           # 다음 행동 결정
         _rec(statement="두 요인 조합 때문에 좋아졌다. 반대 근거 없음."),       # 17 인과 표현
         _rec(statement="R2-CAN 처리의 향 거리 상한은 0.607이다(예시 기준). 반대 근거 없음.",
              cited_numbers=["N:R2:TRT004:dist_hi"]),                         # 18 통과
@@ -298,7 +309,7 @@ def test_judgment_check_reason_codes_each():
         "JUDGMENT_MISMATCH", "JUDGMENT_MISMATCH", "JUDGMENT_MISMATCH", "MISSING_FIELD",
         "ATTRIBUTION_IN_COMBINATION", "ATTRIBUTION_IN_COMBINATION", "UNKNOWN_ID", "NOT_OWN_EVIDENCE",
         "COUNTER_EVIDENCE_NOT_STATED", "UNKNOWN_NUMBER_ID", "NUMBER_NOT_IN_TABLE", "NUMBER_NOT_IN_TABLE",
-        "CAUSAL_CLAIM"]
+        "NOT_OWN_NUMBER", "VERDICT_MISMATCH", "NEXT_ACTION_CLAIM", "CAUSAL_CLAIM"]
     assert {c for _, c in removed} == set(ROUND_JUDGMENT_CODES)
     assert [(k.arm_id, k.cited_numbers) for k in kept] == [("R2-INC", ["N:R2:TRT002:fw_lo"]),
                                                           ("R2-CAN", ["N:R2:TRT004:dist_hi"])]

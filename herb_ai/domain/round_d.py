@@ -241,16 +241,21 @@ class StageDInput(_M):
 
 # ---------------------------------------------------------------- 처리 등록부와 탐색 공간
 
+TreatmentSource = Literal["CONTROL", "C_CONDITION", "D_CANDIDATE", "D_MODIFIED", "RESEARCHER"]
+
+
 class TreatmentRecord(_M):
-    """처리 등록부(`d/treatments.json`) 항목. TRT001은 대조군이다(설계 3.1·4.3절)."""
+    """처리 등록부(`d/treatments.json`) 항목. TRT001은 대조군이다(설계 3.1·4.3절).
+    `source`·`modified_by`는 **처음 등록할 때의 출처**다. 같은 설정이 나중에 다른 경로(연구원 직접 수정, 다른 수정안)로
+    다시 나와도 등록부는 고치지 않는다(승인된 등록부 해시 보존). 차수마다의 출처는 `RoundArm.source`·`modified_by`다."""
     treatment_id: str = Field(pattern=r"^TRT\d{3,}$")
     setting_key: str                       # 설정값 전체·재배 일수·측정 절차서 해시로 만든 동일성 키
     setpoints: dict[str, float]            # 설정값 전체(0차수 기본값에 요인 값을 덮은 것, 간격으로 반올림)
     d_values: dict[str, float]             # D 요인 값만
     first_round: int = Field(ge=1)
-    source: Literal["CONTROL", "C_CONDITION", "D_CANDIDATE", "D_MODIFIED", "RESEARCHER"]
+    source: TreatmentSource                # 처음 등록할 때의 출처
     c_condition_id: str | None = None
-    modified_by: list[str] = []            # 채택한 에이전트2 수정안 ID 또는 연구원 직접 수정 표시
+    modified_by: list[str] = []            # 처음 등록할 때 채택한 에이전트2 수정안 ID 또는 연구원 직접 수정 ID(RES-)
 
     @model_validator(mode="after")
     def _keys(self) -> "TreatmentRecord":
@@ -539,10 +544,15 @@ class StopEvaluation(_M):
 # ---------------------------------------------------------------- 차수 설계
 
 class RoundArm(_M):
+    """차수 처리 칸. `source`·`modified_by`는 **이 차수 이 칸의 출처**다(검토 safety-F06): 후보는 D_CANDIDATE,
+    채택한 에이전트2 수정안이 바꾼 칸은 D_MODIFIED와 수정안 ID(MOD-), 연구원이 직접 바꾼 칸은 RESEARCHER와 직접
+    수정 ID(RES-, AI 검증 전 연구원 수정). 등록부의 출처(처음 등록)와 다를 수 있다. 대조군·현 최적·확인 대상은 None."""
     arm_id: str                            # R{k}-CTL·INC·CAN·CAN2·CFM
     role: Role
     treatment_id: str | None = None
     setpoints: dict[str, float]
+    source: TreatmentSource | None = None
+    modified_by: list[str] = []
 
     @model_validator(mode="after")
     def _keys(self) -> "RoundArm":
@@ -643,7 +653,8 @@ class RoundEffect(_M):
 
 
 class RoundComparison(_M):
-    """같은 차수 처리 사이 바람직도 비교(설계 8.3절). ΔD = D(a) − D(b)."""
+    """같은 차수 처리 사이 바람직도 비교(설계 8.3절). ΔD = D(a) − D(b).
+    `prob_a_better` = P(ΔD > 0) + 0.5·P(ΔD = 0)(동률 표본은 반씩 센다)."""
     comparison_id: str                     # CMP-D:R{k}:{a}:{b}
     a_treatment: str
     b_treatment: str

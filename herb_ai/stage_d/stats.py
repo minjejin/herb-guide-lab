@@ -366,6 +366,7 @@ class RoundFit:
     n_runs: int
     outcomes: dict[str, OutcomeRoundFit]
     failed: dict[str, str] = field(default_factory=dict)   # 적합하지 못한 결과 → 사유
+    shelf_prior_used: dict[str, str] = field(default_factory=dict)   # 선반 효과 사전을 더해 맞춘 결과 → 설명
 
     def contrast(self, outcome: str, a: str, b: str) -> tuple[float, float]:
         """처리 a − b의 (대비, 분산)(log 척도)."""
@@ -381,14 +382,35 @@ class RoundFit:
         return est, se * se
 
 
+SHELF_REF_PREFIX = "REF:"   # shelf_effects의 기준 선반 표시 항목(값 (0, 0)). 선반 효과는 이 선반 대비다
+
+
+def shelf_effects(fit: "RoundFit") -> dict[str, dict[str, tuple[float, float]]]:
+    """적합한 M1의 선반 효과 {결과: {"SH:<선반>": (추정값, 분산), "REF:<기준 선반>": (0.0, 0.0)}}.
+    분산은 (XᵀWX)⁻¹의 대각(가중치 = 1/v)이다. 선반 효과는 기준 선반(정렬 첫 선반) 대비라 기준 선반을 함께 적는다.
+    `round_fit`의 shelf_prior로 넘겨 다음 차수 적합의 순위 부족을 메우는 데 쓴다(설계 8.2절)."""
+    out: dict[str, dict[str, tuple[float, float]]] = {}
+    for o, of in fit.outcomes.items():
+        d = {c: (float(of.fit.coef[c]), float(of.fit.xtwx_inv[i, i]))
+             for i, c in enumerate(of.fit.columns) if c.startswith("SH:")}
+        if d:
+            d[f"{SHELF_REF_PREFIX}{of.shelves[0]}"] = (0.0, 0.0)
+            out[o] = d
+    return out
+
+
 def round_fit(units: list[UnitSummary], variance: dict[str, VarianceEstimate], arm_of: dict[str, str], *,
-              control_arm: str) -> RoundFit:
+              control_arm: str, shelf_prior: dict[str, dict[str, tuple[float, float]]] | None = None) -> RoundFit:
     """그 차수 단위만으로 M1을 가중 최소제곱으로 맞춘다(설계 8.2절). 분산은 직전 합동값으로 고정한다.
 
     arm_of: 처리 ID → 차수 안 역할 ID(R{k}-CTL 등). control_arm: 대조군 역할 ID.
     최소제곱 평균 = 작기 평균 + 선반 평균 + 처리 효과(작기·선반에 균형이면 둘이 상쇄된다).
     차수를 가리지 않으므로, 모든 차수 단위와 항등 대응({처리 ID: 처리 ID}, control_arm="TRT001")을 넘기면
     2차 추정(합동 M1 최소제곱 평균, 설계 8.3절)에도 쓸 수 있다. 결과마다 단위 분산 v = ω̂² + ψ̂²/m_u로 가중한다.
+    shelf_prior: {결과: {"SH:<선반>": (추정값, 분산)}}(이전 차수 합동 적합, `shelf_effects`). 계수 행렬의 순위가
+    모자랄 때만(예: 유든 차수에서 단위 하나 손실로 선반 효과와 처리 효과가 섞임) 선반 열마다 사전 관측 한 행
+    (y = 추정값, 가중치 = 1/분산)을 더해 다시 맞춘다. 사전의 불확실성은 (XᵀWX)⁻¹로 구간에 전파된다(검토 stats-D-STAT-04).
+    사전에 기준 선반 표시("REF:<선반>")가 있고 이 적합의 기준 선반과 다르면 사전을 쓰지 않는다.
     """
     unknown = sorted({u.treatment_id for u in units} - set(arm_of))
     if unknown:
@@ -396,7 +418,7 @@ def round_fit(units: list[UnitSummary], variance: dict[str, VarianceEstimate], a
     arms_all = sorted({arm_of[u.treatment_id] for u in units})
     if control_arm not in arms_all:
         raise ValueError("차수 단위에 대조군이 없다")
-    outs, failed = {}, {}
+    outs, failed, prior_used = {}, {}, {}
     for o, ve in variance.items():
         us = [u for u in units if u.y.get(o) is not None]
         if not us:
@@ -409,8 +431,21 @@ def round_fit(units: list[UnitSummary], variance: dict[str, VarianceEstimate], a
         weights = [1.0 / ve.unit_variance(max(u.m(o), 1)) for u in us]
         fit = fit_ols(rows, cols, weights=weights)
         if fit is None:
-            failed[o] = "모형을 식별할 수 없음(계수 행렬 순위 부족)"
-            continue
+            given = (shelf_prior or {}).get(o) or {}
+            refs = {c[len(SHELF_REF_PREFIX):] for c in given if c.startswith(SHELF_REF_PREFIX)}
+            # 사전의 기준 선반이 이 적합의 기준 선반(정렬 첫 선반)과 다르면 선반 효과의 뜻이 달라 쓰지 않는다
+            # (기준 표시가 없는 사전은 같은 기준으로 본다, 재확인 2026-12-12)
+            pri = {} if refs and refs != {shelves[0]} else {
+                c: mv for c, mv in given.items()
+                if c in cols and mv[1] is not None and mv[1] > 0 and math.isfinite(mv[0]) and math.isfinite(mv[1])}
+            if pri:
+                fit = fit_ols(rows + [{"y": float(m), c: 1.0} for c, (m, _) in sorted(pri.items())], cols,
+                              weights=weights + [1.0 / float(v) for _, (_, v) in sorted(pri.items())])
+            if fit is None:
+                failed[o] = "모형을 식별할 수 없음(계수 행렬 순위 부족)"
+                continue
+            prior_used[o] = ("계수 행렬 순위가 모자라 선반 효과를 이전 차수 합동 추정값으로 고정해 맞췄다: "
+                             + ", ".join(f"{c} {m:.4g}(분산 {v:.3g})" for c, (m, v) in sorted(pri.items())))
         base = {f"R:{r}": 1.0 / len(runs) for r in runs}
         base.update({f"SH:{s}": 1.0 / len(shelves) for s in shelves[1:]})
         ls_mean, ls_var, vs = {}, {}, {}
@@ -426,7 +461,7 @@ def round_fit(units: list[UnitSummary], variance: dict[str, VarianceEstimate], a
                                   ls_mean=ls_mean, ls_var=ls_var, vs_control=vs, df=ve.unit_var_df,
                                   run_var=ve.run_var, run_df=ve.run_var_df)
     return RoundFit(control_arm=control_arm, arms=tuple(arms_all), n_runs=len({u.run_no for u in units}),
-                    outcomes=outs, failed=failed)
+                    outcomes=outs, failed=failed, shelf_prior_used=prior_used)
 
 
 # ---------------------------------------------------------------- 표본

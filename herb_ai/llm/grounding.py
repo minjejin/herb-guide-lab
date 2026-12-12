@@ -167,10 +167,11 @@ def check_agent2(draft, conditions: dict, allowed_ids: set[str], key_outcomes: s
     return mods, exps, removed
 
 
-def _statement_numbers_ok(statement: str, cited: list[str], numbers: dict[str, float]) -> bool:
-    """문장의 숫자가 인용한 숫자 ID의 값과만 같은가(ID 모양 토큰은 빼고 대조한다)."""
+def _statement_numbers_ok(statement: str, cited: list[str], numbers: dict[str, float],
+                          known_ids: _Iterable[str] = ()) -> bool:
+    """D 문장의 숫자가 인용한 숫자 ID의 값과만 같은가. 알려진 ID와 D ID 모양만 빼고 대조한다(`_strip_ids`)."""
     allowed = {numbers[i] for i in cited}
-    return all(n in allowed for n in numbers_in(_ID_TOKEN.sub(" ", statement)))
+    return all(n in allowed for n in numbers_in(_strip_ids(statement, known_ids)))
 
 
 def check_judgments(draft, python_judgment: dict[str, str], allowed_ids: set[str], numbers: dict[str, float]):
@@ -220,30 +221,64 @@ FILTER_REASON = {"RANGE": "OUT_OF_RANGE", "SETPOINTS": "OUT_OF_RANGE", "TRUST": 
                  "GRANULARITY": "RESOLUTION"}
 
 # 설계 7.1절 사유 코드 + MISSING_FIELD(null로 온 필수 내용: 수정값, 예상 방향)
+# + DIRECTION_MAGNITUDE_MISMATCH(예상 방향과 크기 부호가 어긋남, D 검수 2026-12-12)
 ROUND_AGENT2_CODES = (
     "ARM_LOCKED", "UNKNOWN_ARM", "UNKNOWN_FACTOR", "ROOM_FACTOR", "UNIT_MISMATCH", "NON_FINITE", "MISSING_FIELD",
     "UNGROUNDED_SETPOINT", "OUT_OF_RANGE", "OUT_OF_TRUST_REGION", "SAFETY_RULE", "EXTRAPOLATION_LIMIT",
     "TOO_CLOSE_TO_MEASURED", "RESOLUTION", "NO_CHANGE", "DUPLICATE_FACTOR_EDIT", "TOO_MANY_MODIFICATIONS",
     "NUMBER_IN_RATIONALE", "EXPECTATION_NO_EVIDENCE", "UNKNOWN_EVIDENCE", "UNKNOWN_OUTCOME", "UNKNOWN_MODIFICATION",
-    "DUPLICATE_EXPECTATION", "MAGNITUDE_OUT_OF_BOUNDS")
+    "DUPLICATE_EXPECTATION", "MAGNITUDE_OUT_OF_BOUNDS", "DIRECTION_MAGNITUDE_MISMATCH")
 
 # 설계 7.2절: C `check_judgments` 규칙 + JUDGMENT_MISMATCH 확장 + ATTRIBUTION_IN_COMBINATION
 # + NOT_OWN_EVIDENCE(다른 처리의 ID) + MISSING_FIELD(null로 온 의견·문장)
+# + VERDICT_MISMATCH(문장에 Python 값과 다른 판정·합격·비교 코드, B 단계 check_interpretation과 같은 방식)
+# + NEXT_ACTION_CLAIM(문장에 다음 행동 결정. 에이전트3은 정지·다음 행동을 정하지 않는다)
+# + NOT_OWN_NUMBER(다른 처리의 숫자를 문장이 그 처리를 밝히지 않고 인용, D 검수 2026-12-12)
 ROUND_JUDGMENT_CODES = (
     "UNKNOWN_OR_DUPLICATE_ARM", "JUDGMENT_MISMATCH", "MISSING_FIELD", "ATTRIBUTION_IN_COMBINATION", "UNKNOWN_ID",
-    "NOT_OWN_EVIDENCE", "NO_EVIDENCE", "COUNTER_EVIDENCE_NOT_STATED", "UNKNOWN_NUMBER_ID", "NUMBER_NOT_IN_TABLE",
-    "CAUSAL_CLAIM")
+    "NOT_OWN_EVIDENCE", "NO_EVIDENCE", "COUNTER_EVIDENCE_NOT_STATED", "UNKNOWN_NUMBER_ID", "NOT_OWN_NUMBER",
+    "NUMBER_NOT_IN_TABLE", "VERDICT_MISMATCH", "NEXT_ACTION_CLAIM", "CAUSAL_CLAIM")
+
+# DIRECTION_MAGNITUDE_MISMATCH(에이전트2 예상): UP은 크기 > 0, DOWN은 크기 < 0, NONE은 크기가 없거나 |크기| ≤ 이 값(%, 예시값)
+NONE_MAX_PCT = 5.0
+
+# 판정 기록 문장에서 검사하는 코드(설계 8.3절 값). 문장에는 그 처리의 Python 값과 같은 코드만 쓸 수 있다
+_VERDICT_CODES = ("MEETS", "BORDERLINE", "FAILS", "HELD", "BETTER", "WORSE", "UNDETERMINED", "POSITIVE", "NEGATIVE")
+# 다음 행동(메타 옵션) 코드와 그 한국어 결정 표현. 에이전트3 문장에 쓰면 버린다
+_NEXT_ACTION_CODES = ("FINALIZE", "CONTINUE", "CONFIRM_ROUND", "STOP", "ADJUST_TARGET")
+_NEXT_ACTION_WORDS = ("확정 가능", "확정해야", "확정한다", "확정하자", "확정할 수", "확정으로", "중단해야", "중단한다",
+                      "중단하자", "목표 조정", "계속 탐색")
 
 _GRID_TOL = 1e-6   # 간격 격자 판정 허용 오차(간격 단위, stage_d.space.on_step과 같은 값)
+
+# D ID 모양(설계 9.4절): 숫자 대조에서 빼는 토큰. 글자 바로 뒤에 숫자를 붙인 모든 토큰(EC2.4, PPFD350, D0.95)을 ID로
+# 보던 `_ID_TOKEN`과 달리, 알려진 ID 모양과 호출하는 쪽이 넘긴 ID만 뺀다(D 검수 2026-12-12)
+_D_ID_TOKEN = _re.compile(
+    r"(?<![A-Za-z0-9_])(?:(?:EFF-D|CMP-D|EFF|PRD|MOD|RES|EXP|DSN|RPT|NXT|N)[-:][A-Za-z][A-Za-z0-9_:.+-]*"
+    r"|TRT\d+|R\d+-(?:CTL|INC|CAN\d*|CFM)|[CMX]\d+(?![A-Za-z0-9_]|\.\d))"
+    r"|\d+\s*(?:차수|차|번|작기)")
+
+
+def _code_in(code: str, text: str) -> bool:
+    return _re.search(rf"(?<![A-Za-z_]){code}(?![A-Za-z_])", text) is not None
+
+
+def _strip_ids(text: str | None, known_ids: _Iterable[str] = ()) -> str:
+    """숫자 대조 전에 ID를 지운다: 호출하는 쪽이 넘긴 알려진 ID(허용 근거·숫자 ID·처리·요인·설정값 키·결과 이름)를
+    긴 것부터 지우고, 그다음 D ID 모양(`_D_ID_TOKEN`)을 지운다. 그 밖의 글자+숫자 토큰은 숫자로 센다."""
+    out = text or ""
+    for tok in sorted({t for t in known_ids if t}, key=len, reverse=True):
+        out = out.replace(tok, " ")
+    return _D_ID_TOKEN.sub(" ", out)
 
 
 def _finite(x) -> bool:
     return isinstance(x, (int, float)) and not isinstance(x, bool) and _math.isfinite(x)
 
 
-def _has_number(text: str | None) -> bool:
-    """근거 문장에 숫자가 있는가. ID 모양 토큰(B12, CO2, TRT003, 2차 등)은 숫자로 세지 않는다."""
-    return bool(numbers_in(_ID_TOKEN.sub(" ", text or "")))
+def _has_number(text: str | None, known_ids: _Iterable[str] = ()) -> bool:
+    """근거 문장에 숫자가 있는가. 알려진 ID와 D ID 모양(TRT003, R2-CAN, BND-0001, 2차 등)은 숫자로 세지 않는다."""
+    return bool(numbers_in(_strip_ids(text, known_ids)))
 
 
 def _on_grid(value: float, step: float, origin: float) -> bool:
@@ -251,7 +286,14 @@ def _on_grid(value: float, step: float, origin: float) -> bool:
     return abs(r - round(r)) <= _GRID_TOL
 
 
-def _mod_problem(m, arms: dict, factors: dict, rooms: set, allowed: set, point_check) -> str | None:
+def _snap(value: float, step: float, origin: float) -> float:
+    """간격 격자의 가장 가까운 점(처리 등록부가 저장하는 값, stage_d.space.snap과 같은 계산)."""
+    v = round(float(origin) + round((float(value) - float(origin)) / float(step)) * float(step), 10)
+    return 0.0 if v == 0 else v
+
+
+def _mod_problem(m, arms: dict, factors: dict, rooms: set, allowed: set, point_check,
+                 known: _Iterable[str] = ()) -> str | None:
     """수정안 하나의 첫 위반 사유 코드(없으면 None). 순서: 처리 → 요인 → 단위 → 값 → 근거 → 문장 → 격자 → 변화 → 6.2절 필터."""
     arm = arms.get(m.arm_id) if m.arm_id is not None else None
     if arm is None:
@@ -271,7 +313,11 @@ def _mod_problem(m, arms: dict, factors: dict, rooms: set, allowed: set, point_c
         return "NON_FINITE"
     if not m.evidence_ids or any(e not in allowed for e in m.evidence_ids):
         return "UNGROUNDED_SETPOINT"
-    if _has_number(m.rationale):
+    own = set(f.get("evidence_ids") or ())
+    if own and not any(e in own for e in m.evidence_ids):
+        # 바꾸는 요인 자신의 근거(그 요인의 승인 묶음·C 효과 ID)가 하나도 없다(다른 요인의 근거만 인용, D 검수 2026-12-12)
+        return "UNGROUNDED_SETPOINT"
+    if _has_number(m.rationale, known):
         return "NUMBER_IN_RATIONALE"
     key, step, origin = f["setpoint_key"], float(f["step"]), float(f["origin"])
     if not _on_grid(m.value, step, origin):
@@ -281,6 +327,11 @@ def _mod_problem(m, arms: dict, factors: dict, rooms: set, allowed: set, point_c
         return "NO_CHANGE"           # C의 == 비교 대신 간격의 절반 미만이면 변화 없음
     point[key] = float(m.value)
     for name in point_check(point):  # 6.2절 필터와 같은 함수(호출하는 쪽이 넘긴다)
+        return FILTER_REASON.get(name, name)
+    # 등록부는 값을 격자로 반올림해 저장한다. 실제로 등록·재배될 값도 같은 필터로 검사한다(임계값 바로 아래 값이
+    # 반올림되어 부작용 규칙 위로 올라가는 경우, D 검수 2026-12-12)
+    snapped = {**point, key: _snap(m.value, step, origin)}
+    for name in point_check(snapped):
         return FILTER_REASON.get(name, name)
     return None
 
@@ -292,6 +343,8 @@ def check_round_agent2(draft, slots: dict, allowed_ids: set[str], key_outcomes: 
     slots = {"arms": {arm_id: {"role", "locked", "treatment_id", "point": {설정값 키: 값}}},
              "factors": {factor_code: {"setpoint_key", "unit", "step", "origin"(대조군 값), …}},
              "room_factors": [방 단위 요인 코드·설정값 키]}
+    수정안의 근거 ID에는 바꾸는 요인 자신의 근거(factors[코드]["evidence_ids"], 비어 있지 않을 때)가 하나 이상 있어야 하고,
+    6.2절 필터는 원래 값과 격자로 반올림한 값(등록부가 저장하는 값)에 모두 적용한다. 예상은 방향과 크기 부호가 맞아야 한다.
     point_check(탐색 차원 설정값 dict) → 걸린 필터 이름 목록(stage_d.space.FILTERS 이름 또는 사유 코드).
     max_mods(예시 3), max_pct(예시 300 %)는 d_input의 예시값을 넘긴다.
 
@@ -306,12 +359,16 @@ def check_round_agent2(draft, slots: dict, allowed_ids: set[str], key_outcomes: 
     rooms = set(slots.get("room_factors") or ())
     allowed = set(allowed_ids)
     keys = set(key_outcomes)
+    # 근거 문장의 숫자 검사에서 뺄 알려진 ID: 처리 역할·처리 ID, 요인 코드·설정값 키, 방 단위 요인, 허용 근거, 결과 이름
+    known = (set(arms) | {a.get("treatment_id") for a in arms.values() if isinstance(a, dict)} | set(factors)
+             | {f.get("setpoint_key") for f in factors.values() if isinstance(f, dict)} | rooms | allowed | keys)
+    known.discard(None)
     code: dict[str, str | None] = {}
     mod_refs = []
     for i, m in enumerate(draft.modifications):
         ref = f"M{i}"
         mod_refs.append(ref)
-        code[ref] = _mod_problem(m, arms, factors, rooms, allowed, point_check)
+        code[ref] = _mod_problem(m, arms, factors, rooms, allowed, point_check, known)
     # 같은 처리의 같은 요인 수정안이 2개 이상이면 그 요인 것을 모두 버린다(어느 값인지 정할 수 없다)
     groups = _Counter((m.arm_id, m.factor_code) for m in draft.modifications)
     for ref, m in zip(mod_refs, draft.modifications):
@@ -345,13 +402,17 @@ def check_round_agent2(draft, slots: dict, allowed_ids: set[str], key_outcomes: 
             c = "NON_FINITE"
         elif e.magnitude_pct is not None and abs(e.magnitude_pct) > max_pct:
             c = "MAGNITUDE_OUT_OF_BOUNDS"
+        elif e.magnitude_pct is not None and not (
+                (e.direction == "UP" and e.magnitude_pct > 0) or (e.direction == "DOWN" and e.magnitude_pct < 0)
+                or (e.direction == "NONE" and abs(e.magnitude_pct) <= NONE_MAX_PCT)):
+            c = "DIRECTION_MAGNITUDE_MISMATCH"   # 방향과 크기 부호가 다르면 채점이 엇갈린다
         elif not e.evidence_ids:
             c = "EXPECTATION_NO_EVIDENCE"
         elif any(x not in allowed for x in e.evidence_ids):
             c = "UNKNOWN_EVIDENCE"
         elif any(kept_arm.get(p) != e.arm_id for p in premise):
             c = "UNKNOWN_MODIFICATION"   # 버려졌거나 없는 수정안, 또는 다른 처리의 수정안을 전제함
-        elif _has_number(e.rationale):
+        elif _has_number(e.rationale, known):
             c = "NUMBER_IN_RATIONALE"
         elif (e.arm_id, e.outcome, frozenset(premise)) in seen:
             c = "DUPLICATE_EXPECTATION"
@@ -390,6 +451,19 @@ def register_round_expectations(expectations, accepted: dict[str, _Iterable[str]
     return out
 
 
+def _number_owner_ok(number_id: str, p: dict, statement: str, arm_of: dict) -> bool:
+    """인용한 숫자 ID(`N:R{k}:{처리}:{지표}`)가 이 기록의 처리 것인가. 이 처리가 들어간 비교 행(`…_{처리}`)과 기록
+    대상이 아닌 처리(대조군)의 숫자는 된다. 다른 기록 대상 처리의 숫자는 문장이 그 처리(처리 ID나 역할 ID)를 밝힐 때만 된다."""
+    parts = number_id.split(":")
+    if len(parts) < 4:
+        return True
+    owner, metric, own = parts[2], ":".join(parts[3:]), p.get("treatment_id")
+    if owner == own or metric.endswith(f"_{own}"):
+        return True
+    other = arm_of.get(owner)
+    return other is None or owner in statement or other in statement
+
+
 def check_round_judgments(draft, python: dict[str, dict], allowed_ids: set[str], numbers: dict[str, float]):
     """에이전트3 n차수 판정 기록 검증(설계 7.2절). C `check_judgments` 규칙 전부와 D 규칙을 쓴다.
 
@@ -397,11 +471,16 @@ def check_round_judgments(draft, python: dict[str, dict], allowed_ids: set[str],
                        "evidence_ids"(그 처리가 쓸 수 있는 ID: 그 처리의 EFF-D·CMP-D·PRD와 승인 묶음 ID),
                        "combination"(여러 요인을 함께 바꾼 처리인가), "attribution_ids"(개별 요인 C 효과 ID)}}
     allowed_ids: 차수 전체에서 알려진 ID(모든 처리의 ID ∪ 묶음 ID ∪ C 효과 ID). 여기에도 없으면 UNKNOWN_ID다.
-    numbers: 숫자 표(표시 자릿수로 반올림한 값). 문장은 인용한 ID의 값 그대로만 쓸 수 있다.
+    numbers: 숫자 표(표시 자릿수로 반올림한 값). 문장은 인용한 ID의 값 그대로만 쓸 수 있다. 다른 기록 대상 처리의
+    숫자는 문장이 그 처리를 밝힐 때만 인용할 수 있다(NOT_OWN_NUMBER). 문장의 숫자 대조에서는 알려진 ID와 D ID 모양만 뺀다.
+    문장에는 그 처리의 Python 값과 다른 판정·합격·비교 코드(VERDICT_MISMATCH)와 다음 행동(NEXT_ACTION_CLAIM)을 쓸 수 없다.
     돌려주는 값: (kept: 통과한 RoundJudgmentOut 목록, removed: [(arm_id, 사유 코드)]).
     """
     kept, removed, seen = [], [], set()
     allowed = set(allowed_ids)
+    arm_of = {v.get("treatment_id"): a for a, v in python.items()}    # 기록 대상 처리 ID → 처리 역할 ID
+    known = allowed | set(numbers) | set(python) | set(arm_of)
+    known.discard(None)
     for r in draft.records:
         p = python.get(r.arm_id) if r.arm_id is not None else None
         ev, ce, cited = list(r.evidence or []), list(r.counter_evidence or []), list(r.cited_numbers or [])
@@ -425,8 +504,16 @@ def check_round_judgments(draft, python: dict[str, dict], allowed_ids: set[str],
             c = "COUNTER_EVIDENCE_NOT_STATED"
         elif any(i not in numbers for i in cited):
             c = "UNKNOWN_NUMBER_ID"
-        elif not _statement_numbers_ok(r.statement, cited, numbers):
+        elif any(not _number_owner_ok(i, p, r.statement, arm_of) for i in cited):
+            c = "NOT_OWN_NUMBER"               # 다른 처리의 숫자를 그 처리를 밝히지 않고 인용
+        elif not _statement_numbers_ok(r.statement, cited, numbers, known):
             c = "NUMBER_NOT_IN_TABLE"
+        elif any(_code_in(x, r.statement) for x in _VERDICT_CODES
+                 if x not in {p["judgment"], p["acceptance_status"], p.get("comparison")}):
+            c = "VERDICT_MISMATCH"             # Python 값과 다른 판정·합격·비교 코드를 문장에 씀
+        elif any(_code_in(x, r.statement) for x in _NEXT_ACTION_CODES) or any(
+                w in r.statement for w in _NEXT_ACTION_WORDS):
+            c = "NEXT_ACTION_CLAIM"            # 정지·다음 행동은 Python 권고와 연구원이 정한다
         elif any(w in r.statement for w in CAUSAL_WORDS):
             c = "CAUSAL_CLAIM"
         else:

@@ -3,8 +3,11 @@
 - 입력은 동결된 판정 이력(`AcceptanceEntry`)뿐이다. 나중에 합동 분산이 좋아져도 이전 판정을 고치지 않는다.
 - M(s) = 설정 s가 MEETS를 받은 서로 다른 차수 수(C 1차수 소급 판정은 G0-4를 통과해 counts_toward_meeting일 때만),
   F(s) = FAILS 이력, last(s) = 최근 차수 판정, P(s) = INC·확인 대상으로 사전 등록된 D 차수에서 MEETS를 받았는가.
-- Eligible = {s ≠ 대조군: M(s) ≥ 요구 차수, last(s) = MEETS, ¬F(s), P(s), 최근 차수 예측에 SURPRISE 없음 또는 확인됨}.
+- Eligible = {s ≠ 대조군: M(s) ≥ 요구 차수, last(s) = MEETS, ¬F(s), P(s), 최근 차수 예측에 SURPRISE 없음 또는 확인됨,
+  (탐색 공간 안 처리 목록을 받으면) s가 탐색 공간 안}.
 - 규칙 0~6은 위에서부터 처음 맞는 것이 권고다. 권고는 NEXT_ROUND 검수지의 기본값이고 확정은 연구원이 한다.
+  예외: D 요인이 0개면 규칙 1보다 STOP(NO_CONFIRMED_FACTOR)이 먼저다. G0-5는 d_floor ≤ 상한이거나 실측 MEETS가 있으면
+  통과다(검토 stop-F1·stop-F8).
 - 문턱(확률 0.9·0.1, ΔD 0.02, pf* 0.05·0.2, 작기 3·2)과 기간은 모두 예시값이다(`StopRuleSpec`, `StageDInput`).
 `acquire`(후보 생성)를 import하지 않는다(명세 D9 정신: 정지 판단은 후보 생성 코드와 분리한다).
 `herb_ai.llm`·`herb_ai.agents`·`anthropic`을 import하지 않는다.
@@ -26,6 +29,9 @@ EXPLORE_RUNS = 3                         # 탐색 차수 작기 수(유든, 예�
 CONFIRM_RUNS = 2                         # 확인 차수 작기 수(교차, 예시 설계)
 PLANT_LEVEL_DEPENDENT = "PLANT_LEVEL_DEPENDENT"   # C 유의 효과가 단위 분석에서 0을 포함(4.1절, v2 CONTINUE 때 확인)
 SURPRISE_ON_FINALIST = "SURPRISE_ON_FINALIST"     # 최근 차수 SURPRISE가 있는 처리를 확정할 때 확인(8.4절)
+# 부작용 규칙(d_input.safety_rules)이 비었거나 작물 양식의 규칙이 빠지거나 바뀌어 SAFETY 필터가 약해진 채로 작기를
+# 여는 선택(CONTINUE·CONFIRM_ROUND)을 할 때 확인(flag_acks, 사유)이 필요하다(검토 safety-F13)
+SAFETY_RULES_MISSING = "SAFETY_RULES_MISSING"
 INCUMBENT_STATUSES = ("CONFIRMABLE", "PROVISIONAL", "CONTROL")
 
 # 규칙 번호 → 사유 코드(설계 8.6절). CONFIRMED_NO_CANDIDATE는 상한·정체가 아니라 후보가 없어 규칙 5에 온 경우다
@@ -48,16 +54,21 @@ def _round_status(entries: list[AcceptanceEntry]) -> str:
 
 
 def setting_summary(history: Iterable[AcceptanceEntry], m_req: int, *, control_id: str = CONTROL_ID,
-                    surprise_acks: Iterable[str] = ()) -> dict[str, dict]:
-    """처리마다 {M, meet_rounds, F, last, last_round, P, surprise, surprise_acked, control, rounds, eligible,
+                    surprise_acks: Iterable[str] = (), in_space: Iterable[str] | None = None) -> dict[str, dict]:
+    """처리마다 {M, meet_rounds, F, last, last_round, P, surprise, surprise_acked, control, rounds, in_space, eligible,
     surprise_pending, can_confirm, can_finalize}(설계 8.6절 기호).
 
     - M: counts_toward_meeting인 MEETS 차수 수(서로 다른 차수, 연속 불요). F: FAILS 이력(소급 판정 포함).
     - surprise: 최근 차수 판정에 SURPRISE가 있었는가. surprise_acks에 있으면 연구원이 확인한 것이다.
+    - in_space: 탐색 공간 안 처리 ID(고정 설정값이 0차수와 같고 D 차원만 바뀐 처리, `space.in_space_ids`).
+      주면 그 밖의 처리(예: POSITIVE가 아닌 요인을 바꾼 C 조건)는 확정·확인 대상이 아니다(검토 stop-F3).
+      None이면 제한하지 않는다.
     - eligible: 확정 자격. surprise_pending: SURPRISE만 빼면 자격이 있다(확인하면 확정 가능).
-    - can_confirm: 측정한 비대조군, ¬F, last ∈ {MEETS, BORDERLINE}(CONFIRM_ROUND 대상 조건, G0-5·예산은 따로).
+    - can_confirm: 측정한 탐색 공간 안 비대조군, ¬F, last ∈ {MEETS, BORDERLINE}(CONFIRM_ROUND 대상 조건,
+      G0-5·예산은 따로).
     """
     acked = set(surprise_acks)
+    space_ids = None if in_space is None else set(in_space)
     by: dict[str, list[AcceptanceEntry]] = {}
     for e in history:
         by.setdefault(e.treatment_id, []).append(e)
@@ -76,13 +87,14 @@ def setting_summary(history: Iterable[AcceptanceEntry], m_req: int, *, control_i
                 and e.round_no >= 2 for e in es)
         surprise = any(e.surprise for e in per_round[last_round])
         is_ctl = tid == control_id
-        base_ok = (not is_ctl and len(meet_rounds) >= m_req and last == "MEETS" and not F and P)
+        ok_space = space_ids is None or tid in space_ids
+        base_ok = (not is_ctl and ok_space and len(meet_rounds) >= m_req and last == "MEETS" and not F and P)
         eligible = base_ok and (not surprise or tid in acked)
         out[tid] = {"M": len(meet_rounds), "meet_rounds": meet_rounds, "F": F, "last": last,
                     "last_round": last_round, "P": P, "surprise": surprise, "surprise_acked": tid in acked,
-                    "control": is_ctl, "rounds": rounds, "eligible": eligible,
+                    "control": is_ctl, "rounds": rounds, "in_space": ok_space, "eligible": eligible,
                     "surprise_pending": base_ok and not eligible,
-                    "can_confirm": (not is_ctl and not F and last in ("MEETS", "BORDERLINE")),
+                    "can_confirm": (not is_ctl and ok_space and not F and last in ("MEETS", "BORDERLINE")),
                     "can_finalize": base_ok}
     return out
 
@@ -147,14 +159,17 @@ def initial_incumbent(entries: Iterable[AcceptanceEntry], qualified: Iterable[st
 
 def next_incumbent(current: str | None, status: str, round_results: dict[str, str], comparison,
                    pooled_D: dict[str, float | None], *, history: Iterable[AcceptanceEntry], m_req: int = 2,
-                   control_id: str = CONTROL_ID) -> tuple[str | None, str, list[str]]:
+                   control_id: str = CONTROL_ID, in_space: Iterable[str] | None = None
+                   ) -> tuple[str | None, str, list[str]]:
     """차수 k 판정 뒤 현 최적 갱신(4.4절, 위에서부터 처음 맞는 것). 동결된 판정만 쓴다.
 
     current: 지금 현 최적 처리 ID(None 또는 대조군 ID면 CONTROL), status: 지금 상태.
     round_results: {처리 ID: 이번 차수 합격 판정}, comparison: 이번 차수 비교(RoundComparison 또는 dict 목록),
     pooled_D: {처리 ID: 합동 바람직도(2차 추정)}, history: 이번 차수를 포함한 동결 판정 이력.
+    in_space: 탐색 공간 안 처리 ID(`space.in_space_ids`). 주면 새 현 최적은 그 안에서만 고른다. 탐색 공간 밖
+    요인을 바꾼 C 조건이 현 최적이 되면 다음 차수 설계가 RANGE 필터에 늘 걸리기 때문이다(검토 stop-F3).
     1. 비대조군 현 최적이 이번 차수 FAILS(또는 FAILS 이력)면 강등: FAILS 이력이 없고 최근 판정이 MEETS·BORDERLINE인
-       측정 비대조군 가운데 합동 바람직도 최대, 없으면 CONTROL.
+       탐색 공간 안 측정 비대조군 가운데 합동 바람직도 최대, 없으면 CONTROL.
     2. 후보 대 현 최적 비교가 BETTER, 등급(후보) ≥ 등급(현 최적), 후보가 FAILS·HELD가 아니면 후보로 바꾼다.
     3. 현 최적이 CONTROL이면 대조군 대비 BETTER이고 FAILS·HELD가 아닌 후보 가운데 합동 바람직도 최대.
     4. 그 밖은 유지(교체 문턱 = 비교 BETTER의 확률 0.9와 ΔD ≥ 0.02, 예시).
@@ -170,8 +185,17 @@ def next_incumbent(current: str | None, status: str, round_results: dict[str, st
     comparison = list(comparison or [])
     history = list(history)
     settings = setting_summary(history, m_req, control_id=control_id)
-    cands = sorted(t for t in round_results if t not in (control_id, cur))
+    space_ids = None if in_space is None else set(in_space)
+
+    def _in(t: str) -> bool:
+        return space_ids is None or t in space_ids
+
+    cands = sorted(t for t in round_results if t not in (control_id, cur) and _in(t))
     trace = [f"현 최적 {cur or 'CONTROL'}({status}), 이번 차수 판정 {dict(sorted(round_results.items()))}"]
+    if space_ids is not None:
+        out_space = sorted(t for t in settings if not settings[t]["control"] and not _in(t))
+        if out_space:
+            trace.append(f"탐색 공간 밖 처리 {out_space}는 현 최적 후보에서 뺀다")
 
     def done(new, rule, why):
         st = incumbent_status(new, settings, control_id=control_id)
@@ -179,7 +203,8 @@ def next_incumbent(current: str | None, status: str, round_results: dict[str, st
         return new, st, trace
 
     if cur is not None and (round_results.get(cur) == "FAILS" or settings.get(cur, {}).get("F")):
-        pool = [t for t, s in settings.items() if not s["control"] and not s["F"] and s["last"] in ("MEETS", "BORDERLINE")]
+        pool = [t for t, s in settings.items() if not s["control"] and not s["F"] and s["last"] in ("MEETS", "BORDERLINE")
+                and _in(t)]
         return done(_best(pool, pooled_D), 1, f"현 최적 {cur}가 FAILS(이력)라 강등, 후보군 {sorted(pool)}")
     if cur is not None:
         ok = [c for c in cands if _cmp_result(comparison, c, cur) == "BETTER"
@@ -196,6 +221,12 @@ def next_incumbent(current: str | None, status: str, round_results: dict[str, st
 
 
 # ---------------------------------------------------------------- 8.6 예산
+
+def measured_meets(history: Iterable[AcceptanceEntry]) -> list[str]:
+    """G0-4를 통과한(충족 차수로 세는) MEETS 판정이 있는 처리 ID. MEETS는 그 차수 향 거리 구간 상한이
+    aroma_distance_max 이하였다는 뜻이므로, 하나라도 있으면 목표 거리는 실측으로 도달한 것이다(G0-5, 검토 stop-F1)."""
+    return sorted({e.treatment_id for e in history if e.status == "MEETS" and e.counts_toward_meeting})
+
 
 def budget_inputs(d_input: StageDInput, *, runs_started: int, rounds_designed: int, today: str | None = None) -> dict:
     """`evaluate`의 budget 입력을 d_input에서 만든다. runs_started = 시작한 D 작기 수(중도 실패 포함),
@@ -253,7 +284,8 @@ def _stagnation_count(history: list[AcceptanceEntry], k: int) -> int:
 
 def evaluate(history: Iterable[AcceptanceEntry], registry: Iterable[TreatmentRecord], incumbent: dict, model: dict,
              budget: dict, gates: dict, spec: StopRuleSpec, m_req: int, *, after_round: int,
-             control_id: str = CONTROL_ID, surprise_acks: Iterable[str] = ()) -> StopEvaluation:
+             control_id: str = CONTROL_ID, surprise_acks: Iterable[str] = (),
+             in_space: Iterable[str] | None = None) -> StopEvaluation:
     """정지 규칙 평가(8.6절). after_round = k(C 소급 판정 뒤면 1), 결과는 NEXT_ROUND v(k+1)의 기본값이다.
 
     incumbent: {"treatment_id": str | None, "status": CONFIRMABLE|PROVISIONAL|CONTROL}(4.4절 갱신 뒤 I).
@@ -262,10 +294,22 @@ def evaluate(history: Iterable[AcceptanceEntry], registry: Iterable[TreatmentRec
             후보 플래그]}. 빠진 값은 None으로 본다.
     budget: `budget_inputs`의 결과. gates: {"blocked": [규칙 0 사유](승인 사슬 무효·STALE·원장 실패·열린 이상 사건·
             잠그지 않은 작기), "d_floor", "aroma_distance_max"(필수), "no_factor"(D 요인 0개), "g0_4"(정보),
-            "plant_level_dependent": [요인 코드](v2 CONTINUE 확인 필요)}.
+            "plant_level_dependent": [요인 코드](v2 CONTINUE 확인 필요), "d_floor_infimum"(정보, 참 하한),
+            "safety_rule_ids": [부작용 규칙 ID](있으면 검사. 비었으면 SAFETY_RULES_MISSING 확인을 요구),
+            "safety_rules_changed": [작물 양식에서 빠졌거나 조건이 바뀐 규칙 ID](있으면 SAFETY_RULES_MISSING 확인을 요구)}.
     surprise_acks: 연구원이 SURPRISE_ON_FINALIST로 확인한 처리 ID.
-    돌려주는 StopEvaluation의 gates에는 계산한 "G0-5"(d_floor ≤ 상한), "candidate"(후보 있음)가 더해지고,
-    settings[s]에는 can_confirm·can_finalize가 있다(`allowed_options`·`check_choice`가 쓴다)."""
+    in_space: 탐색 공간 안 처리 ID(`setting_summary` 참고). None이면 제한하지 않는다.
+    돌려주는 StopEvaluation의 gates에는 계산한 "G0-5"(d_floor ≤ 상한 또는 실측 MEETS 있음), "G0-5_d_floor"(d_floor ≤
+    상한), "G0-5_measured"(실측 MEETS 처리), "candidate"(후보 있음)가 더해지고, settings[s]에는
+    can_confirm·can_finalize가 있다(`allowed_options`·`check_choice`가 쓴다).
+
+    G0-5와 실측(검토 stop-F1·stats-D-STAT-02): d_floor는 LOD_BOUND를 전체 C·D 시료의 검출 비율로 정하고 나머지 목표
+    성분이 목표 비율을 지킨다고 본 기준 거리이며 하한이 아니다. 그래서 G0-4를 통과한(충족 차수로 세는) MEETS 판정이
+    하나라도 있으면(MEETS는 그 차수 거리 구간 상한 ≤ aroma_distance_max를 뜻한다) 목표 거리는 실측으로 도달했으므로
+    G0-5를 통과로 둔다. 그러면 Eligible 처리의 확정(규칙 2·5)과 확인 차수가 d_floor에 막히지 않는다.
+
+    규칙 순서(설계 8.6절)의 예외(검토 stop-F8): D 요인이 0개면 규칙 1보다 앞서 STOP(NO_CONFIRMED_FACTOR)을
+    권고한다(설계 4.1절·11장 #23). 규칙 1의 사유는 추적에만 남긴다."""
     history = list(history)
     reg_ids = {t.treatment_id for t in registry}
     unknown = sorted({e.treatment_id for e in history} - reg_ids)
@@ -277,7 +321,8 @@ def evaluate(history: Iterable[AcceptanceEntry], registry: Iterable[TreatmentRec
         raise ValueError("gates에 aroma_distance_max가 필요하다")
     k = int(after_round)
     st = spec
-    settings = setting_summary(history, m_req, control_id=control_id, surprise_acks=surprise_acks)
+    settings = setting_summary(history, m_req, control_id=control_id, surprise_acks=surprise_acks,
+                               in_space=in_space)
     inc_id = incumbent.get("treatment_id")
     inc_id = None if inc_id in (None, control_id) else inc_id
     inc_status = incumbent.get("status") or incumbent_status(inc_id, settings, control_id=control_id)
@@ -292,15 +337,24 @@ def evaluate(history: Iterable[AcceptanceEntry], registry: Iterable[TreatmentRec
     # 게이트와 모형 입력
     blocked = [str(x) for x in (gates.get("blocked") or [])]
     d_floor, dmax = gates.get("d_floor"), float(gates["aroma_distance_max"])
-    g05 = d_floor is None or d_floor <= dmax
+    g05_floor = d_floor is None or d_floor <= dmax
     if d_floor is None:
         trace.append("d_floor를 계산할 수 없어(목표 성분 2개 미만 등) G0-5는 통과로 둔다")
+    # 실측 MEETS(그 차수 거리 구간 상한 ≤ 상한값)가 있으면 목표 거리는 도달한 것이다(검토 stop-F1)
+    measured = measured_meets(history)
+    g05 = g05_floor or bool(measured)
+    if not g05_floor:
+        inf = gates.get("d_floor_infimum")
+        trace.append(f"G0-5: d_floor {d_floor:.4g}(LOD_BOUND 성분은 대체값, 나머지 목표 성분은 목표 비율 유지) > 상한 "
+                     f"{dmax}" + (f", 참 하한 {inf:.4g}(나머지 목표 성분을 함께 옮길 때)" if inf is not None else ""))
+        if measured:
+            trace.append(f"G0-5: 실측 MEETS 처리 {measured}가 있어 목표 거리는 실측으로 도달했다 → G0-5 통과로 둔다")
     no_factor = bool(gates.get("no_factor"))
     candidate = (model.get("status") == "OK") and not no_factor
     pf, pf_prev = model.get("pf_star"), model.get("pf_star_prev")
     mmi, mde = model.get("max_mean_improvement"), model.get("mde_D")
-    gates_c = {**gates, "blocked": blocked, "G0-5": g05, "candidate": candidate, "no_factor": no_factor,
-               "model_status": model.get("status")}
+    gates_c = {**gates, "blocked": blocked, "G0-5": g05, "G0-5_d_floor": g05_floor, "G0-5_measured": measured,
+               "candidate": candidate, "no_factor": no_factor, "model_status": model.get("status")}
 
     # 정체 g
     stag_n = _stagnation_count(history, k) if k >= 2 else 0
@@ -314,6 +368,9 @@ def evaluate(history: Iterable[AcceptanceEntry], registry: Iterable[TreatmentRec
                       key=lambda t: (-(pooled_D.get(t) if pooled_D.get(t) is not None else -math.inf), t))
     e_star = eligible[0] if eligible else None
     s_inc = settings.get(inc_id) if inc_id else None
+    # I_conf(설계 8.6절 표는 "M(I) = 요구 차수 − 1")를 "M(I) ≥ 요구 차수 − 1이고 I ∉ Eligible"로 넓혔다.
+    # M(I)가 요구 차수에 닿았는데도 Eligible이 아닌 현 최적(사전 등록 재현 P가 없거나 SURPRISE 확인 대기)도 사전 등록
+    # 확인 차수 한 번이면 확정할 수 있으므로 STOP(BUDGET) 대신 CONFIRM_ROUND를 권고한다(검토 stop-F7, 설계 8.6절 갱신).
     I_conf = bool(s_inc and not s_inc["eligible"] and s_inc["last"] == "MEETS" and not s_inc["F"]
                   and s_inc["M"] >= m_req - 1)
 
@@ -324,12 +381,15 @@ def evaluate(history: Iterable[AcceptanceEntry], registry: Iterable[TreatmentRec
         rule1_code = "NO_FEASIBLE"
     elif pf is not None and pf_prev is not None and pf < st.p_meet_low and pf_prev < st.p_meet_low:
         rule1_code = "LOW_FEASIBLE_TWICE"
+    if no_factor and rule1_code is not None:
+        trace.append(f"D 요인이 0개라 규칙 1({rule1_code})보다 STOP(NO_CONFIRMED_FACTOR)을 앞세운다(설계 4.1절). "
+                     "목표 조정은 허용 옵션 ADJUST_TARGET으로 고를 수 있다")
     explore_ok = b["B_rem"] >= EXPLORE_RUNS and b["R_rem_explore"] >= 1
     confirm_ok = b["B_rem"] >= CONFIRM_RUNS and b["R_rem_confirm"] >= 1
-    # D 요인이 0개면(4.1절) 확정·확인·계속을 권고하지 않는다(허용 옵션은 STOP·ADJUST_TARGET뿐)
+    # D 요인이 0개면(4.1절) 목표 조정·확정·확인·계속을 권고하지 않는다(권고는 STOP, 허용 옵션은 STOP·ADJUST_TARGET뿐)
     conds = {
         0: bool(blocked),
-        1: rule1_code is not None,
+        1: rule1_code is not None and not no_factor,
         2: not no_factor and inc_id is not None and inc_id in eligible,
         3: explore_ok and not g and candidate,
         4: not no_factor and I_conf and confirm_ok,
@@ -338,7 +398,8 @@ def evaluate(history: Iterable[AcceptanceEntry], registry: Iterable[TreatmentRec
     }
     rules = [
         StopRuleCheck(rule=0, inputs={"blocked": blocked}, thresholds={}, result=conds[0]),
-        StopRuleCheck(rule=1, inputs={"d_floor": d_floor, "pf_star": pf, "pf_star_prev": pf_prev},
+        StopRuleCheck(rule=1, inputs={"d_floor": d_floor, "measured_meets": measured, "pf_star": pf,
+                                      "pf_star_prev": pf_prev, "no_factor": no_factor},
                       thresholds={"aroma_distance_max": dmax, "p_meet_adjust": st.p_meet_adjust,
                                   "p_meet_low": st.p_meet_low}, result=conds[1]),
         StopRuleCheck(rule=2, inputs={"incumbent": inc_id, "eligible": eligible},
@@ -392,6 +453,14 @@ def evaluate(history: Iterable[AcceptanceEntry], registry: Iterable[TreatmentRec
                      "CONTINUE를 고르면 확인(flag_acks)이 필요하다")
     if any(s["surprise_pending"] for s in settings.values()):
         requires.append(SURPRISE_ON_FINALIST)
+    if "safety_rule_ids" in gates and not gates.get("safety_rule_ids"):
+        requires.append(SAFETY_RULES_MISSING)
+        trace.append("경고: 부작용 규칙(safety_rules)이 비어 있어 SAFETY 필터가 꺼져 있다. CONTINUE·CONFIRM_ROUND를 "
+                     "고르면 확인(flag_acks, 사유)이 필요하다")
+    elif gates.get("safety_rules_changed"):
+        requires.append(SAFETY_RULES_MISSING)
+        trace.append(f"경고: 작물 양식의 부작용 규칙 {list(gates['safety_rules_changed'])}이 D 입력에서 빠졌거나 조건이 "
+                     "바뀌어 SAFETY 필터가 약해졌을 수 있다. CONTINUE·CONFIRM_ROUND를 고르면 확인(flag_acks, 사유)이 필요하다")
     requires = sorted(set(requires))
     ev = StopEvaluation(
         after_round=k, budget=b, gates=gates_c, settings=settings, eligible=eligible, incumbent_id=inc_id,
@@ -438,7 +507,7 @@ def _why_not(ev: StopEvaluation, option: str) -> str:
     if option == "CONFIRM_ROUND":
         if b["B_rem"] < CONFIRM_RUNS or b["R_rem_confirm"] < 1:
             return f"CONFIRM_ROUND: 남은 작기 {b['B_rem']}(< {CONFIRM_RUNS}) 또는 남은 차수 {b['R_rem_confirm']}(< 1)"
-        return "CONFIRM_ROUND: 확인할 수 있는 처리(측정, FAILS 없음, 최근 MEETS·BORDERLINE)가 없다"
+        return "CONFIRM_ROUND: 확인할 수 있는 처리(측정, 탐색 공간 안, FAILS 없음, 최근 MEETS·BORDERLINE)가 없다"
     if option == "FINALIZE":
         return "FINALIZE: Eligible 처리가 없다(서로 다른 차수 충족, 최근 MEETS, FAILS 없음, 사전 등록 재현)"
     return f"{option}: 허용 옵션이 아니다"
@@ -453,9 +522,9 @@ def check_choice(ev: StopEvaluation, option: str, target: str | None = None, rea
     - FINALIZE·CONFIRM_ROUND는 대상(meta_target)이 필요하고 각 조건(can_finalize, can_confirm)을 채워야 한다.
       그 밖의 옵션에 대상을 주면 거부한다.
     - 권고와 다르면(대상이 달라도) 사유가 필요하다.
-    - CONTINUE면 requires_ack의 후보 플래그(CR-EXTRAP, SENSITIVE_CHOICE, v2의 PLANT_LEVEL_DEPENDENT)마다,
-      SURPRISE 확인 대기 처리를 FINALIZE하면 SURPRISE_ON_FINALIST에 flag_acks{flag, reason}이 필요하다.
-      확인 항목은 모두 사유가 있어야 한다."""
+    - CONTINUE면 requires_ack의 후보 플래그(CR-EXTRAP, SENSITIVE_CHOICE, v2의 PLANT_LEVEL_DEPENDENT,
+      SAFETY_RULES_MISSING)마다, CONFIRM_ROUND면 SAFETY_RULES_MISSING(있을 때), SURPRISE 확인 대기 처리를
+      FINALIZE하면 SURPRISE_ON_FINALIST에 flag_acks{flag, reason}이 필요하다. 확인 항목은 모두 사유가 있어야 한다."""
     if ev.recommendation is None:
         raise ValueError("정지 규칙 0(BLOCKED): 승인 사슬·원장·작기 상태를 먼저 바로잡아야 한다")
     if option not in META_OPTIONS:
@@ -477,7 +546,8 @@ def check_choice(ev: StopEvaluation, option: str, target: str | None = None, rea
             raise ValueError(f"FINALIZE({target}): Eligible이 아니다(서로 다른 차수 충족·최근 MEETS·FAILS 없음·"
                              "사전 등록 재현이 필요하다)")
         if option == "CONFIRM_ROUND" and not (s and s.get("can_confirm")):
-            raise ValueError(f"CONFIRM_ROUND({target}): 측정한 비대조군, FAILS 없음, 최근 MEETS·BORDERLINE이어야 한다")
+            raise ValueError(f"CONFIRM_ROUND({target}): 측정한 탐색 공간 안 비대조군, FAILS 없음, 최근 MEETS·BORDERLINE이어야 "
+                             "한다")
     elif target is not None:
         raise ValueError(f"{option}에는 대상 처리를 주지 않는다")
     override = option != ev.recommendation or (
@@ -487,6 +557,8 @@ def check_choice(ev: StopEvaluation, option: str, target: str | None = None, rea
     need: list[str] = []
     if option == "CONTINUE":
         need = [f for f in ev.requires_ack if f != SURPRISE_ON_FINALIST]
+    elif option == "CONFIRM_ROUND" and SAFETY_RULES_MISSING in ev.requires_ack:
+        need = [SAFETY_RULES_MISSING]
     elif option == "FINALIZE" and ev.settings[target].get("surprise_pending"):
         need = [SURPRISE_ON_FINALIST]
     missing = [f for f in need if f not in ack_map]

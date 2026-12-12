@@ -13,7 +13,8 @@ python -m virtual_farm.run --project <ID> [--run K] [--days N] [--fault HVAC_FAI
 0차수는 검수(2026-12-12)된 가상 시설 계산 그대로다(facility_seed 없음). C·D 작기는 선반 고유 효과를
 facility_seed(= --seed)로 작기마다 같게 두므로 C와 D 자료를 합칠 수 있다. 0차수와 C·D의 가상 선반 효과는 서로
 다르다(가상 시설의 한계). 처리 반응의 기준점은 C·D 모두 0차수 설정값이다. 작기 K의 가상 시설 시드는 --seed + K × 101이다.
-승인 사슬이 무효(STALE)이거나 원장 게이트에 걸리면 "중단: …"을 쓰고 종료 코드 1을 돌려준다(정답 변형 거부는 2).
+C·D 작기의 facility_seed는 프로젝트 안 모든 C·D 작기 설정에서 같아야 한다. 다른 --seed로 새 작기를 시작하면 거부한다(2).
+승인 사슬이 무효(STALE)이거나 원장 게이트에 걸리면 "중단: …"을 쓰고 종료 코드 1을 돌려준다(정답 변형·선반 시드 거부는 2).
 """
 from __future__ import annotations
 
@@ -73,6 +74,27 @@ def check_truth_variant(pdir: Path, crop_profile_id: str, requested: str | None,
     return effective
 
 
+def check_facility_seed(pdir: Path, requested: int, cfg: dict | None, cfg_path: Path | None = None) -> int:
+    """C·D 작기의 선반 고유 효과 시드(facility_seed)를 정한다. 파일은 쓰지 않는다. 어긋나면 TruthVariantError.
+
+    설계 9.4절: facility_seed = seed(C와 같음)여야 선반 고유 효과가 C와 D에서 같아 자료를 합칠 수 있다.
+    - cfg(이 작기 설정이 이미 있으면 재개): 그 설정의 값을 쓴다(재개 때 --seed는 쓰지 않는다).
+    - 아니면 요청값(--seed). 다른 C·D 작기 설정에 남은 facility_seed와 모두 같아야 한다(0차수 설정은 값이 없어 뺀다)."""
+    if cfg is not None and cfg.get("facility_seed") is not None:
+        return int(cfg["facility_seed"])
+    others = {}
+    for p in sorted(Path(pdir).rglob(CONFIG_FILE)):
+        if cfg_path is not None and p.resolve() == Path(cfg_path).resolve():
+            continue
+        fs = json.loads(p.read_text(encoding="utf-8")).get("facility_seed")
+        if fs is not None and int(fs) != int(requested):
+            others[p.relative_to(pdir).as_posix()] = fs
+    if others:
+        raise TruthVariantError(f"요청한 가상 시설 선반 시드(--seed {requested})가 다른 작기 설정의 facility_seed와 "
+                                f"다르다: {others}. C와 D 작기는 같은 선반 고유 효과여야 합동 분석이 성립한다")
+    return int(requested)
+
+
 def record_truth_variant(pdir: Path, crop_profile_id: str, variant: str | None, first_run: int) -> Path:
     """프로젝트의 정답 변형을 처음 한 번만 기록한다(이미 있으면 그대로 둔다)."""
     path = Path(pdir) / VARIANT_FILE
@@ -113,6 +135,7 @@ def main(argv=None) -> int:
     cfg = json.loads(cfg_path.read_text(encoding="utf-8")) if cfg_path.exists() else None
     try:
         variant = check_truth_variant(pdir, crop, a.truth_variant, cfg, cfg_path)
+        facility_seed = check_facility_seed(pdir, a.seed, cfg, cfg_path) if a.run else None
     except TruthVariantError as e:
         print(f"거부: {e}", file=sys.stderr)
         return 2
@@ -121,7 +144,7 @@ def main(argv=None) -> int:
         faults = [{"kind": k, "start_day": int(d), "delta": float(x)} for k, d, x in (f.split(":") for f in a.fault)]
         cfg = {"seed": a.seed + (a.run or 0) * 101, "faults": faults}
         if a.run:
-            cfg["facility_seed"] = a.seed
+            cfg["facility_seed"] = facility_seed
         if variant is not None:                  # 기본 정답이면 설정 파일 형식을 그대로 둔다
             cfg["truth_variant"] = variant
     if variant is not None:

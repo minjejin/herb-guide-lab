@@ -6,7 +6,8 @@
 - 추가는 멱등이다. 같은 예측 ID·같은 내용이면 다시 쓰지 않고, 같은 ID·다른 내용이면 거부한다(덮어쓰지 않는다).
 - 작기 시작 게이트(`check_gate`): 처리 × 지표 예측이 모두 있고, 사슬이 이어지고, 예측 묶음 해시가 DESIGN 승인
   산출물과 같고, 등록 시각이 작기 시작 시각보다 앞이어야 한다. 해석 게이트도 같은 검사를 쓴다.
-- 채점(`score`): z = (관측 − 평균)/√(sd² + se_관측²), 80% 구간 포함(in80), 구간 점수(α = 0.2, 예시),
+- 채점(`score`): z = (관측 − 평균)/sd(등록 sd에 설계 관측 잡음이 이미 들어 있으므로 se_관측을 다시 더하지 않는다.
+  모형 sd만 넘길 때는 √(sd² + se_관측²)), 80% 구간 포함(in80), 구간 점수(α = 0.2, 예시),
   등급 HIT(in80) · MISS(|z| ≤ 2.5, 예시) · SURPRISE(|z| > 2.5) · UNOBSERVABLE(HELD로 관측 없음).
 - 보정 통계(`calibration`): 채점 가능한 예측이 10개(예시) 미만이면 INSUFFICIENT로 표시만 한다.
 `herb_ai.llm`·`herb_ai.agents`·`anthropic`을 import하지 않는다.
@@ -216,9 +217,16 @@ class Ledger:
 # ---------------------------------------------------------------- 채점
 
 def score(pred: LedgerPrediction | dict, observed: float | None, se_obs: float | None, z_cut: float = SURPRISE_Z, *,
-          alpha: float = INTERVAL_ALPHA, current_target_review_id: str | None = None) -> dict:
+          alpha: float = INTERVAL_ALPHA, current_target_review_id: str | None = None,
+          sd_includes_obs_noise: bool = True) -> dict:
     """예측 하나 채점(설계 8.4절). observed가 None이면(HELD) UNOBSERVABLE이다.
-    목표 승인 ID가 예측에 기록된 것과 다르면 예측에 기록된 기준으로 채점하고 comparison_break = True로 표시한다."""
+    목표 승인 ID가 예측에 기록된 것과 다르면 예측에 기록된 기준으로 채점하고 comparison_break = True로 표시한다.
+
+    z의 분모: 원장 예측 sd는 등록할 때 그 차수 설계의 관측 잡음(대비 분산 배수 × 단위 분산)을 이미 넣은
+    예측 분포의 sd다(`surrogate.predict_point`의 noise_multiplier). 그래서 기본(sd_includes_obs_noise=True)은
+    z = (관측 − 평균)/sd이고 se_obs는 기록만 한다. 관측 잡음을 한 번 더 더하면 z가 줄어 SURPRISE를 놓친다
+    (검토 stats-D-STAT-03). 모형 불확실성만 담은 sd를 넘길 때만 False로 두어 √(sd² + se_obs²)를 쓴다.
+    분모가 0이면 다른 쪽(se_obs)을 쓴다."""
     p = _pred(pred)
     out = {"prediction_id": p.prediction_id, "treatment_id": p.treatment_id, "arm_id": p.arm_id, "metric": p.metric,
            "scale": p.scale, "mean": p.mean, "sd": p.sd, "lo80": p.lo80, "hi80": p.hi80, "observed": observed,
@@ -232,7 +240,9 @@ def score(pred: LedgerPrediction | dict, observed: float | None, se_obs: float |
     se = float(se_obs or 0.0)
     if se < 0:
         raise ValueError("관측 표준오차는 0 이상이어야 한다")
-    denom = math.sqrt(p.sd ** 2 + se ** 2)
+    denom = (p.sd if p.sd > 0 else se) if sd_includes_obs_noise else math.sqrt(p.sd ** 2 + se ** 2)
+    out["z_denominator"] = "PREDICTIVE_SD" if (sd_includes_obs_noise and p.sd > 0) else (
+        "SE_OBS" if sd_includes_obs_noise else "SD_AND_SE_OBS")
     if denom > 0:
         z = (observed - p.mean) / denom
     else:

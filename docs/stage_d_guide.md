@@ -22,17 +22,17 @@ D 단계에서 Python과 에이전트의 몫은 다음과 같다.
 
 | 단계안 | 명령 | 검수 |
 |---|---|---|
-| 13 입력(2차수만) | `d-template --crop <작물 프로파일>` → `d_input.draft.json`을 고친다. 고칠 항목은 작기·차수 상한, 설정 간격 `factor_steps`, 부작용 규칙 `safety_rules`, 납기 `deadline`이다 | — |
+| 13 입력(2차수만) | `d-template --crop <작물 프로파일>` → `d_input.draft.json`을 고친다. 고칠 항목은 작기·차수 상한, 설정 간격 `factor_steps`, 부작용 규칙 `safety_rules`, 납기 `deadline`이다. 초안이 이미 있으면 덮어쓰지 않는다(`--overwrite`) | — |
 | 13 다음 행동 | 2차수는 `next-round --file d_input.draft.json`, 그 뒤 차수는 `next-round` | `review-apply --kind NEXT_ROUND --version <k>`. 검수지에 쓰는 것은 아래 "다음 행동 검수지"에 있다 |
-| 13 설계 | `design` | `review-apply --kind DESIGN --version <k+1>`. 수정 항목은 없다. 고칠 것이 있으면 거부하고 `next-round`를 다시 연다. 승인하면 원장 예측이 등록된다 |
-| 14 작기 n | 설정 파일: `export-config --run n`(내보내기 전용). 가상 재배: `python -m virtual_farm.run --project <ID> --run n`. 실제 재배 자료: `import-measurements --run n --harvest … --gcms …` | 이상 사건: `review-apply --kind OPERATION_EVENT --version <n×100+i>`. 잠금: `lock-data --run n` → `review-apply --kind DATA_LOCK --version <v>`. 검수 반영은 번호로 작기를 찾는다 |
+| 13 설계 | `design`(이미 승인된 설계가 지금 결정과 맞으면 그 검수지를 그대로 돌려준다. 다시 만들려면 `--redo`) | `review-apply --kind DESIGN --version <k+1>`. 수정 항목은 없다. 고칠 것이 있으면 거부하고 `next-round`를 다시 연다. 승인하면 원장 예측이 등록된다 |
+| 14 작기 n | 설정 파일: `export-config --run n`(내보내기 전용). 가상 재배: `python -m virtual_farm.run --project <ID> --run n`. 실제 재배 자료: `import-measurements --run n --harvest … --gcms …`. 이 셋 가운데 처음 것이 작기 시작이다(원장 게이트를 먼저 검사한다). 그 뒤에는 그 차수의 NEXT_ROUND·DESIGN을 다시 만들거나 승인할 수 없다 | 이상 사건: `review-apply --kind OPERATION_EVENT --version <n×100+i>`. 잠금: `lock-data --run n` → `review-apply --kind DATA_LOCK --version <v>`. 검수 반영은 번호로 작기를 찾는다 |
 | 14 분석 | `analyze`(그 차수의 모든 잠금이 승인된 뒤) | `review-apply --kind INTERPRETATION --version <k>`. 수정 항목은 없다(고칠 것이 있으면 거부하고 사유를 남긴다) |
 | 15 결정 | 다음 `next-round`가 정지 규칙 권고를 검수지 기본값으로 낸다. FINALIZE를 승인하면 `handoff`, STOP·ADJUST_TARGET을 승인하면 `stop-report` | NEXT_ROUND v(k+1) |
 
 그 밖의 명령은 세 가지다.
 - `status`: C 상태와 함께 차수별 승인, 작기 진행, 원장 머리 해시, 남은 작기·차수를 보인다.
 - `ledger-verify`: 원장 해시 사슬과 설계별 원장 게이트를 확인한다. 사슬이 깨졌으면 종료 코드 1이다.
-- `lock-data --run n --force-relock --reason <사유>`: 해석이 승인된 차수(또는 C)의 작기를 다시 잠근다. 먼저 STALE이 될 하류 승인 목록을 보이고 감사에 `D_FORCE_RELOCK`을 남긴다.
+- `lock-data --run n --force-relock --reason <사유>`: 해석이 승인된 적이 있는 차수(또는 C)의 작기를 다시 잠근다. 측정 자료를 다시 넣을 때(`import-measurements`)도 같다. 먼저 STALE이 될 하류 승인 목록을 보이고 감사에 `D_FORCE_RELOCK`을 남긴다. 다음 차수 작기를 시작했거나 D 종료 산출물이 있으면 다시 잠글 수 없다(다시 잠그면 하류를 다시 만들 수 없어 D가 멈춘다. 복구 절차는 아직 정하지 않았다). D를 시작한 프로젝트의 C 작기 명령은 C 명령줄이 아니라 D 명령줄로 한다. D를 시작한 프로젝트에서는 앞 단계 산출물을 다시 만드는 명령(B 명령줄 `submit-round0`·`import-measurements`·`lock-data`·`analyze`, C 명령줄 `propose`·`analyze`·`update-evidence`)도 받지 않는다. 다시 만들면 C 해석 승인부터 D 승인 사슬이 무효가 되기 때문이다.
 
 종료 코드는 0이 정상, 1이 거부·오류(표준 오류에 "중단: 사유"), 2가 사용법 오류다. 가상 시설 명령은 정답 변형을 거부하면 2를 돌려준다.
 
@@ -59,7 +59,7 @@ D 단계에서 Python과 에이전트의 몫은 다음과 같다.
 | `meta_option` | `allowed_options` 안에서 하나를 고른다. 권고는 `recommendation`이다 |
 | `meta_target` | FINALIZE·CONFIRM_ROUND면 처리 ID(권고는 `recommended_target`). 다른 옵션이면 비워 둔다 |
 | `reason` | 권고와 다른 옵션이나 대상을 고르면 반드시 쓴다 |
-| `flag_acks` | CONTINUE면 `requires_ack`의 플래그마다 `{flag, reason}`을 쓴다. 플래그는 CR-EXTRAP, SENSITIVE_CHOICE, 2차수의 PLANT_LEVEL_DEPENDENT다. 확인 대기 SURPRISE가 있는 처리를 FINALIZE하면 SURPRISE_ON_FINALIST도 쓴다 |
+| `flag_acks` | CONTINUE면 `requires_ack`의 플래그마다 `{flag, reason}`을 쓴다. 플래그는 CR-EXTRAP, SENSITIVE_CHOICE, 2차수의 PLANT_LEVEL_DEPENDENT다. 수정안이나 직접 수정으로 바뀐 후보가 보수 모드 sd 상한이나 EXPLOIT `p_meet` 하한을 어기면 CR-UNCERTAIN·LOW_P_MEET도 쓴다. 부작용 규칙이 비었거나 작물 프로파일 양식보다 빠지거나 약해졌으면 CONTINUE·CONFIRM_ROUND에 SAFETY_RULES_MISSING을 쓴다. 확인 대기 SURPRISE가 있는 처리를 FINALIZE하면 SURPRISE_ON_FINALIST도 쓴다 |
 | `edits.accept_modifications` | 에이전트2 수정안 채택 `[{modification_id, reason}]`(CONTINUE일 때만, 사유 필수). Python이 하드 필터로 다시 검사하고 같은 대리 모델로 다시 채점한다. 걸리면 거부하고 직전 결과를 그대로 둔다 |
 | `edits.set_candidate_value` | 연구원 직접 수정 `[{arm_id(기본 R<k>-CAN), factor_code, value, reason}]`. 후보 처리만 고칠 수 있다. 지금 후보 값과 설정 간격의 절반보다 적게 다른 값(바뀌지 않는 값)은 거부한다. 기록에는 "AI 검증 전 연구원 수정"으로 표시하고, 그 처리에 대한 에이전트2 예상은 채점하지 않는다 |
 
@@ -73,7 +73,11 @@ D 단계에서 Python과 에이전트의 몫은 다음과 같다.
 | STOP | 중단 보고(생장 가이드 없음) | 늘 가능 |
 | ADJUST_TARGET | 목표 조정 권고를 남기고 멈춘다 | 늘 가능. 목적 양식 변경은 A 단계 절차이고, 바꾸면 A·B·C·D 승인 사슬이 모두 무효가 된다 |
 
-응답하지 않으면 아무것도 진행하지 않는다. 확인된 D 요인이 없으면(C 판정에 POSITIVE가 없음) STOP·ADJUST_TARGET만 고를 수 있다. G0-5가 실패해도(목표 도달 불가: d_floor > aroma_distance_max) STOP·ADJUST_TARGET만 고를 수 있다.
+응답하지 않으면 아무것도 진행하지 않는다. 확인된 D 요인이 없으면(C 판정에 POSITIVE가 없음) STOP·ADJUST_TARGET만 고를 수 있고, 권고는 STOP(NO_CONFIRMED_FACTOR)이다. G0-5가 실패해도 STOP·ADJUST_TARGET만 고를 수 있다. G0-5 실패는 목표 비율 유지 기준 거리 d_floor가 aroma_distance_max보다 크고, G0-4를 통과한 실측 MEETS도 없는 경우다. d_floor는 수학적 하한이 아니며, 참 하한 `d_floor_infimum`을 추적에 함께 보인다.
+
+- 권고와 다른 옵션이나 대상을 고르면 `override_of_recommendation`으로 승인 기록·감사·DESIGN·handoff·stop_report에 남는다.
+- 같은 검수지를 다시 반영하면 새 기록을 만들지 않는다.
+- FINALIZE·STOP·ADJUST_TARGET을 승인하고 종료 산출물(`handoff`, `stop-report`)을 만든 뒤에는 그 NEXT_ROUND를 다시 결정할 수 없다.
 
 ## 승인 사슬과 무효화
 
@@ -129,8 +133,9 @@ INTERPRETATION v1 + EVIDENCE_TABLE v2 → NEXT_ROUND v2 → DESIGN v3 → 작기
 ## 검증 상태와 한계
 
 - 모의 LLM, SIMULATED 연구원, 가상 재배 시설로만 시험했다(MOCK_TESTED).
-  - 에이전트2(S18)·에이전트3(S11) 슬롯의 실제 API 시험은 따로 기록한다(`docs/STATUS.md`).
+  - 에이전트2(S18)·에이전트3(S11) 슬롯만 실제 API로 시험했다(REAL_TESTED, `docs/STATUS.md`). 에이전트3은 프롬프트를 고친 뒤 2회 통과했다. 판정 기록이 모두 버려지면 Python 값만으로 INTERPRETATION을 연다.
   - 실제 연구원 검수, 실제 GC-MS 파일, 실제 장비 경로는 검증하지 않았다.
+- 운영 특성 시뮬레이션(`python tools/oc_stage_d.py --reps 20 --variants V0,V1,V2,V3 --form reachable`, 모의)에서 거짓 FINALIZE는 0이었다. 거짓 STOP은 0.55~0.95였고, 후보가 C 수준을 넘지 못했다. 대리 모델·획득 방식은 아직 검토 중이다(`docs/reviews/2026-12-12-stage-d.md` 5.2절).
 - 탐색은 시험 범위 주변의 국소 개선과 확인이다. 생장 가이드는 "시험한 것 가운데 최선"이다.
 - 검출력에 한계가 있다. 한 차수로 검출할 수 있는 바람직도 차이가 크다(대략 0.07~0.17). 그래서 정체나 BORDERLINE이 자주 나올 수 있다.
 - 원적색 비율과 광주기는 가상 시설이 측정값을 내지 않아 감시하지 않는다.

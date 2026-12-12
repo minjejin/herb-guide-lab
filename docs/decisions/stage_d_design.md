@@ -199,7 +199,7 @@ C 판정은 식물 단위 구간으로 낸 것이다. 그래서 1차수 소급 �
 | CONTROL | 비대조군 현 최적 없음 | {CTL, CAN, CAN2} 배치 |
 
 **차수 k 판정 뒤 갱신**(동결된 판정만 쓴다. 위에서부터 처음 맞는 것):
-1. INC가 이번 차수에서 FAILS였으면(또는 FAILS 이력이 생겼으면) 강등한다. 측정한 비대조군 처리 가운데 FAILS 이력이 없고 최근 판정이 MEETS나 BORDERLINE인 것 중에서 합동 바람직도(8.4절 2차 추정)가 가장 큰 처리를 고른다. 없으면 CONTROL이다.
+1. INC가 이번 차수에서 FAILS였으면(또는 FAILS 이력이 생겼으면) 강등한다. **탐색 공간 안**(탐색하지 않는 설정값이 모두 0차수 값과 같은) 측정 비대조군 처리 가운데 FAILS 이력이 없고 최근 판정이 MEETS나 BORDERLINE인 것 중에서 합동 바람직도(8.4절 2차 추정)가 가장 큰 처리를 고른다. 없으면 CONTROL이다. POSITIVE가 아닌 요인을 바꾼 C 조건은 소급 판정은 받지만 현 최적·확인·확정 대상이 아니다(검토 stop-F3, `space.in_space_ids`).
 2. 비교가 BETTER이고(8.3절), 등급(CAN) ≥ 등급(INC)이고, CAN이 FAILS도 HELD도 아니면 CAN으로 바꾼다.
 3. 현 최적이 CONTROL이었으면, 대조군 대비 BETTER이고 FAILS가 아닌 후보 가운데 합동 바람직도가 큰 쪽을 고른다.
 4. 그 밖이면 유지한다. 교체 문턱(확률 0.9와 ΔD ≥ 0.02)은 잡음 때문에 현 최적이 오가며 재현이 늦어지는 것을 막는다.
@@ -374,6 +374,14 @@ D 평균·10%·90% 분위, 지표별 평균과 80% 구간, 최대 log 사후 sd,
 | SENSITIVE_CHOICE | 민감도 검사에서 후보가 간격 1칸 넘게 바뀜(6.7절) | CONTINUE 때 필요 |
 | AROMA_SCORE_INSENSITIVE | 신뢰 영역 격자에서 향 점수 평균의 폭 < 0.25 × 수량 점수 평균의 폭 | — |
 
+검토(2026-12-12, safety-F04)에서 더한 플래그. 에이전트2 수정안이나 연구원 직접 수정으로 바뀐 후보 점에만 붙는다.
+
+| 플래그 | 기준(예시) | 확인(`flag_acks`) 필요 |
+|---|---|---|
+| CR-UNCERTAIN(수정 점) | 보수 모드에서 수정 점의 최대 log 사후 sd > `posterior_sd_flag` | CONTINUE 때 필요 |
+| LOW_P_MEET | EXPLOIT 모드에서 수정 점의 `p_meet` < `p_meet_min` | CONTINUE 때 필요 |
+| SENSITIVITY_NOT_COMPUTED | 수정 점에는 6.7절 민감도 검사를 다시 하지 않음 | — (표시만) |
+
 ### 6.6 한 차수 검출 가능 바람직도 차이
 
 귀무(대비 평균 0) 표본으로 그 차수 설계(유든 4/3 또는 교차 1)의 대비 분산을 쓰고, 몬테카를로로 sd(ΔD)를 구한다. 검출 가능 차이는 다음과 같다.
@@ -435,6 +443,12 @@ MDE_D = (t₀.₉₇₅(ν) + t₀.₈(ν)) × sd(ΔD)
 | EXPECTATION_NO_EVIDENCE | 예상의 근거 ID가 빔(C `check_agent2`가 빈 목록을 통과시키던 빈틈) |
 | UNKNOWN_EVIDENCE / UNKNOWN_OUTCOME / UNKNOWN_MODIFICATION / DUPLICATE_EXPECTATION | 허용 밖 ID, 알 수 없는 결과, 버려졌거나 없는 수정안 전제, 같은 (처리, 결과, 전제) 중복 |
 | MAGNITUDE_OUT_OF_BOUNDS | \|magnitude_pct\| > 300(예시) |
+| DIRECTION_MAGNITUDE_MISMATCH | 방향과 크기 부호가 어긋남. UP은 > 0, DOWN은 < 0, NONE은 null 또는 \|크기\| ≤ 5%(예시). 검토 safety-F10에서 더함 |
+
+검토(2026-12-12)에서 바꾼 검사:
+- `UNGROUNDED_SETPOINT`는 전체 허용 집합이 아니라 **그 요인 자신의** 근거 ID를 하나 이상 요구한다(safety-F05).
+- 6.2절 필터는 제안 값과 간격 격자로 반올림한 값(등록부가 저장하는 값) **둘 다**에 적용한다(safety-F01).
+- 근거 문장 숫자 검사는 알려진 ID와 D ID 모양만 지우고 숫자를 센다. `EC2.4`·`PPFD350` 같은 토큰의 숫자도 숫자로 센다(safety-F03).
 
 - **채택(NEXT_ROUND v(k) 수정 항목, 사유 필수):**
   - `accept_modifications[{modification_id, reason}]`: 에이전트2 수정안을 고른다.
@@ -465,6 +479,11 @@ MDE_D = (t₀.₉₇₅(ν) + t₀.₈(ν)) × sd(ΔD)
 - `feedback_to_agent2`(KEEP·REVERT·CHECK_MORE)는 INTERPRETATION v(k)가 승인된 뒤에만 다음 차수 에이전트2 입력에 넣는다.
 - 정지 규칙 권고는 참고 자료로만 보인다. 에이전트3은 판정, 정지, 다음 행동을 정하지 않는다.
 - 처리 ID(`TRT003`, `R2-CAN`)는 기존 `_ID_TOKEN` 정규식에 걸려 숫자 대조에서 빠진다(확인함).
+- 검토(2026-12-12)에서 더한 사유 코드:
+  - `VERDICT_MISMATCH`: 문장에 그 처리의 Python 값과 다른 판정·합격·비교 코드가 있다(safety-F02).
+  - `NEXT_ACTION_CLAIM`: 문장에 메타 옵션 코드나 결정 표현(확정 가능, 중단해야 등)이 있다. 다음 행동은 NEXT_ROUND에서 연구원이 정한다(safety-F02).
+  - `NOT_OWN_NUMBER`: 다른 기록 대상 처리의 숫자 ID를 그 처리를 밝히지 않고 인용했다. 대조군 숫자는 늘 인용할 수 있다(safety-F07).
+  - D 숫자 검사는 기존 `_ID_TOKEN` 대신 알려진 ID와 D ID 모양만 지운다(safety-F03). 위 줄의 처리 ID는 그대로 빠진다.
 
 ## 8. 차수 판정과 정지 규칙
 
@@ -507,23 +526,25 @@ C가 2요인 4작기면 ν_res는 1에서 시작한다. 확인 차수는 +2, {CT
 |---|---|---|
 | 강도비 I | 같은 차수 대조군 대비 log 강도 대비(작기 안, 작기 효과 상쇄) | exp(대비 ± t(ν_ω)·se) |
 | 생체중 y | 처리 최소제곱 평균(균형이라 선반 효과 상쇄) | 분산 = 평균 분산 + σ_run,FW²/J_r(J_r = 그 차수 작기 수), t(min(ν_ω, ν_run)) |
-| 향 거리 d | 처리의 성분별 최소제곱 평균 조성과 목표의 Aitchison 거리 | 성분별 평균을 분산(평균 분산 + σ_run,comp²/J_r)과 t(min(ν_ω, ν_run)) 척도로 2,000회(시드 고정) 뽑아 거리의 2.5·97.5% 분위 |
+| 향 거리 d | 처리의 성분별 최소제곱 평균 조성과 목표의 Aitchison 거리 | 성분별 평균을 분산(평균 분산 + σ_run,comp²/J_r)과 t(min(ν_ω, ν_run)) 척도로 2,000회(시드 고정) 뽑은 거리의 97.5% 분위 q로 상한 = max(q, d̂), 하한 = min(d̂, max(0, 2d̂ − q))(기본 붓스트랩 하한). 거리는 노름이라 표본이 위로 치우쳐 백분위 하한(2.5% 분위)은 점추정과 참값보다 커질 수 있고 거짓 FAILS가 명목보다 잦다(검토 stats-D-STAT-01). 상한은 백분위 그대로 두어 보수적이다 |
 | 효과 `EFF-D` | 각 처리의 대조군 대비 lnRR(성분, 생체중, 강도) | t(ν_ω) 구간 + 식물 단위 구간 |
 
 순환 배치에서는 처리마다 작기가 다르다. 그래서 원자료 기하평균(C 방식)은 작기 효과로 치우친다. D는 늘 최소제곱 평균을 쓴다.
+
+**순위 부족(검토 stats-D-STAT-04).** 유든 차수는 단위 6개에 모수 6개라, 단위 하나만 잃어도 선반 효과와 처리 효과가 섞여 계수 행렬 순위가 모자란다. 이때는 이전 차수(C·이전 D) 단위 전체로 맞춘 합동 M1의 선반 효과 추정값과 그 분산을 사전 관측 한 행(가중치 = 1/분산)으로 더해 다시 맞춘다. 사전의 불확실성은 (XᵀWX)⁻¹로 구간에 전파되고, 그 결과는 식물 단위 구간을 내지 않는다(추적에 남긴다). 선반 효과는 기준 선반(정렬 첫 선반) 대비라, 사전의 기준 선반이 그 차수 적합의 기준 선반과 다르면 사전을 쓰지 않는다(재확인 2026-12-12). 이전 차수가 없거나(C 소급 판정) 그래도 구간을 낼 수 없는 처리는 `HOLD_MODEL` 사유로 HELD다.
 
 ### 8.3 Python 차수 판정 값 (`RoundReport`, INTERPRETATION v(k)에서 동결)
 
 | 값 | 정의(예시) |
 |---|---|
-| `acceptance[처리]` | 순서대로 판정한다. **HELD**: 유효 단위 < 2, 한 선반에만 있음, GC-MS 시료 < 계획의 75%, 시료 < 6개, 잠금 무효 가운데 하나(H02). **FAILS**: d 하한 > `aroma_distance_max` 또는 y 상한 < `yield_min_g_per_plant` 또는 I 상한 < `intensity_min_ratio`(구간 전체가 불리한 쪽). **MEETS**: d 상한 ≤ 상한값, y 하한 ≥ 하한값, I 하한 ≥ 비율을 모두 충족. 그 밖은 **BORDERLINE**. 대조군의 I는 정의상 1이다 |
+| `acceptance[처리]` | 순서대로 판정한다. **HELD**: 유효 단위 < 2, 한 선반에만 있음, GC-MS 시료 < 계획의 75%, 시료 < 6개, 잠금 무효 가운데 하나(H02), 같은 차수 대조군 보류(`HOLD_CONTROL`), 측정 모형으로 구간을 낼 수 없음(`HOLD_MODEL`). HELD에는 늘 사유 코드가 있다. **FAILS**: d 하한 > `aroma_distance_max` 또는 y 상한 < `yield_min_g_per_plant` 또는 I 상한 < `intensity_min_ratio`(구간 전체가 불리한 쪽). **MEETS**: d 상한 ≤ 상한값, y 하한 ≥ 하한값, I 하한 ≥ 비율을 모두 충족. 그 밖은 **BORDERLINE**. 대조군의 I는 정의상 1이다 |
 | `effect_judgment[처리]`(INC·CAN 대 CTL) | C 규칙과 같다. 보수 구간이 0을 포함하지 않는 핵심 효과가 있고 D_처리 > D_CTL이면 POSITIVE, 유의하지만 높지 않으면 NEGATIVE, 그 밖이나 HELD면 UNDETERMINED |
-| `comparison`(CAN 대 INC, 정보용으로 INC 대 CTL) | 같은 차수 처리 평균의 다변량 t 표본(척도 = ν/χ²_ν, 공통 분산 표본, 결과 사이 상관 0)으로 D(같은 차수 대조군 기준)를 계산한다. P(D_CAN > D_INC) ≥ 0.9이고 E[ΔD] ≥ 0.02면 **BETTER**, P ≤ 0.1이면 **WORSE**, 그 밖은 **UNDETERMINED**, 한쪽이라도 HELD면 **HELD** |
+| `comparison`(CAN 대 INC, 정보용으로 INC 대 CTL) | 같은 차수 처리 평균의 다변량 t 표본(척도 = ν/χ²_ν, 공통 분산 표본, 결과 사이 상관 0)으로 D(같은 차수 대조군 기준)를 계산한다. P = P(ΔD > 0) + 0.5·P(ΔD = 0)(두 처리 모두 점수가 잘린 동률 표본은 반씩 센다, 검토 stats-D-STAT-05)가 0.9 이상이고 E[ΔD] ≥ 0.02면 **BETTER**, P ≤ 0.1이면 **WORSE**, 그 밖은 **UNDETERMINED**, 한쪽이라도 HELD면 **HELD** |
 | `round_outcome` | BETTER이고 CAN이 FAILS가 아니면 IMPROVED, 비교가 HELD면 HELD, 그 밖은 NOT_IMPROVED |
 | `interaction_check` | 여러 요인을 함께 바꾼 첫 처리에서, 관측 대비 − 상호작용 항 없이 이번 차수 이전 자료로 적합한 가법 예측. 구간과 함께 표시만 한다(STATUS L4) |
 | `distance_dominance` | 대조군 거리에서 `LOD_BOUND` 성분의 clr 제곱차 비중. 50%(예시)를 넘으면 경고 |
 | `ledger_scoring`, `expectation_scoring` | 8.4절, 7.1절 |
-| 숫자 표 | `N:R{k}:{TRT}:{지표}`(예: `N:R2:TRT003:dist_hi`), 효과 `EFF-D:R{k}:{TRT}:{결과}`, 비교 `CMP-D:R{k}:{CAN}:{INC}` |
+| 숫자 표 | `N:R{k}:{TRT}:{지표}`(예: `N:R2:TRT003:dist_hi`), 효과 `EFF-D:R{k}:{TRT}:{결과}`, 비교 `CMP-D:R{k}:{CAN}:{INC}`. 점추정은 가장 가깝게 반올림하고 구간 끝값은 바깥쪽으로(하한 내림, 상한 올림) 반올림한다. 기준을 넘지 못한 끝값이 기준값과 같게 보이지 않게 하려는 것이다(검토 stats-D-STAT-06) |
 
 **동결:** 각 차수의 `acceptance`와 `comparison`은 INTERPRETATION v(k)와 함께 고정한다. 나중에 합동 분산이 좋아져도 소급해 고치지 않는다. **2차 추정**(모든 차수를 합친 M1 최소제곱 평균의 바람직도)은 현 최적 강등(4.4절), 확정 후보 사이 선택, E 인계에만 쓰고 차수 판정에는 쓰지 않는다.
 
@@ -537,8 +558,9 @@ C가 2요인 4작기면 ν_res는 1에서 시작한다. 확인 차수는 +2, {CT
   절대 수준은 예측하지 않는다. 작기 효과를 예측할 수 없기 때문이다.
 - **등록 시점:** DESIGN v(k+1)에 예측 묶음과 그 해시를 넣고, 승인 반영 직후 `d/ledger.jsonl`에 추가한다(멱등).
 - **원장 형식:** 추가만 할 수 있다. 항목마다 `prev_hash`, `entry_hash` = SHA-256(정렬 JSON, 자기 해시 제외), `registered_at`이 있다.
+- **등록 처리 칸의 출처:** DESIGN의 처리 칸(`RoundArm`)에 이 차수 출처(`source`: D_CANDIDATE·D_MODIFIED·RESEARCHER, `modified_by`: MOD-·RES- ID)를 적는다. 처리 등록부의 출처는 처음 등록의 것이고 승인된 등록부 해시를 지키려고 고치지 않는다(검토 safety-F06).
 - **채점:**
-  - z = (관측 − 평균)/√(sd² + se_관측²)
+  - z = (관측 − 평균)/sd. 등록 sd에 그 차수 설계의 관측 잡음이 이미 들어 있으므로 se_관측을 다시 더하지 않는다(더하면 z가 줄어 SURPRISE를 놓친다, 검토 stats-D-STAT-03). se_관측은 기록만 한다
   - in80, 구간 점수(α = 0.2)
   - 등급: HIT(in80), MISS(|z| ≤ 2.5), SURPRISE(|z| > 2.5), UNOBSERVABLE(HELD)
   - 목표 버전이 바뀌면 예측에 기록된 버전으로 채점하고 "비교 단절"을 표시한다.
@@ -553,11 +575,13 @@ C가 2요인 4작기면 ν_res는 1에서 시작한다. 확인 차수는 +2, {CT
 | G0-2 | C 작기 전부 잠금 승인, 열린 OPERATION_EVENT 없음 | 같음 |
 | G0-3 | 선반 2개, C POSITIVE 요인 ≥ 1 | 선반 수는 StageError, 요인 0개는 4.1절 경로 |
 | G0-4 | 측정 절차서 해시, 재배 일수, `tank_per_shelf`가 C와 D에서 같음 | C 실측을 MEETS 차수로 세지 않는다(표시) |
-| G0-5 | **d_floor ≤ `aroma_distance_max`** (매 차수 다시 계산) | 권고 ADJUST_TARGET. CONTINUE·CONFIRM_ROUND·FINALIZE는 허용하지 않는다(명세 H07) |
+| G0-5 | **d_floor ≤ `aroma_distance_max`** (매 차수 다시 계산), 또는 G0-4를 통과한 실측 MEETS 판정이 하나라도 있음 | 권고 ADJUST_TARGET. CONTINUE·CONFIRM_ROUND·FINALIZE는 허용하지 않는다(명세 H07) |
 | G0-6 | 강도 기준점이 정해짐(`COMPONENT_SPEC`면 같은 차수 대조군, `REFERENCE_SAMPLE`면 기준 시료 총함량) | StageError |
 | G-k | (k ≥ 3) INTERPRETATION v(k−1) 유효, 그 차수 작기 전부 잠금, 원장 검증 통과 | StageError |
 
-d_floor는 `LOD_BOUND` 성분을 대체값에 두고, 나머지 목표 성분이 모두 목표와 같을 때의 Aitchison 거리다.
+d_floor는 `LOD_BOUND` 성분을 대체값에 두고, 나머지 목표 성분이 모두 목표와 같을 때의 Aitchison 거리다. **이 값은 수학적 하한이 아니라 "나머지 목표 성분의 비율을 지킨다"는 가정 아래의 기준 거리다**(검토 stats-D-STAT-02). Aitchison 거리는 목표 성분 사이 비율에만 의존하므로 나머지 목표 성분을 함께 옮기면 거리가 더 작아진다. 참 하한은 sqrt(Σ_{l∈L}(a_l − ā_L)²)(a = log 대체값 − log 목표)이고 LOD_BOUND 성분이 하나면 0이다(`acceptance.d_floor_infimum`, 정지 평가 gates와 추적에 함께 보인다). 하드 게이트를 참 하한으로 바꿀지는 11장 #1·#15와 함께 사용자가 정한다.
+
+**실측 우선(검토 stop-F1).** LOD_BOUND는 C·D 전체 시료의 검출 비율로 정하므로, 한 처리만 그 성분을 검출 한계 위로 올려 MEETS를 받아도 대조군·후보 시료에 희석되어 LOD_BOUND가 될 수 있다. MEETS는 그 차수 향 거리 구간 상한이 `aroma_distance_max` 이하였다는 뜻이므로, G0-4를 통과한(충족 차수로 세는) MEETS 판정이 하나라도 있으면 G0-5를 통과로 둔다. 그래서 Eligible 처리의 FINALIZE와 확인 차수가 d_floor에 막히지 않는다.
 
 **예시 목적 양식에서는 이 게이트가 걸린다.** 목표 4성분 가운데 하나가 0.5%인데, 가상 시설 정답 0.02 µg/g이 검출 한계 0.05 µg/g보다 낮다. 대체값 0.05%를 쓰면 d_floor = ln 10 × √(3/4) ≈ 1.99로, 상한 0.5를 넘는다. 대조군 거리는 약 2.10이다. 또 C의 원적색 처리에서 향 점수는 0.500 → 0.507로 거의 그대로였고, 바람직도 상승(0.529 → 0.607)은 수량 점수(0.577 → 0.795)에서만 나왔다(가상 시설 가정값, 잡음 없는 계산). 따라서 지금 예시로는 D의 향 최적화가 사실상 수량 최적화다. 이 내용을 11장 #1로 올렸다.
 
@@ -574,7 +598,7 @@ d_floor는 `LOD_BOUND` 성분을 대체값에 두고, 나머지 목표 성분이
 | Eligible | {s ≠ 대조군: M(s) ≥ `rounds_meeting_required`(2), last(s) = MEETS, ¬F(s), P(s), 최근 차수 예측에 SURPRISE 없음 또는 확인됨} |
 | e* | Eligible 가운데 2차 추정 바람직도 최선 |
 | I | 4.4절 갱신 뒤의 현 최적 |
-| I_conf | M(I) = 요구 차수 − 1, last(I) = MEETS, ¬F(I) |
+| I_conf | M(I) ≥ 요구 차수 − 1, last(I) = MEETS, ¬F(I), I ∉ Eligible(사전 등록 재현 P가 없거나 SURPRISE 확인 대기인 현 최적 포함. 검토 stop-F7: "M(I) = 요구 차수 − 1"이면 M(I)가 이미 요구 차수인데 P가 없는 현 최적이 확인 차수 대신 STOP(BUDGET)으로 간다) |
 | pf* | 갱신 모형의 신뢰 영역 안 최대 `p_meet` |
 | 정체 g | k ≥ 2, 이번 차수 비교가 WORSE나 UNDETERMINED(HELD 아님), 갱신 모형의 개선 평균 최대 < max(0.02, 0.5 × MDE_D). k = 1에서는 정체를 판정하지 않는다. `stagnation_rounds` = 1 |
 | 후보 있음 | 6.4절 선택이 `NO_CANDIDATE`·`MODEL_FAILED`가 아님 |
@@ -584,13 +608,16 @@ d_floor는 `LOD_BOUND` 성분을 대체값에 두고, 나머지 목표 성분이
 | # | 조건 | 권고 | 사유 코드 |
 |---|---|---|---|
 | 0 | 승인 사슬 무효, STALE 산출물, 원장 검증 실패, 열린 OPERATION_EVENT, 잠그지 않은 작기 | 권고 없음(검수지를 만들지 않는다) | `BLOCKED` |
-| 1 | d_floor > `aroma_distance_max`, 또는 pf* < 0.05, 또는 pf* < 0.2가 연속 2회 평가(C 기반 첫 평가 포함) | **ADJUST_TARGET** | `UNREACHABLE_FLOOR` / `NO_FEASIBLE` / `LOW_FEASIBLE_TWICE` |
+| 1 | G0-5 실패(d_floor > `aroma_distance_max`이고 실측 MEETS 없음), 또는 pf* < 0.05, 또는 pf* < 0.2가 연속 2회 평가(C 기반 첫 평가 포함) | **ADJUST_TARGET** | `UNREACHABLE_FLOOR` / `NO_FEASIBLE` / `LOW_FEASIBLE_TWICE` |
 | 2 | I ∈ Eligible | **FINALIZE(I)** → E | `GOAL_MET` |
 | 3 | B_rem ≥ 3, R_rem ≥ 1, ¬g, 후보 있음 | **CONTINUE** → 탐색 차수 {CTL, I, CAN}. Eligible이 있으면 e*를 예비 확정 후보로 기록 | `CONTINUE` |
 | 4 | I_conf, B_rem ≥ 2, R_rem ≥ 1 | **CONFIRM_ROUND(I)** → 확인 차수 | `CONFIRM_INCUMBENT` |
 | 5 | Eligible ≠ ∅ | **FINALIZE(e*)** → E. "더 나은 처리 미확정"을 사유로 남긴다 | `CONFIRMED_AT_CAP` / `CONFIRMED_AT_STAGNATION` |
 | 6 | 그 밖 | **STOP** → 중단 보고(생장 가이드 없음, 명세 B11) | `BUDGET` / `STAGNATION` / `NO_CANDIDATE` / `NO_CONFIRMED_FACTOR` |
 
+- **규칙 순서의 예외(검토 stop-F8):** D 요인이 0개면(4.1절, 11장 #23) 규칙 1보다 먼저 STOP(`NO_CONFIRMED_FACTOR`)을 권고한다. 규칙 1의 사유(G0-5 실패 등)는 추적에만 남기고, 허용 옵션은 STOP·ADJUST_TARGET 그대로다.
+- **탐색 공간 안(검토 stop-F3):** Eligible·CONFIRM_ROUND 대상·현 최적 강등 후보는 탐색 공간 안 처리(탐색하지 않는 설정값이 0차수 값과 같은 처리)로 제한한다.
+- **부작용 규칙 확인(검토 safety-F13):** `d_input.safety_rules`가 비면 SAFETY 필터가 꺼지므로 `requires_ack`에 `SAFETY_RULES_MISSING`을 넣는다. 작물 프로파일의 D 입력 양식(`templates/stage_d.<작물 프로파일>.json`)에 있는 규칙이 빠졌거나 조건이 바뀌어도(`gates.safety_rules_changed`, 재확인 2026-12-12) 같다. 규칙을 더하기만 한 입력은 묻지 않는다. CONTINUE·CONFIRM_ROUND를 고르면 `flag_acks`에 사유가 필요하다.
 - HELD는 별도 규칙이 아니다. HELD 처리는 MEETS를 쌓지 못하고, HELD 비교는 정체로 세지 않는다. 그래서 위 규칙이 그대로 작동한다. 다만 보고서에 경고를 단다.
 - 현 최적이 1회 충족 상태여도 CONTINUE 차수에서 다시 재현되므로 확인이 탐색과 함께 진행된다. 별도 확인 차수는 정체나 예산 부족 때만 연다.
 - 대조군은 Eligible에 넣지 않는다. 대조군이 충족하고 더 나은 처리가 없으면 중단 보고에 "관행 조건이 합격 기준 충족"을 적는다.
@@ -603,7 +630,7 @@ d_floor는 `LOD_BOUND` 성분을 대체값에 두고, 나머지 목표 성분이
 | 권고 그대로 | 늘 가능(규칙 0 제외) |
 | STOP, ADJUST_TARGET | 늘 가능. 권고와 다르면 사유 필수 |
 | CONTINUE | B_rem ≥ 3, R_rem ≥ 1, 후보 있음, G0-5 통과. 필요한 플래그 확인(CR-EXTRAP, SENSITIVE_CHOICE, v2의 PLANT_LEVEL_DEPENDENT) |
-| CONFIRM_ROUND(s) | B_rem ≥ 2, R_rem ≥ 1, s가 측정한 비대조군 처리, ¬F(s), last(s) ∈ {MEETS, BORDERLINE}, G0-5 통과 |
+| CONFIRM_ROUND(s) | B_rem ≥ 2, R_rem ≥ 1, s가 측정한 탐색 공간 안 비대조군 처리, ¬F(s), last(s) ∈ {MEETS, BORDERLINE}, G0-5 통과 |
 | FINALIZE(s) | s ∈ Eligible일 때만. 조건 밖이면 Python이 거부한다 |
 
 권고와 다르게 고르면 사유가 필요하고, `override_of_recommendation`을 기록한다. 연구원이 응답하지 않으면 아무것도 진행하지 않는다(MAINTAIN).
@@ -664,6 +691,12 @@ C 시험 고정 장치(조건 1개, 2작기)에서는 D 작기가 3부터이고 
 - 다음 차수의 `next-round`는 INTERPRETATION v(k)가 승인된 뒤에만 열린다. 이전 NEXT_ROUND가 FINALIZE·STOP·ADJUST_TARGET이면 열리지 않는다.
 - 상위 승인(목적 양식, TARGET v3, 근거 DB v2, C INTERPRETATION v1)이 무효가 되면 그 아래 D 산출물은 STALE이다. 설정 내보내기, 작기 진행, 분석을 모두 막는다(H09). 원자료는 지우지 않는다.
 - **재잠금 정책:** 어떤 차수의 INTERPRETATION이 승인된 뒤 그 차수 또는 C의 작기를 다시 잠그려면 `--force-relock`과 사유가 필요하다. 하류 승인이 모두 STALE이 된다는 목록을 먼저 보이고, 감사에 `D_FORCE_RELOCK`을 남긴다.
+  - 검토(2026-12-12)에서 바꾼 점(사용자 확인 필요):
+    - "지금 유효한 해석"이 아니라 **승인 기록**으로 판단한다(chain-D-CHAIN-03). 측정 자료 재등록(`import-measurements`)에도 같은 정책을 적용한다.
+    - 다음 차수 작기를 시작했거나 D 종료 산출물(handoff·stop_report)이 있으면 `--force-relock`으로도 거부한다(chain-D-CHAIN-07). 이전 규칙대로면 하류가 STALE이 된 뒤 시작 뒤 재제안 거부와 겹쳐 D가 영구히 멈춘다. 이 막다른 길에서 빠져나오는 복구 절차(포기 기록, STOP 보고 등)는 정하지 않았다.
+    - D 프로젝트에서는 0차수 재잠금·재등록·재분석과, D 작기를 시작한 뒤의 C 재분석·근거 갱신을 B·C 명령줄과 `StageD`가 거부한다.
+    - D 작기 "시작"은 가상 시설 시작, `export-config`, `import-measurements` 가운데 처음 것이다(chain-D-CHAIN-02). `export-config`도 G-LEDGER를 통과해야 한다.
+    - D 프로젝트에서 같은 검수지를 다시 반영하면 새 기록을 만들지 않고 기존 기록을 돌려준다(chain-D-CHAIN-04). 종료 산출물을 만든 뒤에는 NEXT_ROUND 재결정을 거부한다(stop-F4).
 - **원장 게이트:**
   - 작기 시작 게이트(G-LEDGER)는 네 가지를 확인한다.
     1. 그 차수 모든 처리 × 지표의 예측이 원장에 있다.
@@ -850,10 +883,10 @@ C 시험 고정 장치(조건 1개, 2작기)에서는 D 작기가 3부터이고 
 
 | 명령 | 동작 |
 |---|---|
-| `d-template --crop <프로파일>` | `herb_ai/knowledge/templates/stage_d.<프로파일>.json`을 `d_input.draft.json`으로 복사 |
+| `d-template --crop <프로파일> [--overwrite]` | `herb_ai/knowledge/templates/stage_d.<프로파일>.json`을 `d_input.draft.json`으로 복사. 초안이 있으면 `--overwrite` 없이는 덮어쓰지 않는다(검토 robust-D-ROB-11) |
 | `next-round [--file d_input.json]` | NEXT_ROUND v(k) 검수지. 2차수는 `--file`이 필요하다 |
-| `design` | DESIGN v(k+1) 검수지 |
-| `export-config` / `import-measurements --harvest --gcms` / `lock-data [--force-relock --reason]` (모두 `--run n`) | C·D 작기를 모두 찾는다. 설정 파일은 내보내기만 한다 |
+| `design [--redo]` | DESIGN v(k+1) 검수지. 승인된 설계가 지금 결정과 맞으면 다시 만들지 않는다(검토 robust-D-ROB-09) |
+| `export-config` / `import-measurements --harvest --gcms [--force-relock --reason]` / `lock-data [--force-relock --reason]` (모두 `--run n`) | C·D 작기를 모두 찾는다. 설정 파일은 내보내기만 한다 |
 | `analyze` | INTERPRETATION v(k) 검수지. 그 차수의 모든 잠금이 승인되어야 한다 |
 | `review-apply --kind --version` | `KINDS`에 `NEXT_ROUND`를 추가한다. 이상 사건 번호와 잠금 버전으로 작기를 찾는다 |
 | `handoff`, `stop-report`, `ledger-verify`, `status` | 8.7절, 9.3절 |

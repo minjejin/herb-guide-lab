@@ -242,7 +242,10 @@ def register(registry: list[TreatmentRecord], setpoints: dict[str, float], *, ro
     """처리 등록(설계 3.1·4.3절). (등록된 처리, 새 등록부)를 돌려주고 입력 등록부는 바꾸지 않는다.
 
     - 설정값 전체를 대조군(`TRT001`, 등록부가 비었으면 이번 설정값) 기준 간격 격자로 반올림한 뒤 동일성 키를 만든다.
-      같은 키가 이미 있으면 그 처리를 돌려준다(같은 설정 = 같은 처리 ID).
+      같은 키가 이미 있으면 그 처리를 그대로 돌려준다(같은 설정 = 같은 처리 ID). 이때 이번 호출의 source·modified_by는
+      등록부에 쓰지 않는다. 등록부의 source·modified_by는 **처음 등록할 때의 출처**이고, 이미 승인된 산출물의 등록부
+      해시를 바꾸지 않기 위해 고치지 않는다. 차수마다의 출처(연구원 직접 수정·채택한 에이전트2 수정안)는 그 차수 처리
+      칸(`RoundArm.source`·`modified_by`)에 남긴다(검토 safety-F06).
     - 첫 등록은 대조군(source="CONTROL")이어야 하고 `TRT001`을 받는다. 그 뒤 대조군 등록은 TRT001과 같아야 한다.
     - C 조건이 반올림 뒤 대조군과 같아지면 ValueError(대조군으로 잘못 세지 않는다).
     - d_keys: D 탐색 요인 설정값 키(`d_values`에 담는다).
@@ -270,6 +273,22 @@ def register(registry: list[TreatmentRecord], setpoints: dict[str, float], *, ro
         d_values={k: rounded[k] for k in d_keys}, first_round=round_no, source=source,
         c_condition_id=c_condition_id, modified_by=list(modified_by))
     return rec, list(registry) + [rec]
+
+
+def in_space_ids(records: Iterable[TreatmentRecord], space: SearchSpace | None) -> set[str]:
+    """탐색 공간 안 처리 ID: 탐색하지 않는 설정값(`space.fixed_setpoints`)이 모두 0차수 값과 같은 처리(대조군 포함).
+    POSITIVE가 아닌 요인을 바꾼 C 조건처럼 탐색 공간 밖 처리는 현 최적·확인·확정 대상이 아니다(검토 stop-F3).
+    탐색 공간이 없으면(요인 0개) 빈 집합이다."""
+    if space is None:
+        return set()
+    out = set()
+    for r in records:
+        off = [k for k, v in space.fixed_setpoints.items()
+               if k in r.setpoints and abs(float(r.setpoints[k]) - float(v)) > 1e-9 * max(1.0, abs(float(v)))]
+        missing = [k for k in space.fixed_setpoints if k not in r.setpoints]
+        if not off and not missing:
+            out.add(r.treatment_id)
+    return out
 
 
 def levels_for_trust(records: Iterable[TreatmentRecord], include_ids: Iterable[str], space: SearchSpace

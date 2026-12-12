@@ -545,7 +545,7 @@ def test_ledger_scoring_grades_and_calibration():
     assert hit["grade"] == "HIT" and hit["in80"] and hit["z"] == pytest.approx(0.4)
     assert hit["interval_score"] == pytest.approx(2 * Z80 * 0.05)
     miss = score(p, 0.2, 0.02)
-    z = 0.1 / math.sqrt(0.05 ** 2 + 0.02 ** 2)
+    z = 0.1 / 0.05          # 등록 sd에 관측 잡음이 이미 들어 있어 se_obs를 다시 더하지 않는다(검토 stats-D-STAT-03)
     assert miss["grade"] == "MISS" and not miss["in80"] and miss["z"] == pytest.approx(z, abs=1e-6)
     assert miss["interval_score"] == pytest.approx(2 * Z80 * 0.05 + (2 / 0.2) * (0.2 - p.hi80))
     sur = score(p, -0.1, 0.01)

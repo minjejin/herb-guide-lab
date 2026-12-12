@@ -466,17 +466,17 @@ def test_design_change_or_rerun_blocks(flow, tmp_path):
 
 
 def test_relock_after_interpretation_needs_force(flow, tmp_path):
+    """3차수 작기를 시작했고 종료 산출물(handoff)이 있는 프로젝트: 2차수·C 작기는 force로도 다시 잠글 수 없다
+    (다시 잠그면 NEXT_ROUND v3을 다시 만들 수 없어 D가 멈춘다, D 검수 2026-12-12). force·사유·감사 경로와 하류 STALE은
+    다음 차수 시작 전 상태에서 tests/test_stage_d_review_fixes_b.py와 명령줄 시험(test_stage_d_more.py)이 본다."""
     st = _copy(flow["root"], tmp_path / "r")
-    with pytest.raises(StageError, match="force-relock"):
-        st.run_scope(4).lock_data()
-    with pytest.raises(StageError, match="force-relock"):
-        st.run_scope(1).lock_data()                                  # C 작기도 같은 정책
-    sheet = st.run_scope(4).lock_data(force=True, reason="성분명 매핑 재확인(시험)")
-    assert any(e["event"] == "D_FORCE_RELOCK" and e["run_no"] == 4 for e in st.audit.read())
-    fill_sheet(sheet, "APPROVED", "sim")
-    st.apply_review("DATA_LOCK", _version(sheet))
-    assert st.approved("INTERPRETATION", 2) is None                  # 하류가 STALE
-    assert st.approved("NEXT_ROUND", 4) is None
+    for run in (4, 1):                                               # C 작기도 같은 정책
+        with pytest.raises(StageError, match="다시 잠글 수 없다"):
+            st.run_scope(run).lock_data()
+        with pytest.raises(StageError, match="다시 잠글 수 없다"):
+            st.run_scope(run).lock_data(force=True, reason="성분명 매핑 재확인(시험)")
+    assert not any(e["event"] == "D_FORCE_RELOCK" for e in st.audit.read())
+    assert st.approved("INTERPRETATION", 2) is not None and st.approved("NEXT_ROUND", 4) is not None
 
 
 # ------------------------------------------------------------------ 12.7 #16 예시 양식 그대로
