@@ -10,6 +10,11 @@ B 단계(0차수):
 - OPERATION_EVENT: 작기 중 이상과 보정안(설정값 복귀만)
 - DATA_LOCK: 수확·GC-MS 데이터 잠금(완결성, 성분명 매핑, 제외)
 - TARGET 버전 3: 실측 기준 향 3차 판정 + 에이전트3 해석문 초안 + 품종 결정
+C 단계(1차수):
+- DESIGN 버전 2: 대표 조건·교차 배치·에이전트2 수정안·예상 결과 등록
+- OPERATION_EVENT·DATA_LOCK: 작기마다(버전 번호로 구분)
+- INTERPRETATION: 효과·재현 판정(Python) + 에이전트3 판정 기록 초안
+- EVIDENCE_TABLE 버전 2: 연구실 재현 결과로 갱신한 근거 표
 """
 from __future__ import annotations
 
@@ -18,7 +23,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict
 
 ReviewKind = Literal["REQUIREMENTS", "TARGET", "SCREENING", "EVIDENCE_TABLE",
-                     "DESIGN", "OPERATION_EVENT", "DATA_LOCK"]
+                     "DESIGN", "OPERATION_EVENT", "DATA_LOCK", "INTERPRETATION"]
 Decision = Literal["APPROVED", "APPROVED_WITH_EDITS", "REJECTED"]
 
 

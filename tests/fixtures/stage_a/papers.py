@@ -301,6 +301,9 @@ FORM = {
         {"compound_id": "estragole", "target_pct": 0.5}]},
     "yield_floor_g_per_plant": 40.0,
     "objective_weights": {"aroma_proximity": 0.6, "yield": 0.4},
-    "lab_control_ranges": [{"variable": "far_red", "lo": 0, "hi": 50, "unit": "umol_m2_s", "granularity": "shelf"}],
+    "lab_control_ranges": [
+        {"variable": "ppfd", "lo": 150, "hi": 400, "unit": "umol_m2_s", "granularity": "shelf"},
+        {"variable": "far_red_ratio", "lo": 0.0, "hi": 0.3, "unit": "ratio", "granularity": "shelf"},
+        {"variable": "ec", "lo": 1.0, "hi": 2.5, "unit": "mS_per_cm", "granularity": "tank_group"}],
     "acceptance": {"aroma_distance_max": 0.5, "intensity_min_ratio": 0.8, "yield_min_g_per_plant": 40.0},
 }

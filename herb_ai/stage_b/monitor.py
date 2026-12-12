@@ -44,7 +44,7 @@ class Monitor:
             if self.last_day.get(key) != day - 1:
                 self.streak[key] = 0
             self.last_day[key] = day
-            sp = self.sp[var]
+            sp = self.plan.setpoint_for(var, rs[0].shelf_id)   # 1차수 처리 선반은 그 선반의 설정값
             obs = sum(r.value for r in rs) / len(rs)
             band = self.bands[var]
             tol = _tol(band, sp)

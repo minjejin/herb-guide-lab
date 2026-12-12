@@ -92,7 +92,58 @@ class InterpretationDraft(_Strict):
     limitations: list[InterpretationSentence]
 
 
-SCHEMAS = {"screen": ScreeningDraft, "extract": ExtractionDraft, "draft_interpretation": InterpretationDraft}
+class FactorProposalOut(_Strict):
+    """에이전트1 요인 후보(C 단계 9번). 범위·크기·수준 같은 수치 필드가 없다(명세 0.3.6)."""
+    factor_code: str
+    direction: Literal["INCREASE", "DECREASE"]
+    bundle_ids: list[str]
+    rationale: str
+
+
+class FactorProposalDraft(_Strict):
+    proposals: list[FactorProposalOut]
+
+
+class ModificationOut(_Strict):
+    """에이전트2 처리 조건 수정안. 수치는 value로 낸다(setpoint·command 필드 없음, 명세 7.2)."""
+    condition_id: str
+    value: float
+    unit: str
+    evidence_ids: list[str]
+    rationale: str
+
+
+class ExpectationOut(_Strict):
+    condition_id: str
+    outcome: str
+    direction: Literal["UP", "DOWN", "NONE"]
+    magnitude_pct: float | None
+    evidence_ids: list[str]
+    rationale: str
+
+
+class Agent2Draft(_Strict):
+    modifications: list[ModificationOut]
+    expected: list[ExpectationOut]
+
+
+class JudgmentOut(_Strict):
+    condition_id: str
+    judgment: Literal["POSITIVE", "NEGATIVE", "UNDETERMINED"]
+    evidence: list[str]
+    counter_evidence: list[str]
+    feedback_to_agent2: Literal["KEEP", "REVERT", "CHECK_MORE"]
+    statement: str
+    cited_numbers: list[str]
+
+
+class JudgmentDraft(_Strict):
+    records: list[JudgmentOut]
+
+
+SCHEMAS = {"screen": ScreeningDraft, "extract": ExtractionDraft, "draft_interpretation": InterpretationDraft,
+           "propose_factors": FactorProposalDraft, "propose_modification": Agent2Draft,
+           "draft_judgment": JudgmentDraft}
 
 
 def schema_field_names(model: type[BaseModel]) -> set[str]:

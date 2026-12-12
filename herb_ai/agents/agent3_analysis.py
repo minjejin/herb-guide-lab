@@ -5,6 +5,8 @@
 """
 from __future__ import annotations
 
+import math
+
 from herb_ai.core.hashing import content_hash
 from herb_ai.domain.feasibility import FeasibilityAssessment
 from herb_ai.domain.round0 import BaselineReport
@@ -68,3 +70,33 @@ def draft_baseline_interpretation(report: BaselineReport, feas: FeasibilityAsses
     kept = InterpretationDraft(sentences=[s for s in draft.sentences if s.sentence_id in keep],
                                limitations=[s for s in draft.limitations if s.sentence_id in keep])
     return kept, check, prov
+
+
+def draft_judgments(report, bundle_ids: set[str], client):
+    """C 단계 11번: 조건별 판정 기록 초안. 판정 값은 Python 판정과 같아야 남는다."""
+    from herb_ai.agents.common import call
+    from herb_ai.domain.round1 import JudgmentRecord
+    from herb_ai.llm.grounding import check_judgments
+    numbers, conds = {}, []
+    for r in report.results:
+        effs = []
+        for e in r.effects:
+            sig = bool(e.ci95 and (e.ci95[0] > 0 or e.ci95[1] < 0))
+            if e.lnrr is not None:
+                numbers[f"N:{e.effect_id}:pct"] = round((math.exp(e.lnrr) - 1) * 100, 1)
+            effs.append({"effect_id": e.effect_id, "outcome": e.outcome, "lnrr": e.lnrr, "ci95": e.ci95,
+                         "significant": sig, "reproduction": e.reproduction,
+                         "literature_bundles": e.literature_bundles})
+        for k, v in (("desirability_control", r.desirability_control),
+                     ("desirability_treatment", r.desirability_treatment)):
+            if v is not None:
+                numbers[f"N:{r.condition_id}:{k}"] = round(v, 3)
+        conds.append({"condition_id": r.condition_id, "python_judgment": r.judgment, "effects": effs,
+                      "judgment_trace": r.judgment_trace, "hold_reason": r.hold_reason})
+    ids = {e["effect_id"] for c in conds for e in c["effects"]} | set(bundle_ids)
+    draft, prov, err = call(client, "draft_judgment", "S11", {"conditions": conds, "numbers": numbers,
+                                                              "effect_ids": sorted(ids)}, report.report_id)
+    if draft is None:
+        return [], {"error": err, "removed": []}, prov
+    kept, removed = check_judgments(draft, {c["condition_id"]: c["python_judgment"] for c in conds}, ids, numbers)
+    return [JudgmentRecord(**k.model_dump()) for k in kept], {"error": None, "removed": removed}, prov

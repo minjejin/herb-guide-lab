@@ -13,7 +13,7 @@
 | 아키텍처 명세 `docs/ARCHITECTURE.md` | v1.4 설계안. 0.1절 컨셉 전환, 0.2절 보완 결정(B1~B21), 0.3절 에이전트 구성 결정(AG1~AG18: 도구 없는 LLM, 결정론 전이표), 0.4절 에이전트 3개 구성과 실제 LED 작동(AG19~AG27: 작업 14개·슬롯 18개), 0.5절 에이전트1 문헌 선별 기준(AG28~AG35: 질문표 답만, 결정론 규칙표 `knowledge/criteria.py`, 실험·연구 그룹 단위 세기, 확실성·근거 거리). 사람이 읽는 질문표 원본은 `docs/criteria/basil_screening_v2.md`(v2.1) |
 | 구현 계획 `docs/IMPLEMENTATION_PLAN.md` | v0.6(명세 v1.4 기준). 마일스톤 M0~M6. 에이전트2 스키마·프롬프트·모의는 M3a, 실제 API 확인은 M4, LED 범위 검사·어댑터는 M5. 문헌 답 레코드 계약은 M0, 규칙표 엔진은 M3a, 질문표 시범 운영 측정은 M4 |
 | 에이전트 구성 비교 보고서 `docs/decisions/agent_composition_options.md` | 방안 A·B·C 비교 자료. 결정과 그 뒤의 보완은 명세 0.3절이 기준이다 |
-| 코드 | A 단계(준비 1~4번)와 B 단계(0차수 기준 재배 5~8번)를 구현(브랜치 `claude/stage-a-preparation`). 상태는 `docs/STATUS.md`, 사용법은 `docs/stage_a_guide.md`·`docs/stage_b_guide.md`, 명세와 다른 점은 `docs/decisions/lab_workflow_stages.md` 8.1·8.2. 그 밖은 NOT_STARTED |
+| 코드 | A 단계(준비 1~4번), B 단계(0차수 기준 재배 5~8번), C 단계(1차수 대표 논문 조건 재현 9~12번)를 구현(브랜치 `claude/stage-a-preparation`). 상태는 `docs/STATUS.md`, 사용법은 `docs/stage_a_guide.md`·`docs/stage_b_guide.md`·`docs/stage_c_guide.md`, 명세와 다른 점은 `docs/decisions/lab_workflow_stages.md` 8.1·8.2와 `docs/decisions/stage_c_design.md` 9장. 그 밖은 NOT_STARTED |
 | 실제 Claude API | 호출 경로만 확인함(`beta.messages.parse` + `fallbacks="default"` + Pydantic 구조화 출력, `claude-opus-5-5` 응답). 기능 검증은 아직 없음 |
 
 ## 3. 다음 할 일
@@ -68,6 +68,8 @@
 - 2026-12-10: 에이전트 구성 3가지 방안 비교(`docs/decisions/agent_composition_options.md`) → 사용자가 혼합안과 질문 1-(가)·2-(가)·3 동의를 결정 → 명세 v1.2(0.3절 AG1~AG18)·계획 v0.4
 - 2026-12-10: 사용자가 에이전트 3개 구성을 결정하고, 실제 장비 작동은 LED ON/OFF 수준으로 허용하는 방향을 제시(2026-12-11 확인: 실제 작동 장비는 여러 개일 수 있으며 아직 확정되지 않았다) → 명세 v1.3(0.4절 AG19~AG27)·계획 v0.5
 - 2026-12-10: 사용자가 바질 논문 선별 질문표 v2.1을 에이전트1의 판단 기준으로 정함 → 명세 v1.4(0.5절 AG28~AG35)·계획 v0.6
+- 2026-12-12: 검수된 A·B 단계(main `e31c4f4`)를 작업 브랜치에 병합하고 C 단계를 그 위로 옮김. 작기 실행 범위(`RunScope`, `c/run<k>/`), 1차수 승인 사슬, 승인한 잠금 사본만 분석, 근거 DB v2 별도 확인, 판정 기록 숫자는 인용한 숫자만 대조, 1차수는 선반마다 양액 탱크. 시험 116 통과, C 단계 실제 API 통과. 기록 `docs/reviews/2026-12-12-stage-c.md`, A·B 검수 재확인 `docs/reviews/2026-12-12-stage-ab-recheck.md`
+- 2026-12-12: C 단계 구현. 근거 표 요인을 기본 후보로 늘 포함, 간극 방향은 성분별 log 비(실제 API 시험에서 드러난 문제 수정). 에이전트1·2·3 실제 API 통과
 - 2026-12-12: C 단계 설계 결정(`docs/decisions/stage_c_design.md`): 교차 설계(요인마다 2작기, 선반 교대), 작기 상한 4(요인 2개), 가중치는 바람직도 기하평균, 탱크는 선반마다 따로, 에이전트2는 수정안·예상 결과만. 구현 전
 - 2026-12-12: B 단계(0차수 기준 재배) 구현. 시설 방 1개·선반 2개·선반당 12주, 품종 1개(사용자 결정). 0차수 계획서, 이상 감시·보정, 가상 재배 시설, 데이터 잠금, 기준 데이터·필요 반복 수, 3차 판정, 에이전트3 해석문(실제 API 통과). C 단계는 선반 2개 제약을 설계 때 정한다
 - 2026-12-11: A 단계(준비) 구현. 목적 양식(주 목적 가중치 향 근접 0.6·수량 0.4), 질문 카탈로그 v2.2, 규칙표, 실현 가능성 1·2차, 검수지, 근거 DB, 원문 삭제. 모의 시험 통과, 실제 Claude API로 가짜 논문 5편 통과. 실제 논문 검색은 네트워크 차단으로 아직 안 함

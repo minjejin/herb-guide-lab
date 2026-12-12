@@ -1,0 +1,19 @@
+{
+ "max_runs": 4,
+ "runs_per_condition": 2,
+ "duration_days": null,
+ "factor_map": [
+  {"factor_code": "LIGHT_QUALITY", "setpoint_key": "far_red_ratio", "granularity": "shelf",
+   "literature_unit_hint": "umol m-2 s-1 (far-red)", "conversion": "fraction_of_ppfd"},
+  {"factor_code": "LIGHT_INTENSITY", "setpoint_key": "ppfd_umol_m2_s", "granularity": "shelf"},
+  {"factor_code": "PHOTOPERIOD", "setpoint_key": "photoperiod_h", "granularity": "shelf"},
+  {"factor_code": "EC_NUTRIENT_CONC", "setpoint_key": "ec_ms_cm", "granularity": "shelf"},
+  {"factor_code": "TEMPERATURE", "setpoint_key": "air_temp_day_c", "granularity": "room"},
+  {"factor_code": "CO2", "setpoint_key": "co2_ppm", "granularity": "room"},
+  {"factor_code": "HUMIDITY", "setpoint_key": "rh_pct", "granularity": "room"}
+ ],
+ "desirability": {"aroma_ref_multiple": 2.0, "yield_ref_ratio": 1.2},
+ "seed": 20261213,
+ "tank_per_shelf": true,
+ "is_example": true
+}

@@ -92,10 +92,16 @@ def make_plan(plan_id: str, form: PurposeForm, inp: Round0Input) -> Round0Plan:
 
 def controller_config(plan: Round0Plan) -> dict:
     """재배 시설 제어기용 설정 파일(내보내기 전용). 실제 장비에 적용하지 않는다(명세 0.4 AG23)."""
-    return {"export_only": True,
-            "note": "내보내기 전용 파일이다. 실제 장비 작동 대상이 확정되지 않아 이 시스템은 장비에 적용하지 않는다. "
-                    "연구원이 제어기에 직접 입력한다. 모든 값은 승인된 0차수 계획서의 설정값이다",
-            "plan_id": plan.plan_id, "facility_id": plan.layout.facility_id,
-            "duration_days": plan.duration_days,
-            "setpoints": plan.setpoints.model_dump(),
-            "shelves": [s.model_dump() for s in plan.layout.shelves]}
+    source = ("승인된 1차수 설계(DESIGN v2)로 만든 작기 계획의 설정값이다. 처리 선반은 shelf_setpoints 값을 쓴다"
+              if plan.shelf_setpoints else "승인된 0차수 계획서의 설정값이다")
+    cfg = {"export_only": True,
+           "note": "내보내기 전용 파일이다. 실제 장비 작동 대상이 확정되지 않아 이 시스템은 장비에 적용하지 않는다. "
+                   f"연구원이 제어기에 직접 입력한다. 모든 값은 {source}",
+           "plan_id": plan.plan_id, "facility_id": plan.layout.facility_id,
+           "duration_days": plan.duration_days,
+           "setpoints": plan.setpoints.model_dump(),
+           "shelves": [s.model_dump() for s in plan.layout.shelves]}
+    if plan.shelf_setpoints:   # 1차수 작기만. 0차수 설정 파일은 검수(2026-12-12)된 형식 그대로다
+        cfg.update(shelf_setpoints=plan.shelf_setpoints, run_label=plan.run_label,
+                   tank_per_shelf=plan.layout.tank_per_shelf)
+    return cfg

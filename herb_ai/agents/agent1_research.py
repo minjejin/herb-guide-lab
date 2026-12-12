@@ -5,6 +5,8 @@
 """
 from __future__ import annotations
 
+import math
+
 from herb_ai.core.hashing import content_hash
 from herb_ai.domain.catalog import CriteriaCatalog
 from herb_ai.domain.literature import CriterionAnswer, ExperimentRecord, Publication
@@ -123,3 +125,26 @@ def _merge_retry(first: list[CriterionAnswer], retry: list[CriterionAnswer]) -> 
         if len(indices) == len(candidates) == 1:
             out[indices[0]] = candidates[0]
     return out
+
+
+def propose_factor_candidates(table, feas, client):
+    """C 단계 9번: 근거 표에서 요인 후보(수치 없음). 검증을 통과한 후보만 돌려준다."""
+    from herb_ai.agents.common import call
+    from herb_ai.domain.round1 import FactorCandidate
+    from herb_ai.llm.grounding import check_factor_proposals
+    bundles = [{"bundle_id": b.bundle_id, "factor": b.factor, "outcome": b.outcome, "chemotype": b.chemotype,
+                "certainty": b.certainty.value, "direction": b.direction, "pooled_lnrr": b.pooled_lnrr,
+                "group_ids": b.group_ids, "flags": b.flags} for b in table.bundles]
+    # 목표 간극 방향: 성분별 ln(목표 % / 실측 %). 양수면 늘려야 한다(stage_c/select.py와 같은 정의)
+    gaps = {c.compound_id: round(math.log(c.target.value / c.baseline.value), 4)
+            for c in (feas.per_compound if feas else [])
+            if c.baseline is not None and c.baseline.value > 0 and c.target.value > 0 and not c.below_lod_baseline}
+    draft, prov, err = call(client, "propose_factors", "S03", {"bundles": bundles, "target_gaps": gaps},
+                            "round1:factors")
+    if draft is None:
+        return [], {"error": err, "removed": []}, prov
+    kept, removed = check_factor_proposals(draft, {b.factor for b in table.bundles},
+                                           {b.bundle_id for b in table.bundles})
+    cands = [FactorCandidate(candidate_id=f"FC-{i + 1:03d}", factor_code=p.factor_code, direction=p.direction,
+                             bundle_ids=p.bundle_ids, rationale=p.rationale) for i, p in enumerate(kept)]
+    return cands, {"error": None, "removed": removed}, prov

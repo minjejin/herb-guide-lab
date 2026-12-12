@@ -27,6 +27,9 @@ class FacilityLayout(_M):
     shelves: list[ShelfSpec] = Field(min_length=1)
     rows_per_shelf: int = Field(ge=1)
     cols_per_shelf: int = Field(ge=1)
+    # 선반마다 양액 탱크가 따로 있으면 True: EC·pH를 선반마다 재고, 양액 요인을 선반 단위 처리로 나눌 수 있다.
+    # 0차수 예시 입력은 검수(2026-12-12)된 대로 False(방 단위 측정값 1개)다. 1차수는 사용자 확인값(선반마다 따로)을 쓴다
+    tank_per_shelf: bool = False
     is_example: bool = True
 
     @model_validator(mode="after")
@@ -135,6 +138,23 @@ class Round0Plan(_M):
     seed: int
     design_trace: list[str]
     is_example: bool = True
+    # C 단계: 선반별 처리 설정값(선반 ID → {설정값 키: 값}). 0차수는 비어 있다
+    shelf_setpoints: dict[str, dict[str, float]] = {}
+    run_label: str | None = None
+
+    @model_validator(mode="after")
+    def _shelf_setpoints(self):
+        shelves = {s.shelf_id for s in self.layout.shelves}
+        for sid, override in self.shelf_setpoints.items():
+            if sid not in shelves or not override or set(override) - set(VARIABLES):
+                raise ValueError("선반별 처리 설정값의 선반 ID나 설정값 이름을 확인한다")
+            Setpoints.model_validate({**self.setpoints.model_dump(), **override})   # 값 범위 검사
+        return self
+
+    def setpoint_for(self, variable: str, shelf_id: str | None) -> float:
+        if shelf_id and variable in self.shelf_setpoints.get(shelf_id, {}):
+            return self.shelf_setpoints[shelf_id][variable]
+        return getattr(self.setpoints, variable)
 
 
 class Reading(_M):

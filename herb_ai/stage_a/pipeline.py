@@ -688,7 +688,8 @@ class StageA:
             "3_screening": have("screening.json"),
             "SCREENING": bool(self.approved("SCREENING")) if have("reviews.json") else False,
             "4_evidence_table": have("evidence_table.json"),
-            "EVIDENCE_TABLE": bool(self.approved("EVIDENCE_TABLE")) if have("reviews.json") else False,
+            # C 단계가 EVIDENCE_TABLE v2를 승인해도 A 단계 상태는 v1을 본다(C 이식 2026-12-12)
+            "EVIDENCE_TABLE": bool(self.approved("EVIDENCE_TABLE", 1)) if have("reviews.json") else False,
             "evidence_db": db_current,
             "feasibility_2": have("feasibility_2.json"),
             "TARGET_v2": bool(self.approved("TARGET", 2)) if have("reviews.json") else False,

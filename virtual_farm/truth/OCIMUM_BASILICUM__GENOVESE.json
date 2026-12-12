@@ -2,7 +2,7 @@
  "note": "가상 재배 시설의 숨은 정답. 모든 값은 가정값(ASSUMED)이며 검증된 작물 모델이 아니다",
  "source": "ASSUMED",
  "fresh_weight_g": 55.0,
- "sigma_plant_fw": 0.10,
+ "sigma_plant_fw": 0.1,
  "sigma_shelf_fw": 0.05,
  "edge_effect_fw": -0.03,
  "layer_temp_offset_c": 0.3,
@@ -18,11 +18,49 @@
  "gcms_cv": 0.08,
  "gcms_batch_bias_sd": 0.05,
  "compounds_ug_per_g_fw": {
-  "Linalool": 1500.0, "Eugenol": 420.0, "1,8-Cineole": 260.0, "alpha-Bergamotene": 210.0,
-  "Germacrene D": 90.0, "tau-Cadinol": 120.0, "(E)-β-Ocimene": 70.0, "Methyl eugenol": 25.0,
-  "beta-Caryophyllene": 45.0, "Estragole": 0.02, "alpha-Humulene": 18.0
+  "Linalool": 1500.0,
+  "Eugenol": 420.0,
+  "1,8-Cineole": 260.0,
+  "alpha-Bergamotene": 210.0,
+  "Germacrene D": 90.0,
+  "tau-Cadinol": 120.0,
+  "(E)-β-Ocimene": 70.0,
+  "Methyl eugenol": 25.0,
+  "beta-Caryophyllene": 45.0,
+  "Estragole": 0.02,
+  "alpha-Humulene": 18.0
  },
- "sensor_sigma": {"air_temp_day_c": 0.3, "air_temp_night_c": 0.3, "rh_pct": 2.0, "co2_ppm": 20.0,
-                  "ec_ms_cm": 0.03, "ph": 0.03, "ppfd_umol_m2_s": 0.02},
- "ec_drift_per_day": 0.02, "ph_drift_per_day": 0.03, "nutrient_reset_days": 7
+ "sensor_sigma": {
+  "air_temp_day_c": 0.3,
+  "air_temp_night_c": 0.3,
+  "rh_pct": 2.0,
+  "co2_ppm": 20.0,
+  "ec_ms_cm": 0.03,
+  "ph": 0.03,
+  "ppfd_umol_m2_s": 0.02
+ },
+ "ec_drift_per_day": 0.02,
+ "ph_drift_per_day": 0.03,
+ "nutrient_reset_days": 7,
+ "sigma_run_fw": 0.04,
+ "sigma_run_aroma": 0.03,
+ "sigma_shelf_x_run": 0.02,
+ "treatment_response": {
+  "far_red_ratio": {
+   "Linalool": 1.5,
+   "Eugenol": -0.3,
+   "1,8-Cineole": 0.0,
+   "FRESH_WEIGHT": 0.8
+  },
+  "ec_ms_cm": {
+   "Linalool": 0.1,
+   "Eugenol": 0.15,
+   "FRESH_WEIGHT": -0.12
+  },
+  "ppfd_umol_m2_s": {
+   "Linalool": 0.001,
+   "FRESH_WEIGHT": 0.0015
+  }
+ },
+ "treatment_response_note": "단위 설정값 변화당 log 효과(가정값). 기준점은 0차수 설정값"
 }
