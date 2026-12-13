@@ -28,7 +28,8 @@ def make_client(mode: str):
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="herb_ai.stage_a.cli")
     ap.add_argument("command", choices=[
-        "form-template", "submit-form", "add-publication", "add-source", "chemotype", "search", "screen",
+        "form-template", "submit-form", "search-chemotype", "pick-chemotype", "add-publication", "add-source",
+        "chemotype", "search", "screen",
         "fetch-oa", "retractions", "extract", "review-apply", "save-evidence-db", "feasibility2",
         "purge-sources", "status"])
     ap.add_argument("--project", required=True)
@@ -42,7 +43,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--pdf")
     ap.add_argument("--kind", choices=["REQUIREMENTS", "TARGET", "SCREENING", "EVIDENCE_TABLE"])
     ap.add_argument("--version", type=int, default=1)
-    ap.add_argument("-n", type=int, default=25)
+    ap.add_argument("-n", type=int, help="DB마다 가져올 논문 수(search 기본 25, search-chemotype 기본 10)")
+    ap.add_argument("--top", type=int, default=3, help="pick-chemotype: 순위대로 원문을 받은 문헌 N편 등록(기본 3)")
+    ap.add_argument("--keys", help="pick-chemotype: 등록할 문헌 키(쉼표로 구분). 주면 --top은 쓰지 않는다")
     a = ap.parse_args(argv)
 
     pdir = Path(a.projects_dir) / a.project
@@ -66,6 +69,18 @@ def main(argv: list[str] | None = None) -> int:
             print(f"LLM 모드: {client.mode}")
         if a.command == "submit-form":
             print(st.submit_form(json.loads(Path(a.file).read_text(encoding="utf-8"))))
+        elif a.command == "search-chemotype":
+            r = st.search_chemotype(a.n or 10)
+            print(json.dumps(r, ensure_ascii=False, indent=1))
+            if r["n"]:
+                print(f"전체 목록: {pdir / 'reviews' / 'CHEMOTYPE_candidates.csv'}  (다음: pick-chemotype --top 3 또는 --keys)")
+            elif r["errors"] and not r["counts"]:
+                print("모든 검색 DB에 연결하지 못했다(네트워크 확인). 직접 넣으려면 add-publication --role CHEMOTYPE과 add-source를 쓴다")
+            else:
+                print("검색 결과가 없다. -n을 늘리거나 목적 양식의 품종명을 확인한다. 직접 넣으려면 add-publication --role CHEMOTYPE")
+        elif a.command == "pick-chemotype":
+            keys = [k.strip() for k in a.keys.split(",") if k.strip()] if a.keys else None
+            print(json.dumps(st.pick_chemotype(top=a.top, keys=keys), ensure_ascii=False, indent=1))
         elif a.command == "add-publication":
             d = json.loads(Path(a.file).read_text(encoding="utf-8"))
             for p in (d if isinstance(d, list) else [d]):
@@ -76,7 +91,7 @@ def main(argv: list[str] | None = None) -> int:
         elif a.command == "chemotype":
             print(st.run_chemotype())
         elif a.command == "search":
-            print(json.dumps(st.search(a.n), ensure_ascii=False, indent=1))
+            print(json.dumps(st.search(a.n or 25), ensure_ascii=False, indent=1))
         elif a.command == "screen":
             print(st.screen())
         elif a.command == "fetch-oa":

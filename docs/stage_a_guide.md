@@ -24,13 +24,15 @@ LLM 모드는 `--mode AUTO|MOCK|CLAUDE`(기본 AUTO: API 키와 `anthropic` 패�
 | 단계안 | 명령 | 검수 |
 |---|---|---|
 | 1 목적 입력 | `form-template --crop OCIMUM_BASILICUM__GENOVESE` → 양식을 고친다 → `submit-form --file …` | `review-apply --kind REQUIREMENTS` |
-| 2 화학형·1차 판정 | `add-publication --role CHEMOTYPE --file pub.json` → `add-source --key <키> --pdf <파일>` → `chemotype` | `review-apply --kind TARGET --version 1` |
+| 2 화학형·1차 판정 | 자동: `search-chemotype [-n 10]` → `pick-chemotype --top 3`(또는 `--keys 키1,키2`) → `chemotype`. 수동: `add-publication --role CHEMOTYPE --file pub.json` → `add-source --key <키> --pdf <파일>` → `chemotype` | `review-apply --kind TARGET --version 1` |
 | 3 검색·선별 | `search`(또는 `add-publication --role CANDIDATE`) → `screen` | `review-apply --kind SCREENING` |
 | 4 추출·근거 표 | `retractions` → `fetch-oa`(받지 못한 원문은 `add-source`) → `extract` | `review-apply --kind EVIDENCE_TABLE` |
 | 4 근거 DB·2차 판정 | `save-evidence-db` → `feasibility2` | `review-apply --kind TARGET --version 2` |
 | 원문 삭제 | `purge-sources` (근거 DB 저장 뒤에만 됨) | |
 
 `status`로 어디까지 왔는지 본다. 앞 단계 승인이 없으면 다음 명령은 멈춘다.
+
+화학형 문헌 자동 검색(`search-chemotype`)은 목적 양식의 품종명과 카탈로그의 `search_terms.chemotype` 검색어로 세 DB를 찾고, Python 규칙(예시값)으로 순위를 매긴다. 목록은 `reviews/CHEMOTYPE_candidates.csv`에 남는다. `pick-chemotype --top N`은 공개 PDF를 받은 문헌만 순위대로 N편 등록한다. 적합성은 에이전트1 답과 TARGET v1 검수에서 확인한다. 유료 논문 원문은 `add-source`로 넣는다.
 
 ## 변경과 재검수
 

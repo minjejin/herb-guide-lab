@@ -190,7 +190,35 @@ python -m herb_ai.stage_a.cli review-apply --kind REQUIREMENTS --version 1 --pro
 
 **② 품종 화학형 문헌과 1차 실현 가능성 판정**
 
-품종의 기준 향 조성을 보고한 논문 1편 이상이 필요하다. 그 논문의 서지 JSON을 만든다(예: `C:\herb\pubs\chem.json`).
+품종의 기준 향 조성을 보고한 논문(화학형 문헌)이 1편 이상 필요하다. 자동으로 찾는 것이 기본이다.
+
+```bat
+python -m herb_ai.stage_a.cli search-chemotype -n 10 --project MY_BASIL
+python -m herb_ai.stage_a.cli pick-chemotype --top 3 --project MY_BASIL
+python -m herb_ai.stage_a.cli chemotype --project MY_BASIL
+python -m herb_ai.stage_a.cli review-apply --kind TARGET --version 1 --project MY_BASIL
+```
+
+- `search-chemotype`: 목적 양식의 품종명(`candidate_cultivars`)과 화학형 검색어(정유 조성, chemotype, GC-MS 등)로 OpenAlex, Europe PMC, PubMed를 검색한다.
+  Python이 정해진 규칙으로 순위를 매긴다(예시값): 품종명이 있으면 +2, 화학형 검색어는 하나당 +1(최대 2), 공개 PDF가 있으면 +1, 초록이 없으면 −1.
+  - 전체 목록은 `projects\MY_BASIL\reviews\CHEMOTYPE_candidates.csv`(엑셀)와 `chemotype_search.json`에 남는다.
+  - 이 단계에서는 아직 아무 논문도 등록하지 않는다.
+- `pick-chemotype --top 3`: 순위대로 내려가며 공개 PDF를 내려받는다. 받은 논문만 화학형 문헌으로 등록하고, 3편을 채우면 멈춘다. PDF가 없거나 받지 못한 논문은 "건너뜀"과 사유를 출력한다.
+  - 목록을 보고 직접 고르려면 `pick-chemotype --keys doi:10.xxxx/aaa,doi:10.xxxx/bbb`를 쓴다(쉼표로 구분, 공백 없이). 지정한 논문은 모두 등록한다. 공개 PDF를 받지 못한 논문은 직접 구한 PDF를 `add-source --key <키> --pdf <파일>`로 넣은 뒤 `chemotype`을 실행한다.
+- `chemotype`: 에이전트1이 등록된 논문 원문을 읽고 질문표에 원문 인용으로 답한다. Python은 그 답으로 1차 판정(R-F1)을 한다.
+  관련 없는 논문이 섞이면 그 논문은 답이 비거나 "불명확"으로 나온다. 연구원이 TARGET v1 검수지에서 확인한다.
+- 스캔 이미지 PDF는 글자를 뽑을 수 없어 답이 비게 된다. 글자를 선택할 수 있는 PDF를 쓴다.
+
+**누가 무엇을 하는가:**
+
+| 일 | 맡는 쪽 |
+|---|---|
+| 논문 검색과 순위 매기기 | Python. 정해진 검색어와 규칙을 쓰고, 검색 기록이 남아 다시 할 수 있다 |
+| 원문을 읽고 화학형 질문에 답하기 | 에이전트1 |
+| 목표와 판정 승인 | 연구원 |
+| 공개되지 않은 유료 논문 PDF 구하기 | 사람(기관 구독 등). 자동으로 받을 수 없다 |
+
+**수동으로 넣기**(자동 검색으로 찾지 못했거나, 이미 갖고 있는 논문을 쓸 때): 서지 JSON을 만든다(예: `C:\herb\pubs\chem.json`).
 
 ```json
 {
@@ -207,12 +235,9 @@ python -m herb_ai.stage_a.cli review-apply --kind REQUIREMENTS --version 1 --pro
 ```bat
 python -m herb_ai.stage_a.cli add-publication --role CHEMOTYPE --file C:\herb\pubs\chem.json --project MY_BASIL
 python -m herb_ai.stage_a.cli add-source --key doi:10.1234/example.2020.001 --pdf C:\herb\pdf\chem.pdf --project MY_BASIL
-python -m herb_ai.stage_a.cli chemotype --project MY_BASIL
-python -m herb_ai.stage_a.cli review-apply --kind TARGET --version 1 --project MY_BASIL
 ```
 
-- `chemotype`은 에이전트1이 질문표에 원문 인용으로 답하고, Python이 1차 판정(R-F1)을 한다.
-- 스캔 이미지 PDF는 글자를 뽑을 수 없어 답이 비게 된다. 글자를 선택할 수 있는 PDF를 쓴다.
+그 뒤 `chemotype` → `review-apply --kind TARGET --version 1`은 같다. 자동과 수동을 섞어 써도 된다.
 
 **③ 논문 검색과 선별**
 
@@ -468,6 +493,7 @@ rmdir /s /q corpus\DEMO_B
 | `PermissionError` | 엑셀 등에서 그 파일(CSV·JSON)을 연 채로 실행했다. 닫고 다시 실행한다. OneDrive 폴더라면 다른 경로로 옮긴다 |
 | `LLMFailure` / 인증 오류 | API 키가 없거나 틀렸다. 5절의 확인 명령으로 키가 설정됐는지 본다. `--mode CLAUDE`는 실패하면 모의로 바꾸지 않고 멈춘다 |
 | `search` 결과 `errors`에 DB 이름 | 그 DB에 연결하지 못했다(네트워크, 방화벽, 시간 초과). 다른 DB 결과로 진행되며, 다시 실행하거나 `add-publication`으로 직접 넣는다 |
+| `search-chemotype`가 0건이다 | 모든 DB 연결이 실패했으면 출력에 그 안내가 나온다(네트워크·방화벽 확인). 연결은 됐는데 0건이면 `-n`을 늘리거나 목적 양식의 품종명 철자를 확인한다. 안 되면 수동으로 넣는다 |
 | PDF 답이 비었다 | 스캔 이미지 PDF라 글자를 뽑지 못했다. 글자를 선택할 수 있는 PDF를 구한다 |
 | `pip install -e .` 실패 | 정상이다. 쓰지 않는다(3절) |
 

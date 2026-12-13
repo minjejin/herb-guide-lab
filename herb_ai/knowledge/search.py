@@ -58,6 +58,57 @@ def build_query(catalog: CriteriaCatalog, factor_terms: list[str] | None = None)
     return f"({crop}) AND ({fac}) AND ({out})"
 
 
+def _or(terms: list[str]) -> str:
+    return " OR ".join(f'"{t}"' if " " in t else t for t in terms)
+
+
+def build_chemotype_query(catalog: CriteriaCatalog, cultivars: list[str]) -> str:
+    """화학형 논문 검색어: (작물 검색어) AND (품종명) AND (화학형 검색어). 품종명은 목적 양식에서 오는 데이터다."""
+    st = catalog.search_terms
+    if not st.get("chemotype"):
+        raise ValueError("카탈로그 search_terms에 chemotype 검색어가 없다")
+    return f"({_or(st['crop'])}) AND ({_or(cultivars)}) AND ({_or(st['chemotype'])})"
+
+
+# 화학형 후보 순위 점수(예시값). 순위는 연구원이 볼 목록의 순서와 pick-chemotype --top의 순서만 정한다.
+# 실제 적합성은 원문을 읽은 에이전트1 답과 TARGET v1 연구원 검수가 정한다.
+RANK_CULTIVAR = 2          # 제목·초록에 품종명
+RANK_TERM = 1              # 화학형 검색어 하나당
+RANK_TERM_MAX = 2          # 화학형 검색어 점수 상한
+RANK_OA = 1                # 공개 PDF 링크 있음
+RANK_NO_ABSTRACT = -1      # 초록 없음
+
+
+def rank_chemotype_candidates(pubs: list[Publication], cultivars: list[str], terms: list[str]) -> list[dict]:
+    """결정론적 순위. 점수 내림차순 → 연도 내림차순(없으면 뒤) → 키 순."""
+    rows = []
+    for p in pubs:
+        text = f"{p.title} {p.abstract or ''}".casefold()
+        score, reasons = 0, []
+        hit_cv = [c for c in cultivars if c.casefold() in text]
+        if hit_cv:
+            score += RANK_CULTIVAR
+            reasons.append(f"품종명 {hit_cv} +{RANK_CULTIVAR}")
+        hit_t = [t for t in terms if t.casefold() in text]
+        if hit_t:
+            add = min(RANK_TERM * len(hit_t), RANK_TERM_MAX)
+            score += add
+            reasons.append(f"화학형 검색어 {hit_t} +{add}")
+        if p.oa_pdf_url:
+            score += RANK_OA
+            reasons.append(f"공개 PDF 있음 +{RANK_OA}")
+        if not p.abstract:
+            score += RANK_NO_ABSTRACT
+            reasons.append(f"초록 없음 {RANK_NO_ABSTRACT}")
+        rows.append({"publication_key": p.publication_key, "title": p.title, "year": p.year, "score": score,
+                     "reasons": reasons, "open_access_pdf": bool(p.oa_pdf_url), "link": p.url,
+                     "publication": p.model_dump(mode="json")})
+    rows.sort(key=lambda r: (-r["score"], -(r["year"] or 0), r["publication_key"]))
+    for i, r in enumerate(rows, 1):
+        r["rank"] = i
+    return rows
+
+
 # ---------------------------------------------------------------- OpenAlex
 
 def _openalex_abstract(inv: dict | None) -> str | None:
