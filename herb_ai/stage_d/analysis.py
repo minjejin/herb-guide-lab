@@ -506,7 +506,13 @@ def _compare(block: _Block, a_arm: str, b_arm: str, d_input: StageDInput, compar
     if a_arm not in block.draws or b_arm not in block.draws:
         return RoundComparison(**base, prob_a_better=None, mean_delta=None, result="HELD", draws=0,
                                trace=["비교 표본이 없다(측정 모형 적합 실패)"])
-    dD = block.draws[a_arm]["D"] - block.draws[b_arm]["D"]
+    return comparison_from_draws(base, block.draws[a_arm]["D"] - block.draws[b_arm]["D"], st, block.draw_df)
+
+
+def comparison_from_draws(base: dict, dD: np.ndarray, st, draw_df) -> RoundComparison:
+    """바람직도 차이 표본 ΔD = D(a) − D(b)(같은 표본끼리 짝지음)의 비교 규칙(설계 8.3절). `_compare`와 새 경로
+    (`combo.compare_arms`)가 같이 쓴다. base: {comparison_id, a_treatment, b_treatment}, st: `StopRuleSpec`(예시 문턱)."""
+    dD = np.asarray(dD, dtype=float)
     dD = dD[np.isfinite(dD)]
     if dD.size == 0:
         return RoundComparison(**base, prob_a_better=None, mean_delta=None, result="HELD", draws=0,
@@ -524,7 +530,7 @@ def _compare(block: _Block, a_arm: str, b_arm: str, d_input: StageDInput, compar
         res = "UNDETERMINED"
     trace = [f"P = P(ΔD > 0) + 0.5·P(ΔD = 0) = {p:.4f}(동률 비율 {p_tie:.4f}), E[ΔD] = {e:.4f}; BETTER: P ≥ "
              f"{st.better_prob} 그리고 E ≥ {st.better_delta}, WORSE: P ≤ {st.worse_prob}(예시). 다변량 t(ν = "
-             f"{block.draw_df}) {dD.size}회"]
+             f"{draw_df}) {dD.size}회"]
     if p_tie >= TIE_NOTE_SHARE:
         trace.append(f"표본의 {p_tie:.0%}가 동률(두 처리 모두 바람직도 점수가 잘림)이라 비교 정보가 적다")
     return RoundComparison(**base, prob_a_better=p, mean_delta=e, result=res, draws=int(dD.size), trace=trace)

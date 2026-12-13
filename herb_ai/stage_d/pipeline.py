@@ -48,8 +48,8 @@ from herb_ai.stage_d import surrogate as sg
 from herb_ai.stage_d.ledger import Ledger, calibration, predictions_hash
 
 CONTROL_ID = "TRT001"                         # 처리 등록부의 대조군 ID(설계 3.1절)
-CONTINUE_OPTIONS = ("CONTINUE", "CONFIRM_ROUND")
-TERMINAL_OPTIONS = ("FINALIZE", "STOP", "ADJUST_TARGET")
+CONTINUE_OPTIONS = sr.CONTINUE_OPTIONS
+TERMINAL_OPTIONS = sr.TERMINAL_OPTIONS
 EXPLORE_MULTIPLIER = 4.0 / 3.0                # 유든 대비 분산 배수(예시 설계, 3.3절)
 CONFIRM_MULTIPLIER = 1.0                      # 교차 대비 분산 배수
 D_INPUT = "d/d_input.json"

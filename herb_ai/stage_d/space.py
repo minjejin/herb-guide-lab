@@ -82,16 +82,32 @@ def room_keys(form: PurposeForm) -> set[str]:
 
 
 def eligible_factors(c_design: Round1Design, c_report: Round1Report, form: PurposeForm, tank_per_shelf: bool,
-                     steps: dict[str, float], max_factors: int) -> tuple[list[SelectedCondition], list[dict]]:
+                     steps: dict[str, float], max_factors: int | None, *, allow_room: bool = False,
+                     undetermined_ok: bool | Iterable[str] = (), setpoint_conflict: bool = False
+                     ) -> tuple[list[SelectedCondition], list[dict]]:
     """D 탐색 요인(설계 4.1절). 돌려주는 조건은 C 설계 순서(조건 ID 순)이고, 넣지 않은 요인은
     {factor_code, condition_id, code, reason}으로 기록한다.
 
     code: C_NEGATIVE·C_UNDETERMINED(판정), C_HELD(판정 보류), NO_RESULT(보고서에 없음), NO_FACTOR_MAP(연구실 설정값 없음),
     NOT_IDENTIFIABLE(방 단위, 명세 H06), PLANT_LEVEL(식물 단위), TANK_SHARED(탱크 공유), NO_LAB_RANGE, NO_STEP,
-    OVER_MAX_FACTORS(상한 초과: C 바람직도 차이가 작은 쪽), NOT_TESTED_CAP(C 작기 상한 초과), NOT_TESTED(C 필터 탈락).
+    OVER_MAX_FACTORS(상한 초과: C 바람직도 차이가 작은 쪽), NOT_TESTED_CAP(C 작기 상한 초과), NOT_TESTED(C 필터 탈락),
+    SETPOINT_CONFLICT(같은 설정값 키의 앞 요인이 이미 들어감, setpoint_conflict일 때).
+
+    아래 키워드는 새 경로(PAIRED_COMBO, docs/decisions/stage_d_paired_combo.md 5장)용이고 기본값은 옛 경로 동작 그대로다.
+    - max_factors: None이면 요인 수 상한을 두지 않는다.
+    - allow_room: 두 트레이가 다른 방이면 True. 방 단위 요인을 NOT_IDENTIFIABLE로 빼지 않는다.
+    - undetermined_ok: C 판정이 UNDETERMINED인 조건도 넣는다. True면 모두, 요인 코드 목록이면 그 요인만
+      (연구원 토의 입력 include_factors). 판정 보류(C_HELD)와 NEGATIVE는 넣지 않는다.
+    - setpoint_conflict: 같은 setpoint_key에 대응하는 요인이 둘 이상이면 C 설계 순서로 뒤의 것을 SETPOINT_CONFLICT로 뺀다
+      (상한 적용 전). False면 지금처럼 탐색 공간 생성이 ValueError로 멈춘다.
     """
-    if max_factors < 1:
+    if max_factors is not None and max_factors < 1:
         raise ValueError("max_factors는 1 이상이어야 한다")
+    und_codes = None if isinstance(undetermined_ok, bool) else set(undetermined_ok)
+
+    def _und_ok(cond) -> bool:
+        return bool(undetermined_ok) if und_codes is None else cond.factor_code in und_codes
+
     fmap = {f.factor_code: f for f in c_design.round1_input.factor_map}
     results = {r.condition_id: r for r in c_report.results}
     rooms = room_keys(form)
@@ -108,11 +124,11 @@ def eligible_factors(c_design: Round1Design, c_report: Round1Report, form: Purpo
             _ex(cond.condition_id, cond.factor_code, "NO_RESULT", "승인된 C 보고서에 판정이 없다")
         elif res.hold_reason:
             _ex(cond.condition_id, cond.factor_code, "C_HELD", f"C 판정 보류: {res.hold_reason}")
-        elif res.judgment != "POSITIVE":
+        elif res.judgment != "POSITIVE" and not (res.judgment == "UNDETERMINED" and _und_ok(cond)):
             _ex(cond.condition_id, cond.factor_code, f"C_{res.judgment}", f"C Python 판정 {res.judgment}")
         elif fv is None:
             _ex(cond.condition_id, cond.factor_code, "NO_FACTOR_MAP", "연구실 설정값에 대응하지 않음(factor_map 없음)")
-        elif fv.granularity == "room" or key in rooms:
+        elif not allow_room and (fv.granularity == "room" or key in rooms):
             _ex(cond.condition_id, cond.factor_code, "NOT_IDENTIFIABLE",
                 "방 단위 요인: 방 1개라 작기 효과와 교락한다(명세 H06)")
         elif fv.granularity == "plant":
@@ -127,10 +143,22 @@ def eligible_factors(c_design: Round1Design, c_report: Round1Report, form: Purpo
             dc, dt = res.desirability_control, res.desirability_treatment
             gain = (dt - dc) if (dc is not None and dt is not None) else -math.inf
             passed.append((gain, cond))
+    if setpoint_conflict:
+        first_of: dict[str, str] = {}
+        kept = []
+        for gain, cond in passed:
+            if cond.setpoint_key in first_of:
+                _ex(cond.condition_id, cond.factor_code, "SETPOINT_CONFLICT",
+                    f"설정값 {cond.setpoint_key}에 대응하는 앞 요인({first_of[cond.setpoint_key]})이 이미 들어감")
+                continue
+            first_of[cond.setpoint_key] = f"{cond.factor_code}, {cond.condition_id}"
+            kept.append((gain, cond))
+        passed = kept
     # 상한을 넘으면 C 바람직도 차이(처리 − 대조군)가 큰 순서로 고른다. 같으면 조건 ID 순
     ranked = sorted(passed, key=lambda x: (-x[0], x[1].condition_id))
-    keep = {c.condition_id for _, c in ranked[:max_factors]}
-    for gain, cond in ranked[max_factors:]:
+    cap = len(ranked) if max_factors is None else max_factors
+    keep = {c.condition_id for _, c in ranked[:cap]}
+    for gain, cond in ranked[cap:]:
         _ex(cond.condition_id, cond.factor_code, "OVER_MAX_FACTORS",
             f"요인 상한 {max_factors}(예시) 초과: C 바람직도 차이 {gain:.4g}")
     selected = [c for _, c in passed if c.condition_id in keep]
@@ -142,7 +170,7 @@ def eligible_factors(c_design: Round1Design, c_report: Round1Report, form: Purpo
             continue
         fv = fmap.get(factor)
         reason = str(item.get("reason", ""))
-        if fv is not None and (fv.granularity == "room" or fv.setpoint_key in rooms):
+        if not allow_room and fv is not None and (fv.granularity == "room" or fv.setpoint_key in rooms):
             code = "NOT_IDENTIFIABLE"
         elif "작기 상한 초과" in reason:
             code = "NOT_TESTED_CAP"

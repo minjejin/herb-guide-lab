@@ -42,5 +42,7 @@
    "is_example": true}
  ],
  "seed": 20261214,
+ "combo": {"tray_default": "TWO_NEW", "regrow_before_finalize": true, "include_undetermined": "RESEARCHER_CHOICE",
+           "level_mode": "C_TESTED", "max_factors": null, "max_runs": null, "is_example": true},
  "is_example": true
 }

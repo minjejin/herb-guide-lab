@@ -8,6 +8,7 @@
   모이고, 배치마다 6가지 조합이 대응해 12가지가 같은 확률로 나온다.
 - 확인 차수: 교차 2작기(C 방식). 첫 작기에서 어느 처리를 첫 선반에 둘지만 무작위로 정하고 둘째 작기에서 바꾼다.
 - 처리가 대조군이면 처리는 {CTL, CAN, CAN2}이고 같은 유든 배치를 쓴다(처리 ID 3개를 받는다).
+- 새 경로(PAIRED_COMBO): 작기 하나에 트레이 두 개를 정렬된 선반 순서로 고정 배정한다(`combo_run`, 무작위화 없음).
 - GC-MS 시료는 선반당 6주(예시, 0차수 절차서)다. 시료 식물 선택·분석 순서는 작기 계획(B `make_plan`)이 정한다.
 `herb_ai.llm`·`herb_ai.agents`·`anthropic`을 import하지 않는다.
 """
@@ -85,6 +86,29 @@ def confirm_runs(arm_ids: list[str], shelves: list[str], run_start: int, round_n
             "table": [{"run_no": r.run_no, **r.shelf_arms} for r in runs],
             "rule": "두 처리가 두 작기에서 선반을 바꾼다(C 교차 방식)", "is_example": True}
     return runs, rand
+
+
+def combo_run(arms: list[str], shelves: list[str], run_no: int, round_no: int) -> tuple[list[DRun], dict]:
+    """새 경로(PAIRED_COMBO, docs/decisions/stage_d_paired_combo.md 2장)의 작기 하나 배치. 차수 하나 = 작기 하나 = 트레이 두 개.
+
+    arms[i]를 정렬된 선반 순서의 i번째 선반에 고정 배정한다(C `paired_screen_runs`와 같은 규칙). 같은 처리를 두 트레이에
+    두는 것(식물 수 늘림)도 받는다. 무작위화·교대·뒤집기는 하지 않는다(사용자 가정 B6).
+    돌려주는 값은 `youden_runs`·`confirm_runs`와 같은 형식이다: ([DRun 하나], 배치 기록)."""
+    if len(shelves) != 2 or len(set(shelves)) != 2:
+        raise ValueError("새 경로 배치는 서로 다른 선반 2개를 가정한다")
+    if len(arms) != 2 or not all(isinstance(a, str) and a for a in arms):
+        raise ValueError(f"트레이 두 개에 놓을 처리 2개가 필요하다: {arms}")
+    if run_no < 1:
+        raise ValueError("작기 번호는 1부터다")
+    if round_no < 2:
+        raise ValueError("D 차수는 2부터다")
+    ordered = sorted(shelves)
+    run = DRun(run_no=run_no, round_no=round_no, shelf_arms={ordered[0]: arms[0], ordered[1]: arms[1]},
+               run_dir=f"d/run{run_no}/")
+    info = {"design": "COMBO_RUN_FIXED", "round_no": round_no, "table": [{"run_no": run_no, **run.shelf_arms}],
+            "same_treatment_both_trays": arms[0] == arms[1],
+            "rule": "정렬된 선반 순서로 고정 배정한다. 무작위화·교대·뒤집기는 하지 않는다(사용자 가정 B6)"}
+    return [run], info
 
 
 def sample_plan(runs: list[DRun], gcms_per_shelf: int) -> dict:

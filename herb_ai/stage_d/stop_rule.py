@@ -33,6 +33,8 @@ SURPRISE_ON_FINALIST = "SURPRISE_ON_FINALIST"     # 최근 차수 SURPRISE가 �
 # 여는 선택(CONTINUE·CONFIRM_ROUND)을 할 때 확인(flag_acks, 사유)이 필요하다(검토 safety-F13)
 SAFETY_RULES_MISSING = "SAFETY_RULES_MISSING"
 INCUMBENT_STATUSES = ("CONFIRMABLE", "PROVISIONAL", "CONTROL")
+CONTINUE_OPTIONS = ("CONTINUE", "CONFIRM_ROUND")         # 다음 차수를 여는 메타 옵션(옛 경로·새 경로 공통)
+TERMINAL_OPTIONS = ("FINALIZE", "STOP", "ADJUST_TARGET")  # D를 끝내는 메타 옵션(옛 경로·새 경로 공통)
 
 # 규칙 번호 → 사유 코드(설계 8.6절). CONFIRMED_NO_CANDIDATE는 상한·정체가 아니라 후보가 없어 규칙 5에 온 경우다
 REASON_CODES: dict[int, tuple[str, ...]] = {
