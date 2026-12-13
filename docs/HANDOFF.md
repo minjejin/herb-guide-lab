@@ -18,6 +18,10 @@
 
 ## 3. 다음 할 일
 
+**지금 진행 중(2026-12-13): 동작을 바꾸지 않는 간결화.** [간결화 계획](decisions/simplification_plan.md) 5.1절의 핵심 25조각을 차례로 한다(첫 조각 SP-00 골든 장치). 조각마다 골든 바이트 비교·전체 시험·`tools/inspect_code.py --strict`를 통과해야 커밋한다. 결함 수정(`docs/reviews/2026-12-13-code-inspection.md`, D 재검수 남은 결함)과 E 구현은 핵심 간결화가 끝난 뒤 한다.
+
+아래 M0 목록은 명세 기준의 원래 계획이다. 지금 코드는 단계 A~D 흐름으로 구현되어 있다.
+
 **M0(기반 계약)부터 구현한다.** 범위·완료 기준은 계획서 4.1절. 요약:
 1. `herb_ai/core`(값 래퍼·단위·ID·근거·산출물·설정·오류) → `tests/test_architecture.py`(D1~D12) 골격
 2. `herb_ai/domain`(0.1·0.2 신규 자료구조와 명세 0.3.12의 M0 고정 계약 포함) + `herb_ai/ports.py`
