@@ -51,7 +51,7 @@ CONTROL_ID = "TRT001"            # 처리 등록부의 대조군 ID(설계 3.1�
 DOMINANCE_WARN = 0.5             # 예시: 대조군 거리에서 LOD_BOUND 성분 비중이 이보다 크면 경고(8.3절)
 INTERACTION_Z = 1.959963984540054   # 상호작용 확인 표시 구간(정규 근사 95%, 표시만)
 # 숫자 표 표시 자릿수(예시). 에이전트3 문장은 이 자릿수로 반올림한 값만 쓸 수 있다
-DISPLAY_DIGITS = {"dist": 3, "fw": 1, "int": 3, "D": 3, "lnrr": 3, "p": 3, "dD": 3, "z": 2}
+DISPLAY_DIGITS = {"dist": 3, "fw": 1, "int": 3, "D": 3, "lnrr": 3, "p": 3, "dD": 3, "z": 2, "pct": 1}
 PLANT_LEVEL_NOTE = ("식물 단위 구간은 식물을 반복으로 센 참고값이다(가반복). 판정에는 단위 구간과 식물 단위 구간을 "
                     "모두 덮는 구간을 쓴다")
 _SAME_TOL = 1e-9
@@ -336,8 +336,14 @@ def _block(units: list[UnitSummary], variance: dict[str, VarianceEstimate], spec
                 raise ValueError("강도 기준점이 기준 시료(REFERENCE_SAMPLE)인데 기준 시료 총함량이 없다(G0-6)")
             iv = r["ls"].get(INTENSITY)
             lr = math.log(reference_intensity)
-            r["int"] = None if iv is None else Interval(mean=math.exp(iv.mean - lr), se=iv.se, df=iv.df,
-                                                        lo=math.exp(iv.lo - lr), hi=math.exp(iv.hi - lr))
+            r["int"] = None
+            if iv is not None:
+                pl = r["plant"].get(f"ls:{INTENSITY}")
+                lo, hi = _hull((iv.lo, iv.hi), pl)
+                r["int"] = Interval(mean=math.exp(iv.mean - lr), se=iv.se, df=iv.df,
+                                    lo=math.exp(lo - lr), hi=math.exp(hi - lr))
+                if pl is not None:
+                    r["plant"]["intensity_ratio"] = [math.exp(x - lr) for x in pl]
         r["dist"], dpl = dist_iv(s.arm_id, idx)
         if dpl is not None:
             r["plant"]["aroma_distance"] = list(dpl)
@@ -400,7 +406,10 @@ def _block(units: list[UnitSummary], variance: dict[str, VarianceEstimate], spec
                 if not sig:
                     ej = "UNDETERMINED"
                     etrace.append("판정 구간이 0을 포함하지 않는 핵심 효과가 없음")
-                elif Dt is not None and Dc is not None and Dt > Dc:
+                elif Dt is None or Dc is None:
+                    ej = "UNDETERMINED"
+                    etrace.append("처리 또는 대조군의 바람직도를 계산할 수 없어 비교 불가")
+                elif Dt > Dc:
                     ej = "POSITIVE"
                     etrace.append(f"유의한 효과 {sig}, 바람직도 {Dt:.3f} > 대조군 {Dc:.3f}")
                 else:
@@ -412,10 +421,11 @@ def _block(units: list[UnitSummary], variance: dict[str, VarianceEstimate], spec
                 pkey = f"vs_control:{o}"
                 effects.append(RoundEffect(
                     effect_id=f"EFF-D:R{round_no}:{s.treatment_id}:{o}", treatment_id=s.treatment_id, outcome=o,
-                    lnrr=None if held else round(iv.mean, 6),
-                    ci95=None if held else (round(iv.lo, 6), round(iv.hi, 6)),
+                    # 예상 방향 채점에도 쓰이므로 표시용 반올림은 number_table에서만 한다.
+                    lnrr=None if held else iv.mean,
+                    ci95=None if held else (iv.lo, iv.hi),
                     ci95_plant=(None if held or pkey not in r["plant"]
-                                else (round(r["plant"][pkey][0], 6), round(r["plant"][pkey][1], 6))),
+                                else tuple(r["plant"][pkey])),
                     df=None if held else iv.df))
         c = r["counts"]
         plant_level = dict(r["plant"])
@@ -659,7 +669,11 @@ def analyze_round(design: RoundDesign, units: Iterable[UnitSummary], variance: d
                 raise ValueError(f"작기 {r.run_no} 선반 {shelf}: 설계에 없는 역할 {arm}")
             expected[(r.run_no, shelf)] = arm
     planned = planned_counts(design.sample_plan) if design.sample_plan.get("units") else {}
+    # 단발 반복자에서도 현재 차수와 이전 차수의 선반 효과 사전을 모두 확보한다.
+    units = list(units)
     us = [u for u in units if u.round_no == k and any(u.run_no == r.run_no for r in design.runs)]
+    if len({(u.run_no, u.shelf_id) for u in us}) != len(us):
+        raise ValueError("작기·선반 실험 단위 중복")
     for u in us:
         arm = expected.get((u.run_no, u.shelf_id))
         if arm is None or by_arm[arm].treatment_id != u.treatment_id:
@@ -697,8 +711,9 @@ def analyze_round(design: RoundDesign, units: Iterable[UnitSummary], variance: d
         obs, se = None, None
         if r.acceptance != "HELD":
             if p.metric == AROMA_DISTANCE:
-                if r.aroma_distance is not None and ctl_d is not None and ctl_d.mean > 0:
-                    obs = math.log(r.aroma_distance.mean / ctl_d.mean)
+                if (r.aroma_distance is not None and r.aroma_distance.mean > 0
+                        and ctl_d is not None and ctl_d.mean > 0):
+                    obs = math.log(r.aroma_distance.mean) - math.log(ctl_d.mean)
                     dr = block.draws.get(arm, {}).get("logd")
                     se = float(np.std(dr[np.isfinite(dr)], ddof=1)) if dr is not None else None
             elif p.metric == DESIRABILITY:
@@ -757,13 +772,16 @@ def analyze_round(design: RoundDesign, units: Iterable[UnitSummary], variance: d
         warnings.append("HELD 비교는 정체로 세지 않는다(정지 규칙 8.6절)")
     warnings.append(PLANT_LEVEL_NOTE)
     st = d_input.stop
+    intensity_basis = ("같은 차수 대조군 대비(대조군 1)" if d_input.intensity_reference == "SAME_ROUND_CONTROL"
+                       else "기준 시료 대비")
     method = [
         "실험 단위 = 선반×작기. 측정 모형 M1(작기 + 선반 + 처리)을 그 차수 단위만으로 가중 최소제곱(가중치 1/(ω̂² + ψ̂²/m))",
         "분산(ω̂², ψ̂², σ̂_run²)은 직전 합동값으로 고정. t 분위수는 정확한 t(ν)",
-        f"판정 구간: 양측 {d_input.acceptance_ci:.0%}, 단위 구간과 식물 단위 구간을 모두 덮는 구간",
-        "강도비 = 같은 차수 대조군 대비(대조군 1), 생체중 = 최소제곱 평균(분산 + σ_run²/J), "
+        f"판정 구간: 양측 {100 * d_input.acceptance_ci:g}%, 단위 구간과 식물 단위 구간을 모두 덮는 구간",
+        f"강도비 = {intensity_basis}, 생체중 = 최소제곱 평균(분산 + σ_run²/J), "
         f"향 거리 = 성분별 최소제곱 평균 조성의 Aitchison 거리(몬테카를로 {d_input.acceptance_draws}회, 예시. "
-        "상한 = 표본 거리 97.5% 분위, 하한 = max(0, 2·점추정 − 그 분위))",
+        f"상한 = max(점추정, 표본 거리 {(1 + d_input.acceptance_ci) * 50:g}% 분위), "
+        "하한 = max(0, 2·점추정 − 상한))",
         "계수 행렬 순위가 모자라면 선반 효과를 이전 차수 합동 추정값으로 고정해 다시 맞추고, 그래도 구간이 없으면 "
         "HOLD_MODEL로 보류",
         f"비교: 다변량 t 표본 바람직도, P = P(ΔD > 0) + 0.5·P(ΔD = 0), BETTER = P ≥ {st.better_prob} 그리고 "
@@ -975,7 +993,8 @@ def number_table(report: RoundReport | dict) -> dict[str, float]:
     """에이전트3 숫자 표(설계 8.3절): ID `N:R{k}:{처리}:{지표}` → 표시 자릿수(DISPLAY_DIGITS, 예시)로 줄인 값.
     점추정은 가장 가깝게 반올림하고, 구간 끝값(_lo·_hi)은 바깥쪽으로 반올림한다(`_display`).
     지표: dist·dist_lo·dist_hi(향 거리), fw·fw_lo·fw_hi(생체중 g), int·int_lo·int_hi(강도비), D(바람직도),
-    lnrr_{결과}·lnrr_{결과}_lo·lnrr_{결과}_hi(효과), p_better_{b}·dD_{b}(비교, a 처리 행), z_{지표}(원장 z)."""
+    lnrr_{결과}·lnrr_{결과}_lo·lnrr_{결과}_hi(효과), p_better_{b}·dD_{b}(비교, a 처리 행), z_{지표}(원장 z),
+    expected_pct_{예상 ID}·observed_pct_{예상 ID}·abs_error_pct_{예상 ID}(에이전트2 예상 채점)."""
     r = report if isinstance(report, RoundReport) else RoundReport.model_validate(report)
     k = r.round_no
     out: dict[str, float] = {}
@@ -1004,4 +1023,8 @@ def number_table(report: RoundReport | dict) -> dict[str, float]:
     for s in r.ledger_scoring:
         if s.get("z") is not None:
             put(s["treatment_id"], f"z_{s['metric']}", s["z"], "z")
+    for s in r.expectation_scoring:
+        for field in ("expected_pct", "observed_pct", "abs_error_pct"):
+            if s.get(field) is not None:
+                put(s["treatment_id"], f"{field}_{s['expectation_id']}", s[field], "pct")
     return dict(sorted(out.items()))

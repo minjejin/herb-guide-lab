@@ -228,18 +228,23 @@ def measured_meets(history: Iterable[AcceptanceEntry]) -> list[str]:
     return sorted({e.treatment_id for e in history if e.status == "MEETS" and e.counts_toward_meeting})
 
 
-def budget_inputs(d_input: StageDInput, *, runs_started: int, rounds_designed: int, today: str | None = None) -> dict:
+def budget_inputs(d_input: StageDInput, *, runs_started: int, rounds_designed: int, today: str | None = None,
+                  gcms_samples_per_run: int | None = None) -> dict:
     """`evaluate`의 budget 입력을 d_input에서 만든다. runs_started = 시작한 D 작기 수(중도 실패 포함),
-    rounds_designed = DESIGN을 승인한 D 차수 수, today = 평가일(ISO 날짜, 납기가 있으면 필요)."""
-    return {"max_runs": d_input.max_runs, "runs_started": int(runs_started), "max_rounds": d_input.max_rounds,
-            "rounds_designed": int(rounds_designed), "deadline": d_input.deadline, "today": today,
-            "run_cycle_days": d_input.run_cycle_days, "gcms_turnaround_days": d_input.gcms_turnaround_days,
-            "analysis_days": d_input.analysis_days, "e_stage_days": d_input.e_stage_days,
-            "report_days": d_input.report_days}
+    rounds_designed = DESIGN을 승인한 D 차수 수, today = 평가일(ISO 날짜, 납기가 있으면 필요),
+    gcms_samples_per_run = 측정 절차서에 따른 작기당 계획 시료 수(시료 상한이 있으면 필요)."""
+    out = {"max_runs": d_input.max_runs, "runs_started": int(runs_started), "max_rounds": d_input.max_rounds,
+           "rounds_designed": int(rounds_designed), "deadline": d_input.deadline, "today": today,
+           "run_cycle_days": d_input.run_cycle_days, "gcms_turnaround_days": d_input.gcms_turnaround_days,
+           "analysis_days": d_input.analysis_days, "e_stage_days": d_input.e_stage_days,
+           "report_days": d_input.report_days}
+    if d_input.gcms_samples_max is not None:
+        out.update(gcms_samples_max=d_input.gcms_samples_max, gcms_samples_per_run=gcms_samples_per_run)
+    return out
 
 
 def _budget(b: dict) -> dict:
-    """B_rem, R_rem과 납기 조건(3.5절, 계산값은 DERIVED). 납기가 있으면 다음 차수 종료 예정일이
+    """B_rem, R_rem과 시료·납기 조건(3.5절, 계산값은 DERIVED). 납기가 있으면 다음 차수 종료 예정일이
     납기 − E 기간 − 보고 기간 이하여야 그 차수를 열 수 있다(탐색 3작기, 확인 2작기)."""
     need = ("max_runs", "runs_started", "max_rounds", "rounds_designed")
     if any(k not in b for k in need):
@@ -250,6 +255,20 @@ def _budget(b: dict) -> dict:
            "max_runs": int(b["max_runs"]), "runs_started": int(b["runs_started"]),
            "max_rounds": int(b["max_rounds"]), "rounds_designed": int(b["rounds_designed"]),
            "deadline": b.get("deadline"), "source": "DERIVED", "is_example": True}
+    if b.get("gcms_samples_max") is not None:
+        per_run = b.get("gcms_samples_per_run")
+        if type(per_run) is not int or per_run < 1:
+            raise ValueError("GC-MS 시료 상한이 있으면 양의 정수 gcms_samples_per_run이 필요하다")
+        # 시작한 D 작기는 계획량을 배정한 것으로 센다. 분석 결측으로 시료 예산을 되돌리지 않는다.
+        used = out["runs_started"] * per_run
+        remaining = b["gcms_samples_max"] - used
+        out.update(gcms_samples_max=b["gcms_samples_max"], gcms_samples_per_run=per_run,
+                   gcms_samples_used=used, gcms_samples_remaining=remaining,
+                   gcms_samples_explore=EXPLORE_RUNS * per_run, gcms_samples_confirm=CONFIRM_RUNS * per_run)
+        if remaining < out["gcms_samples_explore"]:
+            out["R_rem_explore"] = 0
+        if remaining < out["gcms_samples_confirm"]:
+            out["R_rem_confirm"] = 0
     if b.get("deadline"):
         if not b.get("today"):
             raise ValueError("납기가 있으면 평가일(today)이 필요하다")
@@ -333,6 +352,10 @@ def evaluate(history: Iterable[AcceptanceEntry], registry: Iterable[TreatmentRec
     pooled_D = dict(model.get("pooled_D") or {})
     b = _budget(budget)
     trace: list[str] = []
+    if "gcms_samples_max" in b:
+        trace.append(f"GC-MS 시료 상한 {b['gcms_samples_max']}개, 시작한 D 작기에 {b['gcms_samples_used']}개 배정, "
+                     f"잔여 {b['gcms_samples_remaining']}개 (탐색 {b['gcms_samples_explore']}개, "
+                     f"확인 {b['gcms_samples_confirm']}개 필요)")
 
     # 게이트와 모형 입력
     blocked = [str(x) for x in (gates.get("blocked") or [])]
@@ -371,7 +394,7 @@ def evaluate(history: Iterable[AcceptanceEntry], registry: Iterable[TreatmentRec
     # I_conf(설계 8.6절 표는 "M(I) = 요구 차수 − 1")를 "M(I) ≥ 요구 차수 − 1이고 I ∉ Eligible"로 넓혔다.
     # M(I)가 요구 차수에 닿았는데도 Eligible이 아닌 현 최적(사전 등록 재현 P가 없거나 SURPRISE 확인 대기)도 사전 등록
     # 확인 차수 한 번이면 확정할 수 있으므로 STOP(BUDGET) 대신 CONFIRM_ROUND를 권고한다(검토 stop-F7, 설계 8.6절 갱신).
-    I_conf = bool(s_inc and not s_inc["eligible"] and s_inc["last"] == "MEETS" and not s_inc["F"]
+    I_conf = bool(s_inc and not s_inc["eligible"] and s_inc["last"] == "MEETS" and s_inc["can_confirm"]
                   and s_inc["M"] >= m_req - 1)
 
     rule1_code = None
@@ -476,7 +499,7 @@ def evaluate(history: Iterable[AcceptanceEntry], registry: Iterable[TreatmentRec
 def allowed_options(ev: StopEvaluation) -> list[str]:
     """연구원이 고를 수 있는 메타 옵션(8.6절 표). 규칙 0(BLOCKED)이면 빈 목록이다.
     STOP·ADJUST_TARGET은 늘 가능하다. D 요인이 0개면 이 둘뿐이다. G0-5가 실패하면 CONTINUE·CONFIRM_ROUND·FINALIZE는 없다.
-    CONTINUE: B_rem ≥ 3, R_rem ≥ 1(납기 포함), 후보 있음. CONFIRM_ROUND: B_rem ≥ 2, R_rem ≥ 1, 대상 처리 있음.
+    CONTINUE: B_rem ≥ 3, R_rem ≥ 1(시료·납기 포함), 후보 있음. CONFIRM_ROUND: B_rem ≥ 2, R_rem ≥ 1, 대상 처리 있음.
     FINALIZE: Eligible(또는 SURPRISE 확인 대기) 처리가 있음."""
     if ev.recommendation is None:
         return []
@@ -499,6 +522,10 @@ def _why_not(ev: StopEvaluation, option: str) -> str:
         return f"{option}: 확인된 D 요인이 없어(NO_CONFIRMED_FACTOR) STOP·ADJUST_TARGET만 고를 수 있다"
     if not g.get("G0-5", True):
         return f"{option}: G0-5 실패(d_floor > aroma_distance_max)라 허용하지 않는다(명세 H07)"
+    if option in ("CONTINUE", "CONFIRM_ROUND") and "gcms_samples_max" in b:
+        need = b["gcms_samples_explore" if option == "CONTINUE" else "gcms_samples_confirm"]
+        if b["gcms_samples_remaining"] < need:
+            return f"{option}: 남은 GC-MS 시료 예산 {b['gcms_samples_remaining']}개가 필요량 {need}개보다 적다"
     if option == "CONTINUE":
         if b["B_rem"] < EXPLORE_RUNS or b["R_rem_explore"] < 1:
             return (f"CONTINUE: 남은 작기 {b['B_rem']}(< {EXPLORE_RUNS}) 또는 남은 차수 {b['R_rem_explore']}"

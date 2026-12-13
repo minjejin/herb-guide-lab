@@ -4,8 +4,8 @@
 실제 재배를 했으면 `import-measurements --run <K> --harvest … --gcms …`로 수확·GC-MS CSV를 넣는다.
 작기 단위 명령(export-config·import-measurements·lock-data)에는 `--run`이 필요하다.
 검수 반영(review-apply)은 이상 사건 번호(작기 k는 k×100+n)와 잠금 버전으로 작기를 찾는다.
-D 단계를 시작한 프로젝트(d/d_input.json이 있다)에서는 작기 명령과 propose·analyze·update-evidence를 받지 않는다
-(C 산출물을 다시 만들면 D 승인 사슬이 무효가 된다. 작기 명령은 python -m herb_ai.stage_d.cli로 한다).
+D 입력 이후 작기 명령은 python -m herb_ai.stage_d.cli로 한다. C 재잠금으로 무효가 된 분석·근거 표는
+D 첫 작기 시작 전이고 종료 산출물이 없을 때만 다시 만들 수 있다.
 """
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ from herb_ai.stage_c.pipeline import StageC
 KINDS = ["REQUIREMENTS", "TARGET", "SCREENING", "EVIDENCE_TABLE", "DESIGN", "OPERATION_EVENT", "DATA_LOCK",
          "INTERPRETATION"]
 RUN_COMMANDS = ("export-config", "import-measurements", "lock-data")
-REBUILD_COMMANDS = ("propose", "analyze", "update-evidence")   # D 단계를 시작한 프로젝트에서는 받지 않는다
+REBUILD_COMMANDS = ("propose", "analyze", "update-evidence")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -58,10 +58,14 @@ def main(argv: list[str] | None = None) -> int:
         if client is not None:
             print(f"LLM 모드: {client.mode}")
         if a.command in REBUILD_COMMANDS and (pdir / "d" / "d_input.json").exists():
-            # D 단계를 시작한 프로젝트에서 C 설계·해석·근거 표를 다시 만들면 C 해석 승인부터 D 승인 사슬이 무효가 된다
-            # (같은 자료여도 산출물 시각이 바뀐다). 작기를 시작한 D 차수의 NEXT_ROUND는 다시 만들 수 없다(재확인 2026-12-12)
-            raise StageError("D 단계를 시작한 프로젝트다. C 산출물을 다시 만들면 D 승인 사슬이 무효가 되므로 이 명령을 받지 "
-                             "않는다(D 명령은 python -m herb_ai.stage_d.cli)")
+            from herb_ai.stage_d.pipeline import StageD
+            # D의 상위 단계 보호 검사를 그대로 거친다. 유효한 산출물은 다시 만들지 않는다.
+            st = StageD(pdir, Path(a.corpus_dir) / a.project, client)
+            recover = {"analyze": ("INTERPRETATION", 1), "update-evidence": ("EVIDENCE_TABLE", 2)}
+            if (a.command not in recover or st._later_activity(1) or st.approved(*recover[a.command])
+                    or not st._ever_approved(*recover[a.command])):
+                raise StageError("D 단계를 시작한 프로젝트다. D 첫 작기 및 종료 전에 무효가 된 C 분석·근거 표만 "
+                                 "복구할 수 있다(D 명령은 python -m herb_ai.stage_d.cli)")
         if a.command in RUN_COMMANDS:
             if not a.run:
                 raise StageError("--run으로 작기 번호를 지정한다")
