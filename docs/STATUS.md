@@ -79,6 +79,7 @@
 | 명령줄 | `stage_d/cli.py`, `docs/stage_d_guide.md` | MOCK_TESTED | |
 | 가상 재배 시설 정답 변형 V0~V3, 성분별 잡음, 시설 시드 고정 | `virtual_farm/` | MOCK_TESTED | 가정값. 변형을 고르지 않으면 C 출력은 그대로 |
 | 운영 특성 시뮬레이션 도구 | `tools/oc_stage_d.py` | MOCK_TESTED | 결과는 검토 기록 5.2절 |
+| 단계 시작점 만들기(시연용 B·C·D 시작 프로젝트) | `tools/make_stage_start.py`, `docs/windows_anaconda_guide.md` | MOCK_TESTED | 가짜 논문·모의 연구원·가상 시설. Windows에서는 미실행. [기록](reviews/2026-12-13-windows-guide.md) |
 
 ## E 단계 (확인 재배와 마무리, 단계안 16~18번)
 
