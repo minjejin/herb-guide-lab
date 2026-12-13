@@ -22,6 +22,7 @@ from contextlib import contextmanager
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
+from herb_ai.core.composition import is_detected
 from herb_ai.core.hashing import canonical_json, content_hash
 from herb_ai.domain.round0 import GcmsRow, HarvestRow, MeasurementProtocol, Round0Input, Round0Plan
 from herb_ai.domain.round1 import Round1Report
@@ -693,7 +694,7 @@ class StageD(StageC):
                 continue
             measured.setdefault(x.plant_id, set()).add(cid)
             units[x.plant_id] = x.unit      # 잠금 때 작기 내 단위 일치를 검사했다
-            if x.conc is not None and x.conc > 0 and x.conc >= (x.lod or 0.0):
+            if is_detected(x.conc, x.lod):
                 detected.setdefault(x.plant_id, set()).add(cid)
         shelf_of = {p.plant_id: p.shelf_id for p in plan.plants}
         tids = self._shelf_treatments(run_no)

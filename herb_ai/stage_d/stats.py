@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from herb_ai.core.composition import substituted_rel
 from herb_ai.domain.round_d import FRESH_WEIGHT, INTENSITY, UnitSummary, VarianceEstimate, VariancePriorSpec
 
 INTERCEPT = "1"   # fit_ols 열 이름 "1"은 상수항이다(C 행 ["1", "T", "S", "R"]과 같다)
@@ -207,10 +208,12 @@ def unit_summaries(plant_rows: list[dict], outcomes: list[str], lod_sub_rel: flo
        "rel": dict[str, float],       # GC-MS 식물의 성분 상대 조성(%)(C `_plant_rows`와 같은 정의: 매핑된 성분
                                       #   전체 합 대비). GC-MS 결과가 없는 식물은 {}
        "measured": list[str],         # 잠금에서 측정한 목표 성분(미검출 포함). 구형 요약 입력은 생략 가능
+       "detected": list[str],         # 검출된 목표 성분(`core.composition.is_detected`). 구형 요약 입력은 생략 가능
        "abs_total": float | None}     # GC-MS 식물의 목표 성분 절대 함량 합(잠금 단위 그대로, 미검출은
                                       #   검출 한계 × 대체 계수. `StageC._plant_conc`로 계산). 없으면 None
-    결과: FRESH_WEIGHT = log 생체중, INTENSITY = log(abs_total), 그 밖 이름 = 그 성분의 log 상대 조성
-    (잠금 자료에서 농도 대체가 끝난 값은 그대로 쓴다. 구형 요약 행에는 상대 조성 하한을 유지한다).
+    결과: FRESH_WEIGHT = log 생체중, INTENSITY = log(abs_total), 그 밖 이름 = 그 성분의 log 상대 조성.
+    상대 조성은 `herb_ai.core.composition.substituted_rel` 규칙을 따른다: "detected"에 있는 성분은 측정값 그대로,
+    미검출 성분은 총함량과 무관한 고정 대체값 lod_sub_rel, "detected" 키가 없는 구형 행은 max(측정값, lod_sub_rel).
     잠금에서 목표 성분을 측정하지 않았거나 대체 후에도 양수 조성이 없으면 GC-MS에서만 제외한다.
     planned: {(run_no, shelf_id): 계획한 GC-MS 시료 수}(계획서 기준, 제외 전). 행이 없는 단위는 만들지 않는다.
     단위 안의 처리 ID·차수가 서로 다르면 ValueError.
@@ -245,8 +248,7 @@ def unit_summaries(plant_rows: list[dict], outcomes: list[str], lod_sub_rel: flo
             elif o == INTENSITY:
                 vals = [math.log(r["abs_total"]) for r in gc if r.get("abs_total") is not None and r["abs_total"] > 0]
             else:
-                vals = [math.log(r["rel"][o] if "measured" in r or "detected" in r
-                                 else max(r["rel"].get(o, 0.0), lod_sub_rel)) for r in gc]
+                vals = [math.log(substituted_rel(r["rel"], o, r.get("detected"), lod_sub_rel)) for r in gc]
             n_obs[o] = len(vals)
             y[o] = float(np.mean(vals)) if vals else None
             within[o] = float(np.var(vals, ddof=1)) if len(vals) >= 2 else None

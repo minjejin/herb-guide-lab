@@ -22,6 +22,7 @@ from pathlib import Path
 from herb_ai.agents.agent1_research import propose_factor_candidates
 from herb_ai.agents.agent2_decision import propose_modifications
 from herb_ai.agents.agent3_analysis import draft_judgments
+from herb_ai.core.composition import is_detected
 from herb_ai.core.audit import utcnow
 from herb_ai.core.hashing import content_hash
 from herb_ai.domain.feasibility import FeasibilityAssessment
@@ -236,6 +237,7 @@ class StageC(StageB):
                     idx: int) -> list[dict]:
         excl = set(bundle["exclusions"])
         conc = self._plant_conc(plan, g, bundle)
+        detected = self._plant_detected(g, bundle)
         shelf_of = {p.plant_id: p.shelf_id for p in plan.plants}
         first_shelf = plan.layout.shelves[0].shelf_id
         rows = []
@@ -248,8 +250,22 @@ class StageC(StageB):
             sh = shelf_of[x.plant_id]
             rows.append({"run": run.run_no, "plant_id": x.plant_id, "shelf": sh,
                          "T": 1 if sh == run.treatment_shelf else 0, "S": 0 if sh == first_shelf else 1,
-                         "R": idx, "fw": x.fresh_weight_g, "rel": rel})
+                         "R": idx, "fw": x.fresh_weight_g, "rel": rel,
+                         "detected": sorted(detected.get(x.plant_id, ()))})
         return rows
+
+    def _plant_detected(self, g: list[GcmsRow], bundle: dict) -> dict[str, set]:
+        """식물 ID → 검출된 성분 ID 집합. `_plant_conc`와 같은 매핑·제외를 쓰고, 검출 정의는
+        `herb_ai.core.composition.is_detected`다(C·D 공통 미검출 대체 규칙의 재료)."""
+        mapping, _ = map_compounds(g, self.catalog, bundle["compound_mapping"])
+        excl = set(bundle["exclusions"])
+        out: dict[str, set] = {}
+        for x in g:
+            if x.plant_id in excl or x.sample_id in excl or x.compound_raw not in mapping:
+                continue
+            if is_detected(x.conc, x.lod):
+                out.setdefault(x.plant_id, set()).add(mapping[x.compound_raw])
+        return out
 
     # ------------------------------------------------------------ 12. 근거 비중 갱신
     def update_evidence(self) -> Path:

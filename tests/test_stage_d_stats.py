@@ -48,11 +48,12 @@ def _d_input(**kw):
 # ------------------------------------------------------------------ 1. 출력 불변 리팩터
 
 def _plant_rows_reference(st, plan, h, g, bundle, run, idx):
-    """분리 전 `StageC._plant_rows`를 그대로 옮긴 기준 구현(회귀 비교용)."""
+    """분리 전 `StageC._plant_rows`를 그대로 옮긴 기준 구현(회귀 비교용). 검출 성분 목록(detected)은
+    2026-12-13 미검출 대체 규칙 통일 때 더했다."""
     mapping, _ = map_compounds(g, st.catalog, bundle["compound_mapping"])
     excl = set(bundle["exclusions"])
     rep = st.catalog.rules.feasibility.lod_replacement_factor
-    conc = {}
+    conc, detected = {}, {}
     for x in g:
         if x.plant_id in excl or x.sample_id in excl or x.compound_raw not in mapping:
             continue
@@ -60,6 +61,8 @@ def _plant_rows_reference(st, plan, h, g, bundle, run, idx):
         v = x.conc if (x.conc is not None and x.conc >= lod) else lod * rep
         conc.setdefault(x.plant_id, {}).setdefault(mapping[x.compound_raw], 0.0)
         conc[x.plant_id][mapping[x.compound_raw]] += v
+        if x.conc is not None and x.conc > 0 and x.conc >= lod:   # 검출: 양수이고 검출 한계 이상(독립 계산)
+            detected.setdefault(x.plant_id, set()).add(mapping[x.compound_raw])
     shelf_of = {p.plant_id: p.shelf_id for p in plan.plants}
     first_shelf = plan.layout.shelves[0].shelf_id
     rows = []
@@ -72,7 +75,8 @@ def _plant_rows_reference(st, plan, h, g, bundle, run, idx):
         sh = shelf_of[x.plant_id]
         rows.append({"run": run.run_no, "plant_id": x.plant_id, "shelf": sh,
                      "T": 1 if sh == run.treatment_shelf else 0, "S": 0 if sh == first_shelf else 1,
-                     "R": idx, "fw": x.fresh_weight_g, "rel": rel})
+                     "R": idx, "fw": x.fresh_weight_g, "rel": rel,
+                     "detected": sorted(detected.get(x.plant_id, ()))})   # 2026-12-13 미검출 대체 규칙 통일
     return rows, conc
 
 

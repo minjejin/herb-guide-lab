@@ -28,8 +28,12 @@ def test_incomplete_locked_profiles_do_not_count_as_gcms(rel):
     assert unit.n_gcms == 0 and unit.n_gcms_planned == 1
     assert all(unit.y[o] is None for o in outcomes[:-1])
     assert unit.y[t.FRESH_WEIGHT] == pytest.approx(math.log(50))
-    # 검출 한계로 한 번 대체한 값에는 상대 조성 하한을 다시 적용하지 않는다.
+    # 미검출 성분(detected에 없음)은 총함량에서 나온 값(0.01) 대신 고정 대체값 0.05를 쓴다(2026-12-13 규칙 통일,
+    # 검토 RNM-01). 검출된 미량값이면 하한을 다시 씌우지 않고 0.01을 그대로 쓴다.
     row.update(rel={"k1": 30, "k2": 0.01}, abs_total=10, measured=["k1", "k2"])
+    unit, = unit_summaries([row], outcomes, 0.05, planned={(3, "S1"): 1})
+    assert unit.n_gcms == 1 and unit.y["k2"] == pytest.approx(math.log(0.05))
+    row.update(detected=["k1", "k2"])
     unit, = unit_summaries([row], outcomes, 0.05, planned={(3, "S1"): 1})
     assert unit.n_gcms == 1 and unit.y["k2"] == pytest.approx(math.log(0.01))
 
