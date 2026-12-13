@@ -1,0 +1,23 @@
+{
+ "variant": "V2",
+ "crop_profile_id": "OCIMUM_BASILICUM__GENOVESE",
+ "source": "ASSUMED",
+ "is_example": true,
+ "description": "V1(원적색 비율 포화) + 원적색 비율×EC 상호작용 + 성분별 선반×작기 잡음. 2요인 조합, 상호작용 추정, 향 쪽 단위 분산(ω²) 추정을 시험한다. 모든 값은 가정값이며 검증된 작물 모델이 아니다",
+ "notes": {
+  "treatment_response_saturation": "V1과 같은 값(V1을 바꾸면 이 파일도 함께 바꾼다. 시험이 포함 관계를 확인한다)",
+  "treatment_response_interaction": "coef·δ_far_red·δ_EC를 log 효과에 더한다. 단위는 1/(비율·mS/cm). 생체중 −0.3, 첫 목표 성분(Linalool) +0.2. 한 요인만 바꾼 작기(δ_EC = 0)에서는 효과가 0이다",
+  "sigma_sxr_compound": "성분마다 따로 뽑는 선반×작기 효과의 표준편차(log). 기본 정답의 선반·작기 효과는 모든 성분에 공통이라 상대 조성에서 상쇄된다. 이 잡음은 별도 난수 흐름(seed, 13)에서 뽑아 기존 난수 순서를 바꾸지 않는다. 0차수에는 두지 않는다",
+  "기대 경로": "원적색 비율과 EC를 함께 바꾼 조합 후보, 첫 상호작용 추정, 조성 쪽 ω² 추정"
+ },
+ "overrides": {
+  "treatment_response_saturation": {
+   "far_red_ratio": {"delta_sat": 0.15, "FRESH_WEIGHT": 10.0, "Linalool": 20.0}
+  },
+  "treatment_response_interaction": [
+   {"vars": ["far_red_ratio", "ec_ms_cm"], "outcome": "FRESH_WEIGHT", "coef": -0.3},
+   {"vars": ["far_red_ratio", "ec_ms_cm"], "outcome": "Linalool", "coef": 0.2}
+  ],
+  "sigma_sxr_compound": 0.05
+ }
+}

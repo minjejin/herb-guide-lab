@@ -1,6 +1,6 @@
 """연구원 검수 기록 (명세 5.2 `ApprovalRecord`의 단순화판).
 
-승인 종류 이름은 명세의 12종 가운데 A·B 단계에 쓰는 것만 쓴다. 새 종류를 만들지 않는다.
+승인 종류 이름은 명세의 12종 가운데 이 저장소가 쓰는 것만 쓴다. 새 종류를 만들지 않는다.
 - REQUIREMENTS: 목적 양식 확정
 - TARGET: 목표·합격 기준 + 실현 가능성 판정 (1차는 버전 1, 2차는 버전 2로 재승인)
 - SCREENING: 1차 선별 결과
@@ -15,16 +15,29 @@ C 단계(1차수):
 - OPERATION_EVENT·DATA_LOCK: 작기마다(버전 번호로 구분)
 - INTERPRETATION: 효과·재현 판정(Python) + 에이전트3 판정 기록 초안
 - EVIDENCE_TABLE 버전 2: 연구실 재현 결과로 갱신한 근거 표
+D 단계(2차수~: 조합 최적화, 설계 docs/decisions/stage_d_design.md 9.1절):
+- NEXT_ROUND 버전 k(k ≥ 2): k차수에 대한 다음 행동 결정(메타 옵션 FINALIZE / CONTINUE / CONFIRM_ROUND /
+  STOP / ADJUST_TARGET)과 에이전트2 수정안 채택. 메타 옵션은 edits가 아니라 `meta_option`·`meta_target`·
+  `flag_acks` 필드로 받는다(edits로 받으면 결정이 APPROVED_WITH_EDITS로 강제되기 때문이다)
+- DESIGN 버전 k+1(≥ 3): k차수 배치·측정 계획·사전 등록·원장 예측
+- OPERATION_EVENT·DATA_LOCK: D 작기마다(버전 번호로 구분)
+- INTERPRETATION 버전 k(≥ 2): 차수 판정(Python) + 에이전트3 판정 기록 초안
 """
 from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, model_serializer
 
 ReviewKind = Literal["REQUIREMENTS", "TARGET", "SCREENING", "EVIDENCE_TABLE",
-                     "DESIGN", "OPERATION_EVENT", "DATA_LOCK", "INTERPRETATION"]
+                     "DESIGN", "OPERATION_EVENT", "DATA_LOCK", "INTERPRETATION", "NEXT_ROUND"]
 Decision = Literal["APPROVED", "APPROVED_WITH_EDITS", "REJECTED"]
+MetaOption = Literal["FINALIZE", "CONTINUE", "CONFIRM_ROUND", "STOP", "ADJUST_TARGET"]
+META_OPTIONS: tuple[str, ...] = ("FINALIZE", "CONTINUE", "CONFIRM_ROUND", "STOP", "ADJUST_TARGET")
+
+# D 단계 다음 행동 필드. 기본값이면 저장할 때 빼서 A·B·C 검수 기록의 직렬화(근거 DB에 넣는 승인 사본 포함)를
+# 바이트 단위로 그대로 둔다. 기존 reviews.json은 이 키가 없어도 기본값으로 읽힌다.
+_NEXT_ROUND_DEFAULTS = {"meta_option": None, "meta_target": None, "flag_acks": [], "override_of_recommendation": None}
 
 
 class ReviewRecord(BaseModel):
@@ -42,3 +55,17 @@ class ReviewRecord(BaseModel):
     cultivar_decision: Literal["CONFIRM", "ADJUST_TARGET", "STOP"] | None = None
     decided_at: str
     actor: Literal["HUMAN", "SIMULATED"] = "HUMAN"
+    # D 단계 NEXT_ROUND(v ≥ 2)에서만 쓴다. 값의 의미 검사는 D 단계 검수 훅이 한다
+    meta_option: MetaOption | None = None
+    meta_target: str | None = None   # FINALIZE·CONFIRM_ROUND 대상 처리 ID
+    flag_acks: list[dict] = []       # [{flag, reason}] 확인이 필요한 플래그의 연구원 확인
+    # 정지 규칙 권고와 다른 선택인가(설계 8.6절). D 검수 훅이 check_choice로 계산해 넣는다(연구원이 쓰는 값이 아니다)
+    override_of_recommendation: bool | None = None
+
+    @model_serializer(mode="wrap")
+    def _omit_default_next_round_fields(self, handler):
+        data = handler(self)
+        for key, default in _NEXT_ROUND_DEFAULTS.items():
+            if key in data and data[key] == default:
+                del data[key]
+        return data

@@ -24,7 +24,7 @@ from herb_ai.domain.literature import (
     ScreeningResult,
 )
 from herb_ai.domain.purpose import PurposeForm
-from herb_ai.domain.review import ReviewRecord
+from herb_ai.domain.review import META_OPTIONS, ReviewRecord
 from herb_ai.feasibility.assess import assess_stage1, assess_stage2, build_cultivar_baseline
 from herb_ai.knowledge.catalogs import load_catalog, load_crop_profile
 from herb_ai.knowledge.corpus import Corpus
@@ -44,6 +44,8 @@ _EDIT_KEYS = {
     "SCREENING": {"decision_overrides"},
     "EVIDENCE_TABLE": {"answer_edits", "duplicates", "group_merges"},
 }
+# D 단계를 시작한 프로젝트 표시(D 입력 파일). 이 파일이 있으면 같은 검수지 재반영을 멱등으로 처리한다(apply_review)
+_D_STARTED_MARK = "d/d_input.json"
 
 
 class StageError(Exception):
@@ -416,6 +418,15 @@ class StageA:
                                    "source_hash": sources.get(k, {}).get("source_hash"),
                                    "pages": sources.get(k, {}).get("pages")} for k in used},
               "records": d["records"], "answers": d["answers"], "evidence_table": table}
+        old = self._read("evidence_db.json")
+        saved = next((e for e in reversed(self.audit.read()) if e["event"] == "EVIDENCE_DB_SAVED"), None)
+        if (self._p(_D_STARTED_MARK).exists() and old and saved and content_hash(old) == saved["hash"]
+                and content_hash({k: v for k, v in old.items() if k != "saved_at"})
+                == content_hash(_dump({k: v for k, v in db.items() if k != "saved_at"}))):
+            # D 단계를 시작한 프로젝트에서는 내용이 같으면 다시 쓰지 않는다. 저장 시각만 바뀌어도 이 파일의 해시를 담은
+            # 근거 DB v2와 그 아래 승인(C·D)이 무효가 되기 때문이다(D 검수 2026-12-12). D 전 A·B·C 동작은 그대로 둔다
+            # (`_same_decision`과 같은 기준, 재확인 2026-12-12)
+            return self._p("evidence_db.json")
         self._write("evidence_db.json", db)
         self.audit.append("EVIDENCE_DB_SAVED", "DETERMINISTIC", hash=content_hash(db))
         return self._p("evidence_db.json")
@@ -501,13 +512,21 @@ class StageA:
     def sheet_path(self, kind: str, version: int) -> Path:
         return self._p(f"reviews/{kind}_v{version}.json")
 
-    def _sheet(self, kind: str, version: int, artifact, summary: dict, edits_template: dict | None = None) -> Path:
+    def _sheet(self, kind: str, version: int, artifact, summary: dict, edits_template: dict | None = None,
+               extra_fields: dict | None = None) -> Path:
+        """검수지를 만든다. `extra_fields`는 연구원이 채우는 별도 필드(예: D 단계 NEXT_ROUND의 `meta_option`)를
+        edits·summary 앞에 더한다. 없으면 검수지 모양은 그대로다."""
         digest = self._current_artifact_hash(kind, version) if artifact is None else content_hash(_dump(artifact))
-        sheet = {"kind": kind, "version": version, "artifact_hash": digest,
-                 "created_at": utcnow(),
-                 "how_to": "decision에 APPROVED / APPROVED_WITH_EDITS / REJECTED, reviewer에 이름, "
-                           "reason에 사유(거부·수정·판정 강행 때 필수)를 쓰고 `review-apply`를 실행한다",
-                 "decision": None, "reviewer": None, "reason": None, "override_feasibility": False,
+        base = {"kind": kind, "version": version, "artifact_hash": digest,
+                "created_at": utcnow(),
+                "how_to": "decision에 APPROVED / APPROVED_WITH_EDITS / REJECTED, reviewer에 이름, "
+                          "reason에 사유(거부·수정·판정 강행 때 필수)를 쓰고 `review-apply`를 실행한다",
+                "decision": None, "reviewer": None, "reason": None, "override_feasibility": False}
+        extra = _dump(extra_fields or {})
+        clash = set(extra) & (set(base) | {"edits", "edits_example", "summary"})
+        if clash:
+            raise StageError(f"검수지 기본 필드와 겹치는 별도 필드: {sorted(clash)}")
+        sheet = {**base, **extra,
                  "edits": {k: [] for k in (edits_template or {})}, "edits_example": edits_template or {},
                  "summary": summary}
         p = self.sheet_path(kind, version)
@@ -594,6 +613,7 @@ class StageA:
         cultivar_decision = sheet.get("cultivar_decision")
         if cultivar_decision is not None and (kind, version) != ("TARGET", 3):
             raise StageError("품종 결정은 TARGET v3에서만 한다")
+        meta_option, meta_target, flag_acks = _next_round_fields(kind, version, sheet)
         self._check_sheet(kind, version, sheet)
         if kind == "TARGET" and decision != "REJECTED" and cultivar_decision not in ("ADJUST_TARGET", "STOP"):
             res = [FeasibilityAssessment.model_validate(x) for x in self._read(f"feasibility_{version}.json")]
@@ -601,6 +621,15 @@ class StageA:
                        and not r.provisional]
             if blocked and not (override and reason):
                 raise StageError(f"판정이 어려움·근거 부족인 품종 {blocked}: 진행하려면 override_feasibility와 사유가 필요하다")
+        extra = self._review_extra(kind, version, sheet)
+        same = self._same_decision(kind, version, decision, sheet["artifact_hash"], has_edits, override,
+                                   cultivar_decision, meta_option, meta_target, flag_acks)
+        if same is not None:
+            # 같은 검수지를 다시 반영(review-apply 두 번 등)하면 새 기록을 만들지 않는다. 새 review_id가 생기면
+            # 그 ID를 담은 하류 승인이 이유 없이 무효가 되기 때문이다(D 검수 2026-12-12)
+            self.audit.append("REVIEW_DUPLICATE_IGNORED", reviewer, kind=kind, version=version, decision=decision,
+                              review_id=same.review_id)
+            return same
         artifact_hash = sheet["artifact_hash"]
         if decision == "APPROVED_WITH_EDITS":
             artifact_hash = self._apply_edits(kind, edits, reviewer)
@@ -608,11 +637,38 @@ class StageA:
                            kind=kind, version=version, decision=decision, reviewer=reviewer, reason=reason,
                            artifact_hash=artifact_hash, edits=[{k: v} for k, v in edits.items() if v],
                            override_feasibility=override, cultivar_decision=cultivar_decision,
-                           decided_at=utcnow(), actor=self.actor)
+                           decided_at=utcnow(), actor=self.actor, meta_option=meta_option,
+                           meta_target=meta_target, flag_acks=flag_acks, **extra)
         self._write("reviews.json", self.reviews() + [rec])
+        # D 단계 다음 행동 필드는 값이 있을 때만 감사에 남긴다(A·B·C 감사 형식은 그대로)
+        meta = {k: v for k, v in (("meta_option", meta_option), ("meta_target", meta_target),
+                                  ("flag_acks", flag_acks), *extra.items()) if v not in (None, [])}
         self.audit.append("REVIEW_DECIDED", reviewer, kind=kind, version=version, decision=decision,
-                          artifact_hash=artifact_hash, review_id=rec.review_id)
+                          artifact_hash=artifact_hash, review_id=rec.review_id, **meta)
         return rec
+
+    def _review_extra(self, kind: str, version: int, sheet: dict) -> dict:
+        """검수 훅이 계산해 승인 기록에 더하는 필드(D 단계 NEXT_ROUND의 override_of_recommendation). 기본은 없음."""
+        return {}
+
+    def _same_decision(self, kind, version, decision, artifact_hash, has_edits, override, cultivar_decision,
+                       meta_option, meta_target, flag_acks) -> ReviewRecord | None:
+        """그 (종류, 버전)의 마지막 기록이 같은 결정·같은 산출물 해시·같은 별도 필드이고 지금도 그 기록이 유효하면
+        그 기록. 수정 항목이 있는 검수지(APPROVED_WITH_EDITS)는 해당하지 않는다(산출물이 바뀐다).
+        D 단계를 시작한 프로젝트(d/d_input.json이 있다)에서만 쓴다. 그 전에는 A·B·C 검수 동작(재승인하면 새 기록,
+        하류 검수지 무효)을 그대로 둔다. D가 시작된 뒤에는 새 기록 하나가 시작한 차수의 NEXT_ROUND까지 무효로 만들어
+        되돌릴 수 없으므로, 어느 단계 명령줄로 반영하든 같은 검수지 재반영은 새 기록을 만들지 않는다."""
+        if has_edits or decision == "APPROVED_WITH_EDITS" or not self._p(_D_STARTED_MARK).exists():
+            return None
+        last = next((r for r in reversed(self.reviews()) if r.kind == kind and r.version == version), None)
+        if last is None or (last.decision, last.artifact_hash, last.override_feasibility, last.cultivar_decision,
+                            last.meta_option, last.meta_target, last.flag_acks) != (
+                decision, artifact_hash, override, cultivar_decision, meta_option, meta_target, flag_acks):
+            return None
+        if decision == "REJECTED":
+            return last
+        current = self.approved(kind, version)
+        return last if current is not None and current.review_id == last.review_id else None
 
     def _check_sheet(self, kind: str, version: int, sheet: dict) -> None:
         """B 단계가 덮어써 추가 검사를 한다."""
@@ -703,15 +759,44 @@ def _count(results: dict[str, ScreeningResult]) -> dict[str, int]:
     return out
 
 
+def _next_round_fields(kind: str, version: int, sheet: dict) -> tuple[str | None, str | None, list[dict]]:
+    """검수지의 D 단계 다음 행동 필드(`meta_option`·`meta_target`·`flag_acks`)를 읽는다.
+
+    (NEXT_ROUND, v ≥ 2) 밖에서 값이 있으면 거부한다(TARGET v3의 `cultivar_decision`과 같은 방식).
+    여기서는 형식만 본다. 허용 옵션·대상·확인 사유 같은 의미 검사는 D 단계 검수 훅(`_check_sheet`)이 한다."""
+    meta_option = sheet.get("meta_option")
+    meta_target = sheet.get("meta_target")
+    flag_acks = sheet.get("flag_acks")
+    present = meta_option is not None or meta_target is not None or flag_acks not in (None, [])
+    if present and not (kind == "NEXT_ROUND" and isinstance(version, int) and version >= 2):
+        raise StageError("다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다")
+    if meta_option is not None and meta_option not in META_OPTIONS:
+        raise StageError(f"meta_option은 {' / '.join(META_OPTIONS)} 가운데 하나다")
+    if meta_target is not None and (not isinstance(meta_target, str) or not meta_target.strip()):
+        raise StageError("meta_target은 처리 ID 문자열로 쓴다")
+    if flag_acks is None:
+        flag_acks = []
+    if not isinstance(flag_acks, list) or not all(isinstance(a, dict) for a in flag_acks):
+        raise StageError("flag_acks는 {flag, reason} 항목의 목록으로 쓴다")
+    return meta_option, meta_target, flag_acks
+
+
 def fill_sheet(path: Path, decision: str, reviewer: str, reason: str | None = None, *,
                edits: dict | None = None, override_feasibility: bool = False,
-               cultivar_decision: str | None = None) -> None:
+               cultivar_decision: str | None = None, meta_option: str | None = None,
+               meta_target: str | None = None, flag_acks: list[dict] | None = None) -> None:
     """검수지 채우기(테스트·모의 연구원용). 실제 연구원은 JSON을 직접 고친다."""
     s = json.loads(Path(path).read_text(encoding="utf-8"))
     s.update({"decision": decision, "reviewer": reviewer, "reason": reason,
               "override_feasibility": override_feasibility})
     if cultivar_decision is not None:
         s["cultivar_decision"] = cultivar_decision
+    if meta_option is not None:
+        s["meta_option"] = meta_option
+    if meta_target is not None:
+        s["meta_target"] = meta_target
+    if flag_acks is not None:
+        s["flag_acks"] = flag_acks
     if edits:
         s["edits"].update(edits)
     Path(path).write_text(json.dumps(s, ensure_ascii=False, indent=1), encoding="utf-8")

@@ -45,6 +45,84 @@ def test_deterministic_modules_do_not_import_llm():
         assert not [m for m in mods if m.startswith(("herb_ai.llm", "herb_ai.agents", "anthropic"))], rel
 
 
+# D 단계 결정론 모듈(설계 12.3절, 12.7 #15). 9개 모두 있어야 한다
+STAGE_D_DETERMINISTIC = ("space", "layout", "stats", "acceptance", "surrogate", "acquire", "stop_rule", "ledger",
+                         "analysis")
+_AGENT_PREFIXES = ("herb_ai.llm", "herb_ai.agents", "anthropic")
+
+
+def _imports_full(path):
+    """import 이름을 점 경로로(`from herb_ai import llm`과 상대 import도 herb_ai.llm처럼 센다)."""
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    package = list(path.relative_to(ROOT).with_suffix("").parts[:-1])
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Import):
+            yield from (a.name for a in n.names)
+        elif isinstance(n, ast.ImportFrom):
+            base = package[:len(package) - n.level + 1] if n.level else []
+            module = ".".join(base + ([n.module] if n.module else []))
+            if module:
+                yield module
+                yield from (f"{module}.{a.name}" for a in n.names)
+
+
+def test_stage_d_deterministic_modules_do_not_import_llm():
+    for name in STAGE_D_DETERMINISTIC:
+        p = ROOT / "herb_ai" / "stage_d" / f"{name}.py"
+        assert p.exists(), p
+        assert not [m for m in _imports_full(p) if m.startswith(_AGENT_PREFIXES)], p
+
+
+def _module_file(module):
+    """herb_ai 점 경로 → 파일(모듈이면 .py, 패키지면 __init__.py). herb_ai 밖이거나 없으면 None."""
+    if not module.startswith("herb_ai"):
+        return None
+    base = ROOT.joinpath(*module.split("."))
+    for p in (base.with_suffix(".py"), base / "__init__.py"):
+        if p.exists():
+            return p
+    return None
+
+
+def _import_closure(path):
+    """한 파일이 import로 불러오는 herb_ai 파일 전체(부모 패키지 __init__ 포함)와 바깥 모듈 이름."""
+    seen, outside, todo = set(), set(), [path]
+    while todo:
+        p = todo.pop()
+        if p in seen:
+            continue
+        seen.add(p)
+        rel = p.relative_to(ROOT).with_suffix("").parts
+        parents = [".".join(rel[:i]) for i in range(1, len(rel) - (1 if rel[-1] == "__init__" else 0))]
+        for m in list(_imports_full(p)) + parents:
+            f = _module_file(m)
+            if f is not None:
+                todo.append(f)
+            elif not m.startswith("herb_ai") or m.startswith(_AGENT_PREFIXES):
+                outside.add(m)
+    return seen, outside
+
+
+def test_stage_d_deterministic_modules_do_not_import_llm_transitively():
+    """12.7 #15: 결정론 모듈이 다른 herb_ai 모듈을 거쳐서도 에이전트·LLM·anthropic을 불러오지 않는다(정적 import 닫힘)."""
+    for name in STAGE_D_DETERMINISTIC:
+        files, outside = _import_closure(ROOT / "herb_ai" / "stage_d" / f"{name}.py")
+        bad = sorted(str(f.relative_to(ROOT)) for f in files
+                     if f.relative_to(ROOT).as_posix().startswith(("herb_ai/llm/", "herb_ai/agents/")))
+        assert not bad, (name, bad)
+        assert not [m for m in outside if m.startswith(_AGENT_PREFIXES)], (name, outside)
+        assert not any(f.name in ("pipeline.py", "slots.py", "cli.py") for f in files), name
+
+
+def test_only_slots_imports_agents_in_stage_d():
+    """설계 11장 #27: herb_ai/stage_d 안에서 에이전트·LLM을 직접 import하는 파일은 slots.py뿐이다."""
+    files = sorted((ROOT / "herb_ai" / "stage_d").rglob("*.py"))
+    importers = sorted(p.name for p in files
+                       if [m for m in _imports_full(p) if m.startswith(("herb_ai.llm", "herb_ai.agents"))])
+    assert importers == ["slots.py"], importers
+    assert not [p for p in files if [m for m in _imports_full(p) if m.startswith("anthropic")]]
+
+
 def test_no_dynamic_execution():
     banned = re.compile(r"\b(eval|exec)\(|subprocess|os\.system|pickle\.loads")
     for p in PY:
@@ -61,6 +139,13 @@ def test_llm_schema_rejects_extra_keys():
     from pydantic import ValidationError
     with pytest.raises(ValidationError):
         SCHEMAS["screen"].model_validate({"answers": [], "include": True})
+    # D 단계 스키마도 금지 필드 검사를 받도록 등록되어 있다(설계 12.5절)
+    assert {"propose_round_modification", "draft_round_judgment"} <= set(SCHEMAS)
+    for task, body in (("propose_round_modification", {"modifications": [], "expected": []}),
+                       ("draft_round_judgment", {"records": []})):
+        SCHEMAS[task].model_validate(body)
+        with pytest.raises(ValidationError):
+            SCHEMAS[task].model_validate({**body, "approved": True})
 
 
 def test_api_key_masked(monkeypatch):

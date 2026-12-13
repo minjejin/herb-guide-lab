@@ -3,11 +3,11 @@
 상태 단계: NOT_STARTED → IMPLEMENTED → MOCK_TESTED → REAL_TESTED. 코드를 썼다는 것만으로 완료라고 하지 않는다.
 기준 문서: 단계안 `docs/decisions/lab_workflow_stages.md` 3장 A(준비 1~4번)와 5장(실현 가능성 1·2차), 명세와 다른 점은 그 문서 8.1.
 
-마지막 갱신: 2026-12-12 (브랜치 `claude/stage-a-preparation`, 검수된 A·B 단계 위로 C 단계 이식)
+마지막 갱신: 2026-12-12 (브랜치 `claude/stage-a-preparation`, D 단계 설계·첫 구현·검토)
 
 ## 범위
 
-지금 구현한 것은 **A 단계(준비), B 단계(0차수 기준 재배), C 단계(1차수 대표 논문 조건 재현)의 세로 조각**이다. 명세 M0~M6의 나머지(오케스트레이터·전이표·슬롯 18개, 근거 영향 검사 EI, 공백 조사, 승인 12종 상태 기계, 탐색 공간, 명세 9장 전체 시뮬레이터, D~E 단계)는 NOT_STARTED다.
+지금 구현한 것은 **A 단계(준비), B 단계(0차수 기준 재배), C 단계(1차수 대표 논문 조건 재현), D 단계(2차수~ 조합 최적화)의 세로 조각**이다. 명세 M0~M6의 나머지(오케스트레이터·전이표·슬롯 18개, 근거 영향 검사 EI, 공백 조사, 승인 12종 상태 기계, 명세 9장 전체 시뮬레이터, E 단계)는 NOT_STARTED다. D 단계의 잠정 결정(설계 11장)은 사용자가 아직 확인하지 않았다.
 
 ## A 단계 구성 요소
 
@@ -59,6 +59,29 @@
 
 [C 단계 이식 기록](reviews/2026-12-12-stage-c.md): 검수된 A·B 단계(main `e31c4f4`) 위로 C 단계 구현(`bbcd728`)을 옮기며 바꾼 점, 회귀 시험 16건, 실제 API 재시험 결과를 적었다.
 
+## D 단계 구성 요소 (2차수~: 조합 최적화, 단계안 13~15번, 설계 `docs/decisions/stage_d_design.md`)
+
+모든 수치(사전, 문턱, 상한, 가중치)는 예시값이다. 연구원은 모의(SIMULATED)이고 재배는 가상 재배 시설(정답 변형은 가정값)이다.
+
+| 구성 요소 | 위치 | 상태 | 비고 |
+|---|---|---|---|
+| 13 D 입력 `StageDInput`(작기·차수 상한, 설정 간격, 부작용 규칙, 사전), 작물 프로파일 양식 | `herb_ai/domain/round_d.py`, `knowledge/templates/stage_d.*.json` | MOCK_TESTED | 부작용 규칙이 비었거나 양식보다 약하면 `SAFETY_RULES_MISSING` 확인 필요 |
+| 13 탐색 공간·처리 등록부·하드 필터(범위, 신뢰 영역, 외삽, 부작용, 중복, 격자) | `stage_d/space.py` | MOCK_TESTED | C 조건을 격자로 반올림하는 처리 동일성은 보류 결함(robust-D-ROB-07) |
+| 13 대리 모델(성분·생체중·강도별 베이지안 선형, 작기·선반 효과 제거, 몬테카를로) | `stage_d/surrogate.py` | MOCK_TESTED | 결과 사이 사후 상관 0 근사. 운영 특성에서 후보가 C 수준을 넘지 못함(검토 필요) |
+| 13 후보 채점·선택(`p_meet`, 현 최적과 짝지은 cEI, EXPLOIT·FEASIBILITY_SEEK, 플래그) | `stage_d/acquire.py` | MOCK_TESTED | |
+| 13 차수 배치(탐색 유든 3작기, 확인 교차 2작기) | `stage_d/layout.py` | MOCK_TESTED | |
+| 13 에이전트2 후보 수정안·예상 결과(S18) → Python 검증(사유 코드, 반올림 뒤 재검사, 요인별 근거) → NEXT_ROUND 채택 | `agents/agent2_decision.py`, `llm/grounding.py`, `stage_d/slots.py` | REAL_TESTED(가상 시설·가짜 논문 근거) | 실제 API 4회 모두 수정안 0개라 수정안 검증·채택 경로는 모의로만 시험 |
+| 13 예측 원장(해시 사슬, 작기 시작·해석 게이트) | `stage_d/ledger.py` | MOCK_TESTED | |
+| 14 차수 판정(작기·선반 단위, ω² 합동 사전, 정확한 t 구간, 합격·비교·숫자 표, 원장 채점) | `stage_d/stats.py`, `analysis.py`, `acceptance.py` | MOCK_TESTED | 2차수 구간 자유도가 대부분 2라 보수적(포함률 1.00) |
+| 14 에이전트3 판정 기록(S11) → Python 검증(판정 일치, 자기 근거, 인용 숫자, 판정·다음 행동 표현) → INTERPRETATION v(k) | `agents/agent3_analysis.py`, `llm/grounding.py` | REAL_TESTED(가상 시설 데이터) | 프롬프트 수정 뒤 2회 통과(수정 전 2회 실패). 아래 실제 API 기록 |
+| 15 정지 규칙(BLOCKED, ADJUST_TARGET, FINALIZE, CONTINUE, CONFIRM_ROUND, STOP)과 NEXT_ROUND 승인(`meta_option`·`meta_target`·`flag_acks`·`override_of_recommendation`) | `stage_d/stop_rule.py`, `domain/review.py` | MOCK_TESTED | 운영 특성에서 거짓 STOP이 높음(아래) |
+| 13~15 승인 사슬·재잠금 정책·작기 시작 기록·E 인계(`handoff`)·중단 보고 | `stage_d/pipeline.py` | MOCK_TESTED | 막다른 길의 복구 절차는 미정 |
+| 명령줄 | `stage_d/cli.py`, `docs/stage_d_guide.md` | MOCK_TESTED | |
+| 가상 재배 시설 정답 변형 V0~V3, 성분별 잡음, 시설 시드 고정 | `virtual_farm/` | MOCK_TESTED | 가정값. 변형을 고르지 않으면 C 출력은 그대로 |
+| 운영 특성 시뮬레이션 도구 | `tools/oc_stage_d.py` | MOCK_TESTED | 결과는 검토 기록 5.2절 |
+
+[D 단계 설계·구현·검토 기록](reviews/2026-12-12-stage-d.md): 결함 후보 49개의 반박 검증과 수정(45건 수정, 1건 보류), 회귀 시험 52개, 되돌림 확인 32개, 운영 특성 결과, 실제 API 시험 4회를 적었다.
+
 ## B 단계 재점검 (2026-12-12)
 
 [B 단계 1차 검수 및 수정 기록](reviews/2026-12-12-stage-b.md)에 수정 전후 입력값, 원인, 관련 코드와 시험 결과를 연결했다. 기존 5건과 새 45건을 합쳐 B 단계 시험 50건이 통과했다. 새 시험 중 44건은 수정 전 코드에서 실패했다.
@@ -95,6 +118,12 @@
   - 조건 1개(원적색광, 처리 비율 0.1225), 에이전트2 수정안 0개·예상 결과 5개, 에이전트3 판정 기록 1개(POSITIVE) 유지·제거 0개.
   - 판정 기록이 인용한 숫자 ID 6개(`cited_numbers`)와 문장의 숫자가 모두 맞았다(B 단계 검수의 "인용한 숫자만 대조" 규칙을 C 단계에도 적용한 뒤 첫 실제 실행).
 
+- **REAL_TESTED(2026-12-12, claude-opus-5-5, 작업: D 단계 propose_round_modification·draft_round_judgment)** — `HERB_LIVE_API=1 python -m pytest -q -s tests/live_api/test_stage_d_live.py`. [D 단계 기록](reviews/2026-12-12-stage-d.md) 5.3절.
+  - 입력: C까지 모의 모드로 만든 프로젝트(가짜 논문 근거, 가상 시설), 도달 가능 시험 양식, D 작기 3·4·5는 가상 시설 V1. 연구원은 SIMULATED.
+  - 4회 실행, 호출 8회 모두 `claude-opus-5-5`(대체 0회). 에이전트2 약 7.2천/1.6~1.8천 토큰, 13~15초. 에이전트3 약 15.4~15.5천/1.5~2.1천 토큰, 14~18초.
+  - 에이전트2: 4회 모두 수정안 0개, 예상 결과 10개 모두 검증 통과·등록.
+  - 에이전트3: 1회차는 기록 2개 모두 `COUNTER_EVIDENCE_NOT_STATED`로 버림, 2회차는 모두 `NUMBER_NOT_IN_TABLE`("구간이 0을 포함"의 0)로 버림. 프롬프트 규칙 3·5를 고친 뒤(검증기는 그대로) 3·4회차는 2/2 통과. 판정 값, 자기 근거, 인용 숫자가 모두 Python 값·숫자 표와 같았다.
+
 - **REAL_TESTED(2026-12-12, 검수된 main `e31c4f4`, A·B 단계 재확인)** — [A·B 검수 재확인 기록](reviews/2026-12-12-stage-ab-recheck.md).
   - A 단계: 추출 답 181/181 유효, 묶음 4개 기존과 같음, 1차 NOT_ASSESSED·2차 INSUFFICIENT_EVIDENCE.
   - B 단계: 수정한 해석문 검증기로 문장 12개 중 2개(S7, L2)를 `NUMBER_NOT_IN_TABLE`로 버리고 통과.
@@ -130,7 +159,9 @@ NOT_RUN(원문 없음).
 
 ## 모의 모드로만 검증한 것
 
-- 기본 시험: `python -m pytest -q` → 116개 통과, 3개 건너뜀(실제 API 시험). 검수된 main의 100개 + C 단계 16개.
+- 기본 시험: `python -m pytest -q` → 319개 통과, 4개 건너뜀(실제 API 시험). C 이식 때 116개에 D 단계 시험(설계 12.7 대응, 검토 회귀 시험 52개 포함)을 더했다.
+- D 단계 종단(가상 재배 시설, 모의 연구원): NEXT_ROUND v2(C 소급 판정, 처리 등록부, 대리 모델, 후보, 정지 권고) → DESIGN v3(유든 3작기, 원장 등록) → 작기 3개 → 잠금 → INTERPRETATION v2 → NEXT_ROUND v3 → 확인 차수 또는 FINALIZE·STOP·ADJUST_TARGET → E 인계·중단 보고. 실제 재배 경로(설정 파일 내보내기 → CSV 등록 → 잠금)도 시험한다.
+- D 단계 운영 특성(`tools/oc_stage_d.py`, 변형마다 20회): 거짓 FINALIZE 0(이 정답으로는 평가 불가), 거짓 STOP V0·V1 0.55, V2 0.75, V3 0.95. 예시 양식은 5/5 ADJUST_TARGET.
 - C 단계 종단(가상 재배 시설): 0차수 결정이 목표 조정이면 1차수 거부 → 확정 뒤 설계(원적색광 1개, UV는 설정값 없음으로 탈락, 2작기 교차) → DESIGN v2 → 작기 2번 실행·잠금(0차수 파일·B 단계 승인은 그대로) → 효과(리날룰·생체중 REPRODUCED, 전부 미검출인 성분은 추정 안 함) → POSITIVE → 예상 결과 방향 모두 맞음 → INTERPRETATION → 근거 비중 갱신 → 근거 DB v2(v1 보존). 에이전트2 수정안은 연구원이 고를 때만 처리 수준이 바뀐다.
 - C 단계 회귀(이식 뒤 추가): 설계 파일을 바꾸면 작기 시작 거부, 목적 양식이 바뀌면 DESIGN v2 무효, 작기 시작 뒤 설계 재제안·재승인 거부, 작기별 이상 사건 번호(1·101·201)와 잠금 버전 분리, 보고서 변조나 작기 재잠금 뒤 INTERPRETATION 무효, 근거 DB v2 변조 감지와 v1 확인 유지, 선반별 양액 탱크의 EC 이상·보정(처리 선반은 그 선반 설정값으로 복귀), 인용하지 않은 숫자를 쓴 판정 기록 제거, 양액 탱크를 함께 쓰면 EC 요인 제외.
 - B 단계 종단(가상 재배 시설): 0차수 입력 → DESIGN → 설정 파일 내보내기 → 36일 재배(10일차 냉방 고장 → 이상 → 보정안 → OPERATION_EVENT 승인 전에는 진행 거부 → 승인 뒤 보정 적용) → 수확 → DATA_LOCK(미등록 성분명 격리, 개체 1주 제외) → 기준 데이터 → 3차 판정 → 해석문 초안 → TARGET v3(품종 결정 필수, 근거 부족인데 CONFIRM이면 강행 사유 필수).
@@ -164,11 +195,21 @@ NOT_RUN(원문 없음).
 - C 단계: 가상 재배 시설의 선반 고유 효과는 0차수(검수된 계산 순서)와 1차수 작기(작기마다 같은 시설 시드)가 서로 다르다. 가상 시설의 한계이며 분석에는 쓰지 않는다.
 - C 단계: 한 작기의 이상 사건은 99건까지다(검수지 번호가 작기끼리 겹치지 않게). 넘으면 재배를 멈춘다.
 
+- D 단계: 설계 11장의 잠정 결정 28개는 사용자가 아직 확인하지 않았다. 특히 #1(예시 목표는 `d_floor` ≈ 1.99 > 0.5라 첫 결정부터 목표 조정 권고), #2(D 작기 6·차수 2 상한), #3(C 브랜치 병합 선행).
+- D 단계: 운영 특성에서 후보가 C 수준(원적색 0.12)을 넘지 못했고 거짓 STOP이 높다. 대리 모델 예측의 불확실성 불이익(거리 기대값의 상향 치우침, 바람직도 잘림)이 주원인으로 보인다. 아직 고치지 않았다.
+- D 단계: 2차수 판정 구간 자유도가 대부분 2라 BORDERLINE이 많다(포함률 1.00, 보수적).
+- D 단계: 재잠금으로 하류가 STALE이 된 뒤의 복구 절차가 없다. 그 길로 들어가는 재잠금은 미리 거부한다.
+- D 단계: POSITIVE가 아닌 C 조건도 D 간격 격자로 반올림해 등록한다. 대조군과 간격 절반 이내인 C 조건이 있으면 D를 시작할 수 없다(robust-D-ROB-07, 보류).
+- D 단계: 에이전트3 문장 검사는 숫자·코드·인과 표현만 본다. 숫자 없는 서술(예: "효과 구간이 모두 변화 없음 쪽을 포함")의 참거짓은 확인하지 않는다.
+- D 단계: 근사로 둔 것은 결과 사이 사후 상관 0, 비교에서 작기 분산 제외, ω² 무가중 적률 추정, 대조군 기준값 고정이다.
+
 ## 다음 할 일
 
 1. **네트워크가 허용된 `herb-guide-lab` 환경에서 새 세션을 연다.** 그 환경은 OpenAlex, PubMed, Europe PMC, Crossref, doi.org, PubMed Central, MDPI, Frontiers 주소를 이미 허용한다. 이 세션은 다른 세션이 만든 세션이라 그 환경으로 옮길 수 없었다. 그 환경에 `SMARTFARM_ANTHROPIC_API_KEY`가 있는지 확인한다.
 2. 실제 논문 5편으로 A 단계를 끝까지 돌린다(화학형 문헌 1편 + 처리 실험 4편 정도). 결과를 이 문서의 "추출 → 결정" 절에 적는다.
 3. 실제 연구원이 검수지(JSON)로 검수해 보고, 검수 시간과 불편한 점을 적는다.
 4. B 단계를 실제 재배로 하려면: 0차수 입력의 설정값·측정 절차서를 연구실 실제 값으로 고치고, 재배 뒤 수확·GC-MS 결과를 `import-measurements`로 넣는다(`docs/stage_b_guide.md`).
-5. C 단계 이식 브랜치(`claude/stage-a-preparation`)를 연구원이 검토해 main에 병합할지 정한다.
-6. D 단계(조합 최적화) 설계: 선반 2개로 조합 후보를 어떻게 시험할지, 정지 규칙(차수 상한, 목표 달성 기준)을 정한다.
+5. C 단계 이식 브랜치(`claude/stage-a-preparation`)를 연구원이 검토해 main에 병합할지 정한다. D 단계도 같은 브랜치에 있다.
+6. D 단계 잠정 결정(설계 11장 #1~#3, 검토 기록 3절의 설계 변경, robust-D-ROB-07)을 사용자가 확인한다.
+7. D 단계 대리 모델·획득 방식의 치우침을 검토하고, `tools/oc_stage_d.py`로 거짓 STOP이 줄어드는지 잰다.
+8. E 단계(확인 재배) 설계: D의 `d/handoff_e.json`을 입력으로 받는다(설계 8.7절).

@@ -1,0 +1,18 @@
+{
+ "variant": "V1",
+ "crop_profile_id": "OCIMUM_BASILICUM__GENOVESE",
+ "source": "ASSUMED",
+ "is_example": true,
+ "description": "원적색 비율의 포화(생체중과 첫 목표 성분). 기준점(0차수 설정값) 대비 차이 |δ|가 delta_sat을 넘을 때만 −계수·(|δ| − delta_sat)²를 더한다. delta_sat 0.15는 C 시험 수준(원적색 비율 0.122537, 기준점 0.0)보다 커서 C 작기 출력은 기본 정답과 같다. 조절 범위(0~0.3) 안에 내부 최적이 생긴다. 모든 값은 가정값이며 검증된 작물 모델이 아니다",
+ "notes": {
+  "treatment_response_saturation": "{설정값 키: {delta_sat, 결과: 계수}}. 계수는 log 효과에서 빼는 양(0 이상). 단위는 (비율)^-2",
+  "내부 최적(계산값)": "생체중 δ* = 0.15 + 0.8/(2×10) = 0.19, Linalool δ* = 0.15 + 1.5/(2×20) = 0.1875. δ = 0.3에서는 생체중 log 효과 0.015, Linalool 0.0으로 내려간다",
+  "C 수준과의 관계": "C 시험 수준이 0.15보다 커지면(예: 에이전트2 수정안 0.2 채택) C 출력도 바뀐다",
+  "기대 경로": "내부 최적 근처 후보를 찾아 확정까지"
+ },
+ "overrides": {
+  "treatment_response_saturation": {
+   "far_red_ratio": {"delta_sat": 0.15, "FRESH_WEIGHT": 10.0, "Linalool": 20.0}
+  }
+ }
+}

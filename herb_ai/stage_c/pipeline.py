@@ -215,8 +215,10 @@ class StageC(StageB):
             "report": _dump(report), "judgments": self._read("round1_judgments.json"),
             "note": "판정(POSITIVE/NEGATIVE/UNDETERMINED)은 Python이 계산했다. 에이전트3 기록은 설명 초안이다"})
 
-    def _plant_rows(self, plan: Round0Plan, h: list[HarvestRow], g: list[GcmsRow], bundle: dict, run: CrossoverRun,
-                    idx: int) -> list[dict]:
+    def _plant_conc(self, plan: Round0Plan, g: list[GcmsRow], bundle: dict) -> dict[str, dict[str, float]]:
+        """식물 ID → {성분 ID: 함량}. 승인한 잠금 묶음의 성분명 매핑과 제외를 적용하고, 미검출은
+        검출 한계 × 대체 계수(예시)로 둔다. D 단계가 절대 함량(강도)을 다시 계산할 때도 쓴다.
+        `plan`은 지금 쓰지 않지만 D 단계와 같은 호출 모양을 유지하려고 받는다."""
         mapping, _ = map_compounds(g, self.catalog, bundle["compound_mapping"])
         excl = set(bundle["exclusions"])
         rep = self.catalog.rules.feasibility.lod_replacement_factor
@@ -228,6 +230,12 @@ class StageC(StageB):
             v = x.conc if (x.conc is not None and x.conc >= lod) else lod * rep
             conc.setdefault(x.plant_id, {}).setdefault(mapping[x.compound_raw], 0.0)
             conc[x.plant_id][mapping[x.compound_raw]] += v
+        return conc
+
+    def _plant_rows(self, plan: Round0Plan, h: list[HarvestRow], g: list[GcmsRow], bundle: dict, run: CrossoverRun,
+                    idx: int) -> list[dict]:
+        excl = set(bundle["exclusions"])
+        conc = self._plant_conc(plan, g, bundle)
         shelf_of = {p.plant_id: p.shelf_id for p in plan.plants}
         first_shelf = plan.layout.shelves[0].shelf_id
         rows = []

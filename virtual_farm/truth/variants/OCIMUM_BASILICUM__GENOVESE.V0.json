@@ -1,0 +1,11 @@
+{
+ "variant": "V0",
+ "crop_profile_id": "OCIMUM_BASILICUM__GENOVESE",
+ "source": "ASSUMED",
+ "is_example": true,
+ "description": "기본 정답 그대로(직선 가법 반응, 최적이 조절 범위 경계). D 단계 회귀 확인용이다. 덮어쓰는 값이 없어 변형을 주지 않은 경우와 출력이 바이트 단위로 같다. 모든 값은 가정값이며 검증된 작물 모델이 아니다",
+ "notes": {
+  "기대 경로": "직선 가법이라 원적색 비율을 올릴수록 생체중과 첫 목표 성분이 계속 늘어난다. 신뢰 영역 안에서 경계 쪽으로 옮겨 간다"
+ },
+ "overrides": {}
+}

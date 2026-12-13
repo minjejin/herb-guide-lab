@@ -9,10 +9,12 @@
 from __future__ import annotations
 
 import json
+import math
 import re
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
+from herb_ai.llm.client import LLMFailure
 from herb_ai.llm.schemas import AnswerOut, ExtractionDraft, ScreeningDraft, complete_draft
 
 
@@ -35,7 +37,12 @@ class MockLLMClient:
         if isinstance(draft, list):
             draft = draft[min(n_before, len(draft) - 1)]
         if draft is not None:
-            return schema.model_validate(complete_draft(draft)), {"model": None}
+            try:
+                return schema.model_validate(complete_draft(draft)), {"model": None}
+            except ValidationError as e:
+                # 실제 클라이언트(claude_client)와 같은 계약: 스키마 위반은 LLMFailure("SCHEMA")이고 흐름은
+                # "초안 없음"(H10)으로 계속된다(D 검수 2026-12-12)
+                raise LLMFailure("SCHEMA", str(e)[:300]) from None
         payload = _payload(user)
         if task == "screen":
             return _keyword_screen(payload), {"model": None}
@@ -47,6 +54,10 @@ class MockLLMClient:
             return _rule_agent2(payload), {"model": None}
         if task == "draft_judgment":
             return _template_judgment(payload), {"model": None}
+        if task == "propose_round_modification":
+            return _rule_round_agent2(payload), {"model": None}
+        if task == "draft_round_judgment":
+            return _template_round_judgment(payload), {"model": None}
         return ExtractionDraft(publication_answers=[], experiments=[]), {"model": None}
 
 
@@ -175,3 +186,110 @@ def _template_judgment(payload: dict):
             statement=f"{c['condition_id']} 조건의 Python 판정은 {j}이다. "
                       + ("반대 근거 없음." if not contra else "문헌과 반대 방향인 효과가 있다.")))
     return JudgmentDraft(records=recs)
+
+
+# ---------------------------------------------------------------- D 단계(n차수)
+
+_MOCK_DIRECTION_EPS = 0.01   # 예측 Δlog의 절댓값이 이보다 작으면 방향 NONE(모의 규칙의 예시값)
+
+
+def _grid_round(v: float) -> float:
+    v = round(float(v), 10)
+    return 0.0 if v == 0 else v
+
+
+def _rule_round_agent2(payload: dict):
+    """n차수 에이전트2 모의(결정론): 근거 ID가 있는 첫 후보 처리의 첫 요인에 설정 간격 1칸 수정안 1개를 내고,
+    대조군이 아닌 처리마다 key_outcomes 예상을 낸다. 값은 payload의 후보 값·간격·허용 범위·신뢰 영역에서만 읽는다.
+    예상 방향과 크기는 payload의 모형 예측 평균(Δlog, 있으면)을 옮긴 것이고, 없으면 NONE·null이다.
+    6.2절 필터는 흉내 내지 않는다(검증은 Python이 한다)."""
+    from herb_ai.llm.schemas import RoundAgent2Draft, RoundExpectationOut, RoundModificationOut
+    arms = payload.get("arms", {})
+    factors = payload.get("factors", {})
+    allowed = set(payload.get("allowed_evidence_ids", []))
+    keys = sorted(payload.get("key_outcomes", []))
+
+    def ev_of(code: str) -> list[str]:
+        return [e for e in factors[code].get("evidence_ids", []) if e in allowed]
+
+    mods, mod_arm = [], None
+    for arm_id in sorted(arms):
+        a = arms[arm_id]
+        if a.get("locked") or a.get("role") != "CANDIDATE":
+            continue
+        for code in sorted(factors):
+            f = factors[code]
+            key, step, origin = f["setpoint_key"], float(f["step"]), float(f["origin"])
+            cur = a.get("point", {}).get(key)
+            if cur is None or not ev_of(code):
+                continue
+            lo, hi = float(f["lo"]), float(f["hi"])
+            if f.get("trust"):
+                lo, hi = max(lo, float(f["trust"][0])), min(hi, float(f["trust"][1]))
+            for sign in (1, -1):
+                v = _grid_round(origin + (round((float(cur) - origin) / step) + sign) * step)
+                if lo - 1e-9 * step <= v <= hi + 1e-9 * step:
+                    mods.append(RoundModificationOut(
+                        arm_id=arm_id, factor_code=code, value=v, unit=f["unit"], evidence_ids=ev_of(code),
+                        rationale="후보 값에서 설정 간격 한 칸을 옮겨 본다(모의 규칙)."))
+                    mod_arm = arm_id
+                    break
+            if mods:
+                break
+        if mods:
+            break
+    exps = []
+    for arm_id in sorted(arms):
+        a = arms[arm_id]
+        if a.get("role") == "CONTROL":
+            continue
+        point = a.get("point", {})
+        changed = [c for c in sorted(factors)
+                   if abs(float(point.get(factors[c]["setpoint_key"], factors[c]["origin"]))
+                          - float(factors[c]["origin"])) > 0.5 * float(factors[c]["step"])]
+        ev = sorted({e for c in (changed or sorted(factors)) for e in ev_of(c)})
+        if not ev:
+            continue
+        premises = [[]] + ([["M0"]] if arm_id == mod_arm else [])
+        for k in keys:
+            m = (a.get("pred") or {}).get(k, {}).get("mean")
+            if m is None:
+                direction, pct = "NONE", None
+            else:
+                direction = "UP" if m > _MOCK_DIRECTION_EPS else "DOWN" if m < -_MOCK_DIRECTION_EPS else "NONE"
+                pct = round((math.exp(m) - 1) * 100, 1)
+            for p in premises:
+                exps.append(RoundExpectationOut(
+                    arm_id=arm_id, outcome=k, direction=direction, magnitude_pct=pct, evidence_ids=ev,
+                    rationale="모형 예측 평균의 방향을 옮겼다(모의 규칙).", for_modifications=p))
+    return RoundAgent2Draft(modifications=mods, expected=exps)
+
+
+def _plain(v) -> str:
+    """숫자 표 값을 문장에 쓸 글자로(지수 표기 없이, 표의 값과 같은 수로 읽히게)."""
+    if isinstance(v, int) or float(v).is_integer():
+        return str(int(v))
+    return f"{float(v):.10f}".rstrip("0").rstrip(".")
+
+
+def _template_round_judgment(payload: dict):
+    """n차수 에이전트3 모의: Python 판정·합격·비교 값을 그대로 옮기고, 그 처리의 숫자 ID 하나를 인용한다."""
+    from herb_ai.llm.schemas import RoundJudgmentDraft, RoundJudgmentOut
+    fb = {"POSITIVE": "KEEP", "NEGATIVE": "REVERT", "UNDETERMINED": "CHECK_MORE"}
+    numbers = payload.get("numbers", {})
+    recs = []
+    for r in payload.get("records", []):
+        j, acc, cmp_ = r["python_judgment"], r["python_acceptance"], r.get("python_comparison")
+        own = set(r.get("evidence_ids", []))
+        sig = [e for e in r.get("significant_effect_ids", []) if e in own]
+        cited = [i for i in sorted(r.get("number_ids", [])) if i in numbers][:1]
+        text = f"{r['arm_id']} 처리의 Python 합격 판정은 {acc}이고 대조군 대비 판정은 {j}이다."
+        text += f" 같은 차수 비교 결과는 {cmp_}이다." if cmp_ else " 같은 차수 비교 값은 없음."
+        text += "".join(f" 숫자 표의 인용 값은 {_plain(numbers[i])}이다." for i in cited)
+        text += " 반대 근거 없음."
+        recs.append(RoundJudgmentOut(
+            arm_id=r["arm_id"], judgment=j, acceptance_status=acc, comparison=cmp_,
+            evidence=sig if j != "UNDETERMINED" else [], counter_evidence=[],
+            feedback_to_agent2=fb.get(j, "CHECK_MORE"),
+            statement=text, cited_numbers=cited))
+    return RoundJudgmentDraft(records=recs)

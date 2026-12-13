@@ -4,6 +4,8 @@
 실제 재배를 했으면 `import-measurements --run <K> --harvest … --gcms …`로 수확·GC-MS CSV를 넣는다.
 작기 단위 명령(export-config·import-measurements·lock-data)에는 `--run`이 필요하다.
 검수 반영(review-apply)은 이상 사건 번호(작기 k는 k×100+n)와 잠금 버전으로 작기를 찾는다.
+D 단계를 시작한 프로젝트(d/d_input.json이 있다)에서는 작기 명령과 propose·analyze·update-evidence를 받지 않는다
+(C 산출물을 다시 만들면 D 승인 사슬이 무효가 된다. 작기 명령은 python -m herb_ai.stage_d.cli로 한다).
 """
 from __future__ import annotations
 
@@ -21,6 +23,7 @@ from herb_ai.stage_c.pipeline import StageC
 KINDS = ["REQUIREMENTS", "TARGET", "SCREENING", "EVIDENCE_TABLE", "DESIGN", "OPERATION_EVENT", "DATA_LOCK",
          "INTERPRETATION"]
 RUN_COMMANDS = ("export-config", "import-measurements", "lock-data")
+REBUILD_COMMANDS = ("propose", "analyze", "update-evidence")   # D 단계를 시작한 프로젝트에서는 받지 않는다
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -54,9 +57,18 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if client is not None:
             print(f"LLM 모드: {client.mode}")
+        if a.command in REBUILD_COMMANDS and (pdir / "d" / "d_input.json").exists():
+            # D 단계를 시작한 프로젝트에서 C 설계·해석·근거 표를 다시 만들면 C 해석 승인부터 D 승인 사슬이 무효가 된다
+            # (같은 자료여도 산출물 시각이 바뀐다). 작기를 시작한 D 차수의 NEXT_ROUND는 다시 만들 수 없다(재확인 2026-12-12)
+            raise StageError("D 단계를 시작한 프로젝트다. C 산출물을 다시 만들면 D 승인 사슬이 무효가 되므로 이 명령을 받지 "
+                             "않는다(D 명령은 python -m herb_ai.stage_d.cli)")
         if a.command in RUN_COMMANDS:
             if not a.run:
                 raise StageError("--run으로 작기 번호를 지정한다")
+            if (pdir / "d" / "d_input.json").exists():
+                # D 단계를 시작한 프로젝트의 C 작기 재잠금·재등록은 D 재잠금 정책(force·사유·감사)을 거쳐야 한다
+                raise StageError("D 단계를 시작한 프로젝트다. 작기 명령은 python -m herb_ai.stage_d.cli로 한다"
+                                 "(재잠금 정책을 거친다)")
             scope = st.run_scope(a.run)
             if a.command == "export-config":
                 print(scope.export_config())
