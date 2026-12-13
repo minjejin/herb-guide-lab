@@ -34,7 +34,10 @@ GOLDEN = {
 
 
 def _plan(tank: bool, shelf_sp: dict) -> Round0Plan:
-    inp = Round0Input.model_validate({**INPUT, "layout": {**INPUT["layout"], "tank_per_shelf": tank}})
+    # 바이트 단위 기준은 방 하나짜리 배치다(2026-12-13 템플릿은 방 두 개). 엔진이 이전과 같은 출력을 내는지 본다.
+    one_room = [{"shelf_id": "S1", "room_id": "R1", "layer": 1}, {"shelf_id": "S2", "room_id": "R1", "layer": 2}]
+    inp = Round0Input.model_validate({**INPUT, "layout": {**INPUT["layout"], "tank_per_shelf": tank,
+                                                          "shelves": one_room}})
     p = make_plan("P", FORM, inp)
     return Round0Plan.model_validate({**p.model_dump(), "shelf_setpoints": shelf_sp})
 

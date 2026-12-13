@@ -74,6 +74,7 @@ def _plant_rows_reference(st, plan, h, g, bundle, run, idx):
         rel = {k: v / tot * 100 for k, v in c.items()} if tot > 0 else {}
         sh = shelf_of[x.plant_id]
         rows.append({"run": run.run_no, "plant_id": x.plant_id, "shelf": sh,
+                     "arm": run.shelf_arms.get(sh, "CTL"),       # 2026-12-13 트레이 배정(PAIRED_SCREEN 준비)
                      "T": 1 if sh == run.treatment_shelf else 0, "S": 0 if sh == first_shelf else 1,
                      "R": idx, "fw": x.fresh_weight_g, "rel": rel,
                      "detected": sorted(detected.get(x.plant_id, ()))})   # 2026-12-13 미검출 대체 규칙 통일

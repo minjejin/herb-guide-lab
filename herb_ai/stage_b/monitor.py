@@ -27,6 +27,11 @@ class Monitor:
         self.last_day = dict(st.get("last_day", {}))
         self.open: set[str] = set(st.get("open", []))   # 이상이 열린 (변수|범위)
 
+    def _setpoint(self, var: str, r: Reading) -> float:
+        """선반 측정값은 그 선반의 설정값, 방 측정값은 그 방 첫 선반의 설정값(처리 선반이 방을 따로 쓰면 그 방 설정값)."""
+        shelf = r.shelf_id or next((s.shelf_id for s in self.plan.layout.shelves if s.room_id == r.room_id), None)
+        return self.plan.setpoint_for(var, shelf)
+
     def state(self) -> dict:
         return {"streak": dict(self.streak), "last_day": self.last_day, "open": sorted(self.open)}
 
@@ -44,7 +49,7 @@ class Monitor:
             if self.last_day.get(key) != day - 1:
                 self.streak[key] = 0
             self.last_day[key] = day
-            sp = self.plan.setpoint_for(var, rs[0].shelf_id)   # 1차수 처리 선반은 그 선반의 설정값
+            sp = self._setpoint(var, rs[0])
             obs = sum(r.value for r in rs) / len(rs)
             band = self.bands[var]
             tol = _tol(band, sp)

@@ -1,7 +1,8 @@
 """C 단계 9번: 대표 조건 고르기와 교차 설계(결정론). `agents`·`llm`을 import하지 않는다.
 
 필터(설계안 5.1, 수치는 예시값):
-- 요인이 연구실 설정값에 대응한다(factor_map). 방 단위 요인은 뺀다(방 1개).
+- 요인이 연구실 설정값에 대응한다(factor_map). 방 단위 요인은 두 트레이가 서로 다른 방에 있을 때만 통과한다
+  (사용자 확인 2026-12-13: 트레이 두 개는 독립 공간이라 방 전체 요인도 다르게 설정할 수 있다).
 - 확실성 높음·중간 묶음이 있고, 그 묶음의 근거 거리 0 실험이 서로 다른 연구 그룹 2곳 이상이다.
 - 처리 수준(문헌 수준 중앙값을 연구실 단위로 바꾸고 연구실 범위로 자름)이 대조군(0차수 설정값)과 다르다.
 순위: 목표 간극을 줄이는 방향의 효과(핵심 성분 가중합) → 확실성 → 연구 그룹 수.
@@ -9,7 +10,10 @@
   필터를 거친다(명세 0.3.6의 기본 요인과 같은 취지). 실제 API 시험에서 에이전트1이 효과가 있는 요인을 빠뜨린 일이 있었다.
 - 목표 간극 방향은 성분별 ln(목표 % / 실측 %)로 본다. clr 간극은 미검출 성분의 대체값에 크게 끌려
   방향이 뒤집힐 수 있다(docs/STATUS.md 한계).
-상위 `max_runs // runs_per_condition`개만 시험하고, 나머지는 "작기 상한 초과"로 기록한다.
+작기 상한은 배치마다 다르다(run_cap). 넘는 후보는 "작기 상한 초과"로 기록한다.
+PAIRED_SCREEN(새 기본, 사용자 방식 2026-12-13): 작기 수 = 1 + ⌈(N−1)/2⌉. 상한 max_runs작기면 요인은 2·max_runs−1개까지다.
+  예시 숫자에 묶이지 않는다. 요인 수 N은 근거와 선별로 정해진다.
+CROSSOVER(옛 교차 설계): 요인 수 = max_runs // runs_per_condition.
 """
 from __future__ import annotations
 
@@ -24,7 +28,7 @@ from herb_ai.domain.feasibility import FeasibilityAssessment
 from herb_ai.domain.literature import CERTAINTY_ORDER
 from herb_ai.domain.purpose import PurposeForm
 from herb_ai.domain.round0 import RANGE_KEYS, Setpoints
-from herb_ai.domain.round1 import CrossoverRun, FactorCandidate, Round1Input, SelectedCondition
+from herb_ai.domain.round1 import CONTROL_ARM, CrossoverRun, FactorCandidate, Round1Input, SelectedCondition
 from herb_ai.knowledge.criteria import EvidenceTable
 
 MIN_GROUPS = 2   # 예시: evidence.factor_min_groups
@@ -54,9 +58,22 @@ def convert(level: float, conversion: str, setpoints: Setpoints) -> float:
     return level
 
 
+def run_cap(inp: Round1Input) -> int | None:
+    """이 배치에서 시험할 요인 수 상한. None이면 제한 없음(PAIRED_SCREEN에서 max_runs가 None일 때)."""
+    if inp.layout == "CROSSOVER":
+        return inp.max_runs // inp.runs_per_condition
+    return None if inp.max_runs is None else 2 * inp.max_runs - 1
+
+
+def _rooms_split(shelf_rooms: dict[str, str] | None) -> bool:
+    """두 트레이가 서로 다른 방에 있는가(방 단위 요인을 처리로 나눌 수 있는 조건)."""
+    return bool(shelf_rooms) and len(set(shelf_rooms.values())) >= 2
+
+
 def select_conditions(candidates: list[FactorCandidate], table: EvidenceTable, catalog: CriteriaCatalog,
                       form: PurposeForm, setpoints: Setpoints, feas: FeasibilityAssessment | None,
-                      inp: Round1Input) -> tuple[list[SelectedCondition], list[dict]]:
+                      inp: Round1Input, shelf_rooms: dict[str, str] | None = None
+                      ) -> tuple[list[SelectedCondition], list[dict]]:
     usable = set(catalog.rules.feasibility.usable_certainty)
     fmap = {f.factor_code: f for f in inp.factor_map}
     bundles = {b.bundle_id: b for b in table.bundles}
@@ -80,10 +97,14 @@ def select_conditions(candidates: list[FactorCandidate], table: EvidenceTable, c
             rejected.append({"candidate_id": cand.candidate_id, "factor": cand.factor_code,
                              "reason": "연구실 설정값에 대응하지 않음(factor_map 없음)"})
             continue
+        room_note = None
         if fv.granularity == "room":
-            rejected.append({"candidate_id": cand.candidate_id, "factor": cand.factor_code,
-                             "reason": "방 단위 요인(방 1개라 처리를 나눌 수 없음)"})
-            continue
+            if not _rooms_split(shelf_rooms):
+                rejected.append({"candidate_id": cand.candidate_id, "factor": cand.factor_code,
+                                 "reason": "방 단위 요인인데 두 트레이가 같은 방에 있어 처리를 나눌 수 없음"
+                                 if shelf_rooms else "방 단위 요인(방 정보가 없어 처리를 나눌 수 없음)"})
+                continue
+            room_note = f"두 트레이가 서로 다른 방({', '.join(sorted(set(shelf_rooms.values())))})에 있어 방 단위 처리 가능"
         if fv.setpoint_key in TANK_KEYS and not inp.tank_per_shelf:
             rejected.append({"candidate_id": cand.candidate_id, "factor": cand.factor_code,
                              "reason": "양액 탱크를 선반이 함께 써서 처리를 나눌 수 없음"})
@@ -132,7 +153,7 @@ def select_conditions(candidates: list[FactorCandidate], table: EvidenceTable, c
                 parts.append(f"{base}: {contrib:+.3f}")
         best = min(CERTAINTY_ORDER.index(b.certainty) for b in bs)
         seen.add(cand.factor_code)
-        why += [f"후보 출처 {cand.source}({cand.candidate_id})",
+        why += [f"후보 출처 {cand.source}({cand.candidate_id})"] + ([room_note] if room_note else []) + [
                 f"근거 묶음 {', '.join(b.bundle_id for b in bs)}, 연구 그룹 {len(groups)}곳",
                 f"처리 수준 = 문헌 수준 {[round(x, 4) for x in levels]}의 중앙값(연구실 단위, 변환 {fv.conversion})",
                 f"목표 간극 방향 점수 {score:+.3f} ({'; '.join(parts) or '핵심 성분 근거 없음'})",
@@ -142,14 +163,14 @@ def select_conditions(candidates: list[FactorCandidate], table: EvidenceTable, c
             control_value=control, treatment_value=round(treat, 6), source_levels=levels,
             bundle_ids=[b.bundle_id for b in bs], group_count=len(groups), rank_score=round(score, 6), trace=why)))
     passed.sort(key=lambda x: (-x[0], -x[1], -x[2], x[3]))
-    k = inp.max_runs // inp.runs_per_condition
+    k = run_cap(inp)
     selected = []
     for i, (*_, cond) in enumerate(passed):
-        if i < k:
+        if k is None or i < k:
             selected.append(cond.model_copy(update={"condition_id": f"C{i + 1}"}))
         else:
-            rejected.append({"factor": cond.factor_code, "reason": f"작기 상한 초과(상한 {inp.max_runs}작기 = "
-                                                                  f"요인 {k}개)", "rank_score": cond.rank_score})
+            rejected.append({"factor": cond.factor_code, "reason": f"작기 상한 초과(작기 {inp.max_runs}개 = "
+                                                                  f"요인 {k}개까지)", "rank_score": cond.rank_score})
     return selected, rejected
 
 
@@ -167,6 +188,38 @@ def crossover_runs(conditions: list[SelectedCondition], shelves: list[str], inp:
             t, ctl = (first, other) if j % 2 == 0 else (other, first)
             runs.append(CrossoverRun(run_no=n, condition_id=c.condition_id, treatment_shelf=t, control_shelf=ctl,
                                      run_dir=f"c/run{n}/"))
+    return runs
+
+
+def paired_run_count(n_conditions: int) -> int:
+    """PAIRED_SCREEN 작기 수 = 1 + ⌈(N−1)/2⌉(N = 0이면 0). 작기 1은 {대조, 조건 1}이다."""
+    if n_conditions <= 0:
+        return 0
+    return 1 + math.ceil((n_conditions - 1) / 2)
+
+
+def paired_screen_runs(conditions: list[SelectedCondition], shelves: list[str], inp: Round1Input
+                       ) -> list[CrossoverRun]:
+    """PAIRED_SCREEN 배치(사용자 방식 2026-12-13, 제안 ③ 그대로).
+    작기 1: {대조, 조건 1}. 이후 작기마다 남은 조건 두 개를 두 트레이에 하나씩 둔다.
+    조건이 홀수로 남으면 마지막 작기는 {대조, 그 조건}이다. 두 트레이의 배정은 정렬된 선반 순서대로 고정한다.
+    작기 중에는 조건을 바꾸지 않는다. 대조 트레이 자료는 작기마다 쌓아 기준 자료로 합친다(analysis 참고)."""
+    if len(shelves) != 2 or len(set(shelves)) != 2:
+        raise ValueError("PAIRED_SCREEN 배치는 서로 다른 선반 2개를 가정한다")
+    first, second = sorted(shelves)
+    ids = [c.condition_id for c in conditions]
+    arms_per_run: list[tuple[str, str]] = []
+    if ids:
+        arms_per_run.append((CONTROL_ARM, ids[0]))
+        rest = ids[1:]
+        for i in range(0, len(rest), 2):
+            pair = rest[i:i + 2]
+            arms_per_run.append((pair[0], pair[1]) if len(pair) == 2 else (CONTROL_ARM, pair[0]))
+    runs = []
+    for n, (a, b) in enumerate(arms_per_run, start=1):
+        runs.append(CrossoverRun(run_no=n, run_dir=f"c/run{n}/", shelf_arms={first: a, second: b}))
+    if len(runs) != paired_run_count(len(ids)):
+        raise ValueError("PAIRED_SCREEN 작기 수 계산이 맞지 않는다")
     return runs
 
 

@@ -119,7 +119,8 @@ def test_each_same_day_anomaly_gets_review_and_later_fault_stays_active(designed
         st.apply_review("OPERATION_EVENT", version)
     assert st.run_days(lab)["status"] == "DONE"
     assert [ev["applied_day"] for ev in st._cult()["events"]] == [1, 1, 4]
-    assert len(st._p("readings.jsonl").read_text().splitlines()) == 36 * 8
+    # 방 2개(R1·R2) × 방 측정 6종 + 선반 2개 × 광량 1 = 14개/일 (2026-12-13 독립 공간: 방마다 측정값을 낸다)
+    assert len(st._p("readings.jsonl").read_text().splitlines()) == 36 * 14
 
 
 def test_modified_approved_correction_never_reaches_adapter(designed):

@@ -764,6 +764,10 @@ class StageD(StageC):
             raise StageError(f"NEXT_ROUND v{k}가 {nr.meta_option}으로 승인되어 D가 끝났다(handoff·stop-report)")
         if self._started_runs_d(k):
             raise StageError(f"{k}차수 작기를 시작한 뒤에는 NEXT_ROUND v{k}를 다시 만들 수 없다")
+        c_design = self._read("round1_design.json")
+        if c_design and c_design.get("round1_input", {}).get("layout", "CROSSOVER") == "PAIRED_SCREEN":
+            # 짝 배치 C 결과(합친 기준 자료)를 D가 해석하는 방식은 아직 설계하지 않았다(사용자와 다음 작업에서 정한다)
+            raise StageError("D 단계는 새 C 배치를 아직 받지 않는다(다음 작업에서 사용자와 설계)")
         self._guard_later(k, f"NEXT_ROUND v{k}")
         new_input = False
         if k == 2 and inp is not None:

@@ -32,6 +32,7 @@ from tests.test_stage_b import CROP, INPUT, _version
 from virtual_farm.lab import VirtualLab
 
 R1 = json.loads((DATA_DIR / "templates" / f"round1.{CROP}.json").read_text(encoding="utf-8"))
+R1 = {**R1, "layout": "CROSSOVER", "max_runs": 4}   # 옛 교차 설계 시험(새 기본은 PAIRED_SCREEN)
 D_TEMPLATE = DATA_DIR / "templates" / f"stage_d.{CROP}.json"
 DIN = json.loads(D_TEMPLATE.read_text(encoding="utf-8"))
 VARIANT = "V1"                 # 가상 시설 정답 변형(가정값). C와 D 작기가 같은 정답을 쓴다

@@ -367,6 +367,8 @@ python -m herb_ai.stage_c.cli review-apply --kind DESIGN --version 2 --project D
 
 `round1_design.json`에서 시험 조건과 등록된 예상 결과(에이전트2)를 본다. 에이전트2 수정안을 쓰려면 검수지 `edits.accept_modifications`에 ID와 사유를 쓴다.
 
+기본 배치는 짝 배치다. 작기 1은 대조 트레이와 조건 1을 시험하고, 이후 작기마다 남은 조건 두 개를 두 트레이에 하나씩 둔다. 조건 수 N에 따라 작기 수는 1 + ⌈(N−1)/2⌉이다. 작기 수는 요인 수에 따라 달라지므로 `round1_design.json`의 `runs`에서 확인한다.
+
 **작기 1, 2 (작기마다 되풀이)**
 
 ```bat
@@ -390,6 +392,8 @@ python -m herb_ai.stage_c.cli save-evidence-v2 --project DEMO_C
 ```
 
 결과: `round1_report.json`(조건별 효과와 95% 구간, 재현 판정, Python 판정 POSITIVE / NEGATIVE / UNDETERMINED), `evidence_db.v2.json`.
+
+짝 배치의 비교 기준은 합친 기준 자료다. `round1_report.json`의 `control_sources`에 0차수 두 트레이와 작기마다 대조 트레이가 몇 식물인지 적힌다. 작기 사이 차이는 보정하지 않는다(사용자 가정). 짝 배치 결과로는 D 단계를 진행할 수 없다("D 단계는 새 C 배치를 아직 받지 않는다").
 
 ### 7.5 D 단계: 조합 최적화
 

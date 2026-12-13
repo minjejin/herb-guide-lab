@@ -2,6 +2,8 @@
 
 - 센서: 설정값 + 잡음, EC·pH는 하루씩 표류하고 양액 교체 주기에 초기화된다.
 - 고장 주입: {"kind": "HVAC_FAILURE", "start_day": d, "delta": +4.0} 등. 보정이 승인·적용될 때까지 이어진다.
+  방 단위 고장(HVAC_FAILURE, 방 단위 EC_DRIFT)은 "room_id"로 방을 고른다. 없으면 첫 번째 방이다(사용자 확인 2026-12-13:
+  트레이마다 독립 공간이라 방 두 개를 쓸 수 있다). 방마다 측정값을 따로 내고, 방의 설정값은 그 방 선반의 처리 설정값을 따른다.
 - 수확: 생체중과 향 성분 함량은 품종 기준값 × 선반·가장자리·개체 효과 × 스트레스 효과.
 - GC-MS: 기술 변이, 배치 편향, 검출 한계 미만은 빈 값.
 - C 단계(1차수) 작기: 선반별 처리 설정값(plan.shelf_setpoints)에 대한 처리 반응(설정값 변화당 log 효과, ASSUMED),
@@ -224,17 +226,27 @@ class VirtualLab:
         cyc = (day - 1) % t["nutrient_reset_days"]
         actual["ec_ms_cm"] += t["ec_drift_per_day"] * cyc
         actual["ph"] += t["ph_drift_per_day"] * cyc
-        for _, f in self._active_faults(day):
-            var = FAULT_VAR[f["kind"]]
-            actual[var] += f["delta"]
         out = []
-        room = plan.layout.shelves[0].room_id
         tank = plan.layout.tank_per_shelf
         room_vars = ("air_temp_day_c", "air_temp_night_c", "rh_pct", "co2_ppm") + (() if tank else ("ec_ms_cm", "ph"))
-        for var in room_vars:
-            sig = t["sensor_sigma"][var]
-            out.append(Reading(day=day, room_id=room, variable=var, value=round(actual[var] + rng.normal(0, sig), 3),
-                               sensor_id=f"{room}-{var}"))
+        rooms = list(dict.fromkeys(s.room_id for s in plan.layout.shelves))
+        room_act = {}
+        for room in rooms:       # 방마다: 그 방 선반의 설정값 + 공통 표류 + 그 방의 고장(방 단위 고장만)
+            ref = next(s.shelf_id for s in plan.layout.shelves if s.room_id == room)
+            cur = {}
+            for var in room_vars:
+                base = plan.setpoint_for(var, ref)
+                cur[var] = actual[var] if base == sp[var] else base + (actual[var] - sp[var])
+            room_act[room] = cur
+        for room, faults in self._room_faults(day, rooms).items():
+            for var, delta in faults:
+                room_act[room][var] += delta
+        for room in rooms:
+            for var in room_vars:
+                sig = t["sensor_sigma"][var]
+                out.append(Reading(day=day, room_id=room, variable=var,
+                                   value=round(room_act[room][var] + rng.normal(0, sig), 3),
+                                   sensor_id=f"{room}-{var}"))
         for sh in plan.layout.shelves:
             if tank:   # 선반마다 탱크: 선반 설정값 + 공통 표류 + 그 선반의 양액 고장
                 shelf_faults = list(self._active_faults(day, sh.shelf_id))
@@ -251,7 +263,7 @@ class VirtualLab:
             v = light * (1 + rng.normal(0, t["sensor_sigma"]["ppfd_umol_m2_s"]))
             out.append(Reading(day=day, room_id=sh.room_id, shelf_id=sh.shelf_id, variable="ppfd_umol_m2_s",
                                value=round(v, 1), sensor_id=f"{sh.shelf_id}-ppfd"))
-            leaf_t = actual["air_temp_day_c"] + t["layer_temp_offset_c"] * (sh.layer - 1)
+            leaf_t = room_act[sh.room_id]["air_temp_day_c"] + t["layer_temp_offset_c"] * (sh.layer - 1)
             excess = max(0.0, leaf_t - t["temp_opt_c"] - 2.0)
             self.state["temp_excess"][sh.shelf_id] = self.state["temp_excess"].get(sh.shelf_id, 0.0) + excess
             if excess > 0:
@@ -260,11 +272,24 @@ class VirtualLab:
         self._save()
         return out
 
+    def _room_faults(self, day: int, rooms: list[str]) -> dict[str, list[tuple[str, float]]]:
+        """방마다 그날의 방 단위 고장(변수, 변화량), 주입 순서대로. 고장의 room_id가 없으면 첫 번째 방이다."""
+        out: dict[str, list[tuple[str, float]]] = {r: [] for r in rooms}
+        for _, f in self._active_faults(day):
+            room = f.get("room_id", rooms[0])
+            if room not in out:
+                raise ValueError(f"고장 대상 방 {room!r}이 계획서에 없다")
+            out[room].append((FAULT_VAR[f["kind"]], f["delta"]))
+        return out
+
     def apply_correction(self, proposal: CorrectionProposal) -> None:
-        """가상 시설에서만: 해당 변수의 고장을 수리한 것으로 본다(설정값 복귀)."""
+        """가상 시설에서만: 해당 변수의 고장을 수리한 것으로 본다(설정값 복귀). 방 단위 보정은 그 방의 고장만 고친다."""
         shelf_vars = {FAULT_VAR[k] for k in self._shelf_kinds()}
         shelf = proposal.scope if proposal.variable in shelf_vars else None
+        rooms = list(dict.fromkeys(s.room_id for s in self.plan.layout.shelves)) if self.plan else []
         for key, fault in self._active_faults(self.state["day"], shelf):
+            if shelf is None and rooms and fault.get("room_id", rooms[0]) != proposal.scope:
+                continue
             if FAULT_VAR[fault["kind"]] == proposal.variable:
                 self.state["resolved"].append(key)
         self._save()

@@ -49,8 +49,9 @@
 | 구성 요소 | 위치 | 상태 | 비고 |
 |---|---|---|---|
 | 9 에이전트1 요인 후보(수치 없음) | `agents/agent1_research.py` | REAL_TESTED(가상 시설·가짜 논문 근거) | 검증: 요인 코드·묶음 ID·숫자 없음 |
-| 9 대표 조건 선택(기본 후보 + 에이전트1 후보, 필터·순위·처리 수준·작기 상한) | `stage_c/select.py` | MOCK_TESTED | 상한 4작기 = 요인 2개 |
-| 9 교차 설계(요인마다 2작기, 선반 교대) | `stage_c/select.py` | MOCK_TESTED | |
+| 9 대표 조건 선택(기본 후보 + 에이전트1 후보, 필터·순위·처리 수준·작기 상한) | `stage_c/select.py` | MOCK_TESTED | 짝 배치: 상한 없음(None) 기본. 교차 설계: 상한 4작기 = 요인 2개. 방 단위 요인은 두 트레이가 다른 방일 때만 통과(2026-12-13) |
+| 9 짝 배치 PAIRED_SCREEN(사용자 방식 2026-12-13: 작기 1 {대조, 조건 1}, 이후 두 트레이에 조건 두 개씩, 작기 수 = 1 + ⌈(N−1)/2⌉) | `stage_c/select.py`, `domain/round1.py` | MOCK_TESTED | 가상 재배 시설과 가짜 논문만. 실제 API 미실행. [기록](reviews/2026-12-13-c-paired-screen.md) |
+| 9 교차 설계(요인마다 2작기, 선반 교대). 옛 방식으로 남김(D 단계가 받음) | `stage_c/select.py` | MOCK_TESTED | |
 | 9 에이전트2 수정안·예상 결과(근거 ID·단위·범위 검사, 연구원이 고를 때만 반영) → DESIGN v2 | `agents/agent2_decision.py`, `stage_c/pipeline.py` | REAL_TESTED(가상 시설·가짜 논문 근거) | 수정안 채택 경로는 모의로 시험 |
 | 10 작기별 실행 범위 `RunScope`(파일은 `c/run<k>/`, 선반별 처리 설정값·선반별 양액 탱크, 검수된 B 단계 감시·보정·잠금 재사용) | `stage_c/pipeline.py`, `virtual_farm/` | MOCK_TESTED | 가상 재배 시설만. 이상 사건 번호는 작기 k에서 k×100+n, 잠금 버전은 프로젝트 전체에서 하나씩 늘어난다 |
 | 11 효과(처리+선반+작기 최소제곱, 95% 신뢰구간), 재현 판정, 바람직도, 예상 결과 채점, Python 판정 | `stage_c/analysis.py` | MOCK_TESTED | 선반×작기 상호작용 없음 가정 |
