@@ -130,7 +130,7 @@ INTERPRETATION v1 + EVIDENCE_TABLE v2 → NEXT_ROUND v2 → DESIGN v3 → 작기
 |---|---|---|
 | 예시 목표의 도달 가능성 | 예시 목적 양식은 G0-5에 걸려 ADJUST_TARGET을 권고한다 | 미량 목표 성분이 검출 한계 미만이다(d_floor ≈ 1.99 > 0.5). 시험은 도달 가능한 변형 양식으로 한다 |
 | D 작기·차수 상한 | `max_runs` 6, `max_rounds` 2 | 납기(`deadline`)를 넣으면 남은 차수를 다시 계산한다 |
-| 차수 구조 | 탐색 = 유든 3작기, 확인 = 교차 2작기 | 선반 2개 가정 |
+| 차수 구조 | 탐색 = 유든 3작기, 확인 = 교차 2작기 | 선반 2개 가정(옛 CROSSOVER 경로) |
 | 충족 차수 | 서로 다른 2개 차수(연속 불요), 최근 MEETS, FAILS 없음, D 사전 등록 재현 1회 | C 1차수는 G0-4 통과 때 센다 |
 | 분산 사전 | ν₀ = 2, ω₀² 향·강도 0.005, 생체중 0.0025 | 초기 판정을 좌우한다 |
 | 판정 구간 | 양측 95%, 정확한 t(ν) | — |
@@ -138,7 +138,7 @@ INTERPRETATION v1 + EVIDENCE_TABLE v2 → NEXT_ROUND v2 → DESIGN v3 → 작기
 | 후보 선택 | 현 최적이 CONFIRMABLE이면 EXPLOIT(p_meet ≥ 0.3, cEI 최대), 아니면 FEASIBILITY_SEEK | — |
 | 비교·정체 | BETTER = P ≥ 0.9이고 E[ΔD] ≥ 0.02. 정체 = BETTER 없음이고 개선 평균 최대 < max(0.02, 0.5 × MDE) | — |
 | 목표 조정 권고 | d_floor 초과 또는 pf* < 0.05면 즉시, pf* < 0.2가 2회 연속이면 권고 | — |
-| D 요인 | C에서 POSITIVE이고 보류 없는 선반 단위 요인만, 최대 3 | 방 단위 요인(기온·습도·CO2)은 뺀다 |
+| D 요인 | C에서 POSITIVE이고 보류 없는 선반 단위 요인만, 최대 3 | 방 단위 요인(기온·습도·CO2)은 뺀다(옛 CROSSOVER 경로) |
 | 부작용 규칙 | SE-TIPBURN(EC ≥ 2.4이고 PPFD ≥ 350이면 후보에서 뺀다) | 연구원이 데이터로 정한다 |
 | 가상 시설 정답 변형 | V0~V3 | 모두 가정값이다 |
 

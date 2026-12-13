@@ -1,13 +1,13 @@
 """C 단계(1차수: 요인 선별 = 대표 논문 조건 재현) 흐름. 단계안 3장 C 9~12번, 설계 docs/decisions/stage_c_design.md.
 
-9.  에이전트1 요인 후보 → Python 필터·순위·처리 수준·교차 배치 → 에이전트2 수정안·예상 결과 → [DESIGN v2]
+9.  에이전트1 요인 후보 → Python 필터·순위·처리 수준·짝 배치(기본) 또는 교차 배치 → 에이전트2 수정안·예상 결과 → [DESIGN v2]
 10. 작기마다 `run_scope(k)`로 B 단계와 같은 실행·감시·수확·[DATA_LOCK]. 선반별 처리 설정값만 다르다
 11. Python 효과·재현·바람직도·예상 채점 → 에이전트3 판정 기록 초안 → [INTERPRETATION]
 12. Python 근거 비중 갱신(별도 층) → [EVIDENCE_TABLE v2] → 근거 DB v2
 
 승인 사슬(A·B 단계 검수 2026-12-12와 같은 원칙): 각 승인의 검수 대상에는 앞 승인 ID가 들어가고,
 승인 뒤 내용이나 앞 승인이 바뀌면 그 승인은 유효하지 않다.
-- DESIGN v2 = 앞 승인 TARGET v3(품종 확정 CONFIRM) + 1차수 설계(입력·조건·교차 배치·등록한 예상 결과)
+- DESIGN v2 = 앞 승인 TARGET v3(품종 확정 CONFIRM) + 1차수 설계(입력·조건·짝 배치(기본) 또는 교차 배치·등록한 예상 결과)
 - 작기 k의 OPERATION_EVENT(버전 k×100+n)·DATA_LOCK = 작기 실행 범위의 B 단계 규칙 그대로(앞 승인 DESIGN v2)
 - INTERPRETATION v1 = DESIGN v2 + 모든 작기의 잠금 승인 ID + 분석 보고서 + 판정 기록 초안
 - EVIDENCE_TABLE v2 = INTERPRETATION + 근거 DB v1 승인 ID + 갱신한 근거 표

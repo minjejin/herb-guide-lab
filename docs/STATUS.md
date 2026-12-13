@@ -34,7 +34,7 @@
 
 | 구성 요소 | 위치 | 상태 | 비고 |
 |---|---|---|---|
-| 5 0차수 입력(설정값, 시설 배치, 측정 절차서, 감시 허용 폭)과 계획서(범위 검사, 층화 무작위 시료, 무작위 수확·분석 순서) | `herb_ai/domain/round0.py`, `stage_b/design.py`, 양식 틀 `knowledge/templates/round0.*.json` | MOCK_TESTED | 시설: 방 1개·선반 2개·선반당 12주, 품종 1개(사용자 결정) |
+| 5 0차수 입력(설정값, 시설 배치, 측정 절차서, 감시 허용 폭)과 계획서(범위 검사, 층화 무작위 시료, 무작위 수확·분석 순서) | `herb_ai/domain/round0.py`, `stage_b/design.py`, 양식 틀 `knowledge/templates/round0.*.json` | MOCK_TESTED | 시설: 트레이(선반) 2개, 선반당 12주. 두 트레이는 독립 공간(템플릿 S1→방 R1, S2→방 R2, 2026-12-13). 품종 1개(사용자 결정) |
 | 5 제어기 설정 파일 내보내기 | `stage_b/design.py` | MOCK_TESTED | 내보내기 전용. 실제 장비에 적용하지 않는다 |
 | 6 이상 감시와 보정안(설정값 복귀만) → OPERATION_EVENT | `stage_b/monitor.py`, `stage_b/pipeline.py` | MOCK_TESTED | 가상 재배 시설의 냉방 고장 주입으로 시험 |
 | 6 가상 재배 시설(하루 단위, 계수 ASSUMED) | `virtual_farm/` | MOCK_TESTED | 명세 9장의 축소판. 검증된 작물 모델이 아니다. herb_ai는 import하지 않는다 |
@@ -54,7 +54,7 @@
 | 9 교차 설계(요인마다 2작기, 선반 교대). 옛 방식으로 남김(D 단계가 받음) | `stage_c/select.py` | MOCK_TESTED | |
 | 9 에이전트2 수정안·예상 결과(근거 ID·단위·범위 검사, 연구원이 고를 때만 반영) → DESIGN v2 | `agents/agent2_decision.py`, `stage_c/pipeline.py` | REAL_TESTED(가상 시설·가짜 논문 근거) | 수정안 채택 경로는 모의로 시험 |
 | 10 작기별 실행 범위 `RunScope`(파일은 `c/run<k>/`, 선반별 처리 설정값·선반별 양액 탱크, 검수된 B 단계 감시·보정·잠금 재사용) | `stage_c/pipeline.py`, `virtual_farm/` | MOCK_TESTED | 가상 재배 시설만. 이상 사건 번호는 작기 k에서 k×100+n, 잠금 버전은 프로젝트 전체에서 하나씩 늘어난다 |
-| 11 효과(처리+선반+작기 최소제곱, 95% 신뢰구간), 재현 판정, 바람직도, 예상 결과 채점, Python 판정 | `stage_c/analysis.py` | MOCK_TESTED | 선반×작기 상호작용 없음 가정 |
+| 11 효과: 짝 배치는 처리 트레이 대 합친 기준 자료의 두 집단 log 비교(작기·공간 차이 보정·경고 없음, 사용자 가정 2026-12-13). 교차 설계(옛 경로)는 처리+선반+작기 최소제곱(95% 신뢰구간). 재현 판정, 바람직도, 예상 결과 채점, Python 판정 | `stage_c/analysis.py` | MOCK_TESTED | 교차 설계: 선반×작기 상호작용 없음 가정 |
 | 11 에이전트3 판정 기록 초안(판정 값 일치·ID·숫자·인과 표현 검증) → INTERPRETATION | `agents/agent3_analysis.py` | REAL_TESTED(가상 시설 데이터) | |
 | 12 근거 비중 갱신(별도 층) → EVIDENCE_TABLE v2 → 근거 DB v2 | `stage_c/evidence_update.py` | MOCK_TESTED | |
 | 9~12 승인 사슬(DESIGN v2 ← TARGET v3 CONFIRM, INTERPRETATION ← DESIGN v2 + 작기별 잠금 승인, EVIDENCE_TABLE v2 ← INTERPRETATION + 근거 DB v1 승인) | `stage_c/pipeline.py` | MOCK_TESTED | 검수된 A·B 단계와 같은 방식: 승인 뒤 내용·앞 승인이 바뀌면 무효. 작기를 시작하면 설계 재승인 불가 |
@@ -146,6 +146,10 @@ NOT_STARTED(구현 전). 설계 초안 `docs/decisions/stage_e_design.md`(2026-1
   - A 단계: 추출 답 181/181 유효, 묶음 4개 기존과 같음, 1차 NOT_ASSESSED·2차 INSUFFICIENT_EVIDENCE.
   - B 단계: 수정한 해석문 검증기로 문장 12개 중 2개(S7, L2)를 `NUMBER_NOT_IN_TABLE`로 버리고 통과.
   - 호출 12회 모두 `claude-opus-5-5`, 대체 0회.
+
+- **REAL_TESTED(2026-12-14, claude-opus-5-5, A~D 기존 경로 실제 API 시험 4개 통과, 5분 15초)** — `HERB_LIVE_API=1 python -m pytest -q -s tests/live_api`.
+  - 처음에는 anthropic 패키지가 설치되지 않아 모두 건너뛰어졌고, 설치 뒤 다시 돌렸다.
+  - C 시험(`tests/live_api/test_stage_c_live.py`)은 `tests/test_stage_c.py`의 `R1`(`layout: CROSSOVER`, `max_runs: 4`)을 쓴다. 짝 배치 기본값 변경(2026-12-13) 뒤 처음 돈 실제 확인이지만, 시험한 것은 옛 교차 설계 경로다. 짝 배치(PAIRED_SCREEN) 경로는 실제 API로 아직 시험하지 않았다(MOCK_TESTED).
 
 ## A 단계 재점검 (2026-12-12)
 
