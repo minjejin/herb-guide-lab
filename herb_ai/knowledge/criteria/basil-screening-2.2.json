@@ -972,6 +972,13 @@
    "eugenol",
    "yield",
    "biomass"
+  ],
+  "chemotype": [
+   "essential oil composition",
+   "chemotype",
+   "GC-MS",
+   "volatile composition",
+   "chemical composition"
   ]
  },
  "rules": {

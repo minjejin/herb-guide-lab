@@ -211,6 +211,87 @@ class StageA:
                           n_invalid=sum(not a.valid for a in answers))
         return self.feasibility_stage1()
 
+    def search_chemotype(self, n: int = 10, dbs=("openalex", "europepmc", "pubmed")) -> dict:
+        """화학형 논문 후보를 검색하고 Python 규칙으로 순위를 매긴다. 문헌은 등록하지 않는다(pick_chemotype이 한다)."""
+        from herb_ai.knowledge import search as S
+        self._require("REQUIREMENTS", 1)
+        cat, cultivars = self.catalog, self.form.candidate_cultivars
+        try:
+            q = S.build_chemotype_query(cat, cultivars)
+        except ValueError as e:
+            raise StageError(str(e)) from None
+        results, errors, counts = [], {}, {}
+        for db, fn in (("openalex", S.search_openalex), ("europepmc", S.search_europepmc),
+                       ("pubmed", S.search_pubmed)):
+            if db not in dbs:
+                continue
+            try:
+                found = fn(q, n)
+                results.append(found)
+                counts[db] = len(found)
+            except S.SearchUnavailable as e:
+                errors[db] = str(e)
+        merged = S.merge_results(*results)
+        ranked = S.rank_chemotype_candidates(merged, cultivars, cat.search_terms["chemotype"])
+        self._write("chemotype_search.json", {
+            "searched_at": utcnow(), "query": q, "cultivars": cultivars, "n_per_db": n, "counts": counts,
+            "errors": errors, "rank_rule": "예시값: 품종명 +2, 화학형 검색어 +1(최대 2), 공개 PDF +1, 초록 없음 -1",
+            "candidates": ranked})
+        self._write_csv("reviews/CHEMOTYPE_candidates.csv", [
+            {k: r[k] for k in ("rank", "score", "publication_key", "title", "year", "open_access_pdf", "link",
+                               "reasons")} for r in ranked])
+        self.audit.append("CHEMOTYPE_SEARCH", "DETERMINISTIC", query=q, n=len(ranked), errors=errors)
+        return {"query": q, "n": len(ranked), "counts": counts, "errors": errors,
+                "top": [{k: r[k] for k in ("rank", "score", "publication_key", "title", "year", "open_access_pdf")}
+                        for r in ranked[:10]]}
+
+    def pick_chemotype(self, top: int | None = 3, keys: list[str] | None = None) -> dict:
+        """검색 결과에서 화학형 문헌을 등록한다.
+        - keys: 지정한 문헌을 모두 등록하고 공개 PDF를 받아 본다(못 받으면 add-source 안내).
+        - top: 순위대로 공개 PDF를 받아 본다. 받은 문헌만 등록하고 top편을 채우면 멈춘다."""
+        self._require("REQUIREMENTS", 1)
+        d = self._read("chemotype_search.json")
+        if d is None:
+            raise StageError("화학형 검색 결과가 없다(search-chemotype부터)")
+        cands = {r["publication_key"]: r for r in d["candidates"]}
+        out: dict[str, str] = {}
+        if keys:
+            unknown = [k for k in keys if k not in cands]
+            if unknown:
+                raise StageError(f"검색 결과에 없는 문헌 키: {unknown}")
+            for k in keys:
+                pub = Publication.model_validate(cands[k]["publication"])
+                self.add_publication(pub, role="CHEMOTYPE")
+                if self.corpus.get(k) is not None:
+                    out[k] = "등록함(원문 이미 있음)"
+                    continue
+                r = self._fetch_oa_one(k, pub)
+                out[k] = "등록함, 원문 받음" if r == "받음" else f"등록함, {r} → add-source --key {k} --pdf <파일>"
+            mode = "KEYS"
+        else:
+            if not top or top < 1:
+                raise StageError("--top은 1 이상이어야 한다")
+            got = 0
+            for r in d["candidates"]:
+                if got >= top:
+                    break
+                k = r["publication_key"]
+                pub = Publication.model_validate(r["publication"])
+                res = "받음" if self.corpus.get(k) is not None else self._fetch_oa_one(k, pub)
+                if res == "받음":
+                    self.add_publication(pub, role="CHEMOTYPE")
+                    out[k] = "등록함, 원문 받음"
+                    got += 1
+                else:
+                    out[k] = f"건너뜀: {res}"
+            mode = f"TOP{top}"
+        picked = [k for k, v in out.items() if v.startswith("등록함")]
+        self.audit.append("CHEMOTYPE_PICKED", self.actor, mode=mode, picked=picked, result=out)
+        if not picked:
+            out["안내"] = ("원문을 받은 화학형 문헌이 없다. 검색 결과 목록(reviews/CHEMOTYPE_candidates.csv)에서 골라 "
+                         "pick-chemotype --keys로 등록하고 add-source로 PDF를 넣는다")
+        return {"mode": mode, "picked": picked, "result": out}
+
     def _chemotype_data(self):
         d = self._read("chemotype.json", {"records": [], "answers": []})
         return ([ExperimentRecord.model_validate(r) for r in d["records"]],
@@ -305,19 +386,25 @@ class StageA:
         self._require("SCREENING")
         pubs, out = self.publications(), {}
         for k in self.missing_sources():
-            url = pubs[k].oa_pdf_url
-            if not url:
-                out[k] = "오픈 액세스 PDF 링크 없음 → 연구원이 add-source로 넣는다"
-                continue
-            d = self.corpus.dir_for(k); d.mkdir(parents=True, exist_ok=True)
-            try:
-                S.download(url, d / "download.pdf")
-                self.add_source_pdf(k, d / "download.pdf")
-                (d / "download.pdf").unlink(missing_ok=True)
-                out[k] = "받음"
-            except S.SearchUnavailable as e:
-                out[k] = f"받지 못함: {e}"
+            out[k] = self._fetch_oa_one(k, pubs[k])
         return out
+
+    def _fetch_oa_one(self, key: str, pub: Publication) -> str:
+        """공개 원문 PDF 한 편을 받아 원문으로 등록한다. 결과 문구를 돌려준다("받음"이면 성공)."""
+        from herb_ai.knowledge import search as S
+        if not pub.oa_pdf_url:
+            return "오픈 액세스 PDF 링크 없음 → 연구원이 add-source로 넣는다"
+        d = self.corpus.dir_for(key); d.mkdir(parents=True, exist_ok=True)
+        try:
+            S.download(pub.oa_pdf_url, d / "download.pdf")
+            self.add_source_pdf(key, d / "download.pdf")
+            return "받음"
+        except S.SearchUnavailable as e:
+            return f"받지 못함: {e}"
+        except Exception as e:   # 깨진 PDF 등: 원문 등록만 실패로 남기고 흐름은 계속
+            return f"받지 못함: PDF를 읽지 못함({type(e).__name__})"
+        finally:
+            (d / "download.pdf").unlink(missing_ok=True)
 
     def check_retractions(self) -> dict:
         from herb_ai.knowledge import search as S

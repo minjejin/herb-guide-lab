@@ -38,7 +38,8 @@ def _prov(client, task, slot, user, out, meta, effort) -> Provenance:
 def screen_publication(pub: Publication, catalog: CriteriaCatalog, client
                        ) -> tuple[list[CriterionAnswer], Provenance]:
     payload = catalog_payload(catalog, "SCREEN")
-    payload["search_terms"] = catalog.search_terms
+    # 선별 입력은 후보 논문 검색어(crop·factors·outcomes)만 준다. 화학형 검색어(chemotype)는 화학형 논문 검색 전용이다
+    payload["search_terms"] = {k: v for k, v in catalog.search_terms.items() if k != "chemotype"}
     payload["source"] = {"title": pub.title, "abstract": pub.abstract or ""}
     user = render_input("screen", payload)
     effort = EFFORT_BY_TASK["screen"]

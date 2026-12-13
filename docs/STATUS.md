@@ -16,6 +16,7 @@
 | 1 목적 양식 `PurposeForm`(합격 기준, 주 목적 가중치 0.6/0.4) | `herb_ai/domain/purpose.py`, 양식 틀 `herb_ai/knowledge/templates/` | MOCK_TESTED | 가중치는 저장만 하고 계산에 쓰지 않는다(합치는 방법 미결, 8.1 #11) |
 | 질문 카탈로그 `basil-screening-2.2`·작물 프로파일 | `herb_ai/knowledge/criteria/`, `crops/` | MOCK_TESTED | 데이터. 규칙표 수치는 모두 예시값 |
 | 답 레코드 `CriterionAnswer`·`ExperimentRecord` | `herb_ai/domain/literature.py` | MOCK_TESTED | `item` 등 확장(8.1 #13) |
+| 2 화학형 문헌 자동 검색·순위(`search-chemotype`)와 등록·공개 원문 받기(`pick-chemotype`) | `knowledge/search.py`, `stage_a/pipeline.py`, `stage_a/cli.py` | MOCK_TESTED | 검색·내려받기를 바꿔 끼운 시험만. 실제 검색은 이 클라우드 환경에서 호스트 차단으로 미실행. 순위 점수는 예시값. [기록](reviews/2026-12-13-chemotype-search.md) |
 | 2 에이전트1 화학형 답 → 품종 기준 향 → 1차 판정(R-F1, 잠정) | `agents/agent1_research.py`, `feasibility/assess.py` | REAL_TESTED(가짜 논문) | |
 | 3 검색(OpenAlex·Europe PMC·PubMed)·병합 | `knowledge/search.py` | MOCK_TESTED | 요청·응답 표본과 기존 서지 386건으로 병합을 확인했다. 이번 점검에서 실제 검색은 실행하지 않았다 |
 | 3 에이전트1 선별 답(S1~S9) → 규칙표 포함·제외 | `agents/`, `knowledge/criteria.py` | REAL_TESTED(가짜 논문) | |
