@@ -6,7 +6,7 @@
                "ec_ms_cm": 1.6, "ph": 6.0},
  "layout": {"facility_id": "LAB-1", "shelves": [
    {"shelf_id": "S1", "room_id": "R1", "layer": 1},
-   {"shelf_id": "S2", "room_id": "R1", "layer": 2}],
+   {"shelf_id": "S2", "room_id": "R2", "layer": 2}],
   "rows_per_shelf": 2, "cols_per_shelf": 6, "is_example": true},
  "protocol": {"leaf_position": "정단에서 3~4번째 완전 전개엽", "sampling_time": "점등 후 2~3시간",
   "storage": "채취 즉시 액체질소 급랭 후 -80 °C 보관", "analysis_method": "수증기 증류 GC-MS, 내부표준",

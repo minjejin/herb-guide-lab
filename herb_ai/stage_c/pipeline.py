@@ -27,14 +27,15 @@ from herb_ai.core.audit import utcnow
 from herb_ai.core.hashing import content_hash
 from herb_ai.domain.feasibility import FeasibilityAssessment
 from herb_ai.domain.round0 import GcmsRow, HarvestRow, Round0Input, Round0Plan
-from herb_ai.domain.round1 import CrossoverRun, Round1Design, Round1Input, Round1Report
+from herb_ai.domain.round1 import CONTROL_ARM, CrossoverRun, Round1Design, Round1Input, Round1Report
 from herb_ai.stage_a.pipeline import StageError, _dump, table_from_json, table_to_json
 from herb_ai.stage_b.analysis import map_compounds
 from herb_ai.stage_b.design import DesignError, make_plan
 from herb_ai.stage_b.pipeline import StageB
-from herb_ai.stage_c.analysis import analyze_condition
+from herb_ai.stage_c.analysis import analyze_condition, analyze_paired_condition
 from herb_ai.stage_c.evidence_update import apply_lab_layer
-from herb_ai.stage_c.select import crossover_runs, deterministic_expectations, lab_range, select_conditions
+from herb_ai.stage_c.select import (crossover_runs, deterministic_expectations, lab_range, paired_run_count,
+                                    paired_screen_runs, select_conditions)
 
 DB_V2 = "evidence_db.v2.json"
 
@@ -104,7 +105,6 @@ class StageC(StageB):
         run = next((r for r in design.runs if r.run_no == run_no), None)
         if run is None:
             raise StageError(f"작기 {run_no}가 1차수 설계에 없다")
-        cond = next(c for c in design.conditions if c.condition_id == run.condition_id)
         r0, inp = self.plan, design.round1_input
         base = Round0Input(
             cultivar=r0.cultivar, duration_days=inp.duration_days or r0.duration_days, setpoints=r0.setpoints,
@@ -115,12 +115,27 @@ class StageC(StageB):
             plan = make_plan(f"PLAN-R1-RUN{run_no}", self.form, base)
         except DesignError as e:
             raise StageError(f"작기 {run_no} 계획을 만들 수 없다: {e}") from None
-        label = (f"1차수 작기 {run_no}: {cond.condition_id}({cond.factor_code}) 처리={run.treatment_shelf}, "
-                 f"대조={run.control_shelf}")
+        conds = {c.condition_id: c for c in design.conditions}
+        overrides: dict[str, dict[str, float]] = {}
+        parts = []
+        for shelf in sorted(run.shelf_arms):
+            arm = run.shelf_arms[shelf]
+            if arm == CONTROL_ARM:
+                parts.append(f"{shelf}=대조")
+                continue
+            cond = conds[arm]
+            overrides[shelf] = {cond.setpoint_key: cond.treatment_value}
+            parts.append(f"{shelf}={cond.condition_id}({cond.factor_code})")
+        if inp.layout == "CROSSOVER":      # 옛 교차 설계의 라벨 형식은 그대로 둔다
+            cond = conds[run.condition_id]
+            label = (f"1차수 작기 {run_no}: {cond.condition_id}({cond.factor_code}) 처리={run.treatment_shelf}, "
+                     f"대조={run.control_shelf}")
+        else:
+            label = f"1차수 작기 {run_no}: " + ", ".join(parts)
         try:
             return Round0Plan.model_validate({
                 **plan.model_dump(), "run_label": label, "design_trace": plan.design_trace + [label],
-                "shelf_setpoints": {run.treatment_shelf: {cond.setpoint_key: cond.treatment_value}}})
+                "shelf_setpoints": overrides})
         except ValueError as e:
             raise StageError(f"작기 {run_no}의 처리 설정값을 확인한다: {e}") from None
 
@@ -134,15 +149,27 @@ class StageC(StageB):
         inp = Round1Input.model_validate(_dump(inp))
         r0 = self.plan
         if len(r0.layout.shelves) != 2:
-            raise StageError("교차 설계는 선반 2개를 가정한다")
+            raise StageError("1차수 설계는 선반(트레이) 2개를 가정한다")
         db = self._approved_db()
         table = table_from_json(db["evidence_table"])
         feas = FeasibilityAssessment.model_validate(self._read("feasibility_3.json")[0])
         cands, cand_check, prov1 = propose_factor_candidates(table, feas, self.client)
-        conds, not_tested = select_conditions(cands, table, self.catalog, self.form, r0.setpoints, feas, inp)
+        shelves = [s.shelf_id for s in r0.layout.shelves]
+        shelf_rooms = {s.shelf_id: s.room_id for s in r0.layout.shelves}
+        conds, not_tested = select_conditions(cands, table, self.catalog, self.form, r0.setpoints, feas, inp,
+                                              shelf_rooms=shelf_rooms)
         if not conds:
             raise StageError(f"시험할 수 있는 조건이 없다: {not_tested}")
-        runs = crossover_runs(conds, [s.shelf_id for s in r0.layout.shelves], inp)
+        runs = (paired_screen_runs(conds, shelves, inp) if inp.layout == "PAIRED_SCREEN"
+                else crossover_runs(conds, shelves, inp))
+        days = inp.duration_days or r0.duration_days
+        if inp.layout == "PAIRED_SCREEN":
+            layout_trace = (f"짝 설계(PAIRED_SCREEN): 조건 {len(conds)}개 → 작기 {len(runs)}개"
+                            f"(상한 {inp.max_runs if inp.max_runs is not None else '없음'}), "
+                            f"예상 기간 {len(runs) * days}일(작기당 {days}일). 작기 수 = 1 + ⌈(조건 수 − 1)/2⌉")
+        else:
+            layout_trace = (f"교차 설계(CROSSOVER): 조건 {len(conds)}개 × {inp.runs_per_condition}작기 = {len(runs)}작기"
+                            f"(상한 {inp.max_runs})")
         keys = [c.compound_id for c in self.form.target_aroma.compounds] + ["FRESH_WEIGHT"]
         ref = deterministic_expectations(conds, table, keys)
         ranges = {c.condition_id: (lab_range(self.form, c.setpoint_key).lo, lab_range(self.form, c.setpoint_key).hi)
@@ -154,10 +181,11 @@ class StageC(StageB):
             design_id="DSN-R1-001", project_id=self.form.project_id, round1_input=inp, conditions=conds, runs=runs,
             not_tested=not_tested + [{"candidate_check": cand_check}], candidates=cands, modifications=mods,
             expected=ref + exps, seed=inp.seed,
-            trace=[f"교차 설계: 조건 {len(conds)}개 × {inp.runs_per_condition}작기 = {len(runs)}작기(상한 {inp.max_runs})",
+            trace=[layout_trace,
                    f"에이전트2 수정안 {len(mods)}개(검증에서 버린 것 {len(a2_check['removed'])}개), "
                    f"예상 결과 결정론 {len(ref)}개 + 에이전트2 {len(exps)}개. 실행 전 등록",
-                   "선반×작기 상호작용은 없다고 가정한다(설계안 3장)"])
+                   "선반×작기 상호작용은 없다고 가정한다(설계안 3장)" if inp.layout == "CROSSOVER" else
+                   "합친 기준 자료: 0차수 두 트레이와 C의 모든 대조 트레이. 작기 사이 차이는 보정하지 않는다(사용자 가정)"])
         self._write("round1_design.json", design)
         self.audit.append("ROUND1_DESIGN", "DETERMINISTIC", hash=content_hash(design),
                           expected_hash=content_hash(_dump(design.expected)))
@@ -174,7 +202,80 @@ class StageC(StageB):
         table = table_from_json(self._approved_db()["evidence_table"])
         f = self.catalog.rules.feasibility
         lod_sub = f.below_lod_relative_pct * f.lod_replacement_factor   # 상대 조성(%)의 미검출 대체값(예시)
-        results, locks, warnings = [], [], []
+        inp = design.round1_input
+        if inp.layout == "PAIRED_SCREEN":
+            results, locks, warnings, method = self._paired_results(design, table, lod_sub)
+        else:
+            results, locks, warnings, method = self._crossover_results(design, table, lod_sub)
+        d = inp.desirability
+        report = Round1Report(report_id="RPT-R1-001", project_id=self.form.project_id, design_id=design.design_id,
+                              results=results, data_lock_ids=locks, warnings=warnings,
+                              method_trace=method + [f"바람직도: 향 점수 0 = 대조군 거리 × {d['aroma_ref_multiple']}, "
+                                                     f"수량 점수 1 = 대조군 × {d['yield_ref_ratio']}(예시)"])
+        self._write("round1_report.json", report)
+        self.audit.append("ROUND1_REPORT", "DETERMINISTIC", hash=content_hash(report),
+                          judgments={r.condition_id: r.judgment for r in results})
+        recs, check, prov = draft_judgments(report, {b for c in design.conditions for b in c.bundle_ids}, self.client)
+        if prov:
+            self._log_prov([prov])
+        self._write("round1_judgments.json", {"records": _dump(recs), "validation": check,
+                                              "provenance": _dump(prov) if prov else None,
+                                              "status": "VALIDATED" if recs else "NO_DRAFT"})
+        return self._sheet("INTERPRETATION", 1, None, {
+            "report": _dump(report), "judgments": self._read("round1_judgments.json"),
+            "note": "판정(POSITIVE/NEGATIVE/UNDETERMINED)은 Python이 계산했다. 에이전트3 기록은 설명 초안이다"})
+
+    def _paired_results(self, design: Round1Design, table, lod_sub: float):
+        """PAIRED_SCREEN: 조건의 처리 트레이 대 합친 기준 자료(0차수 두 트레이 + C의 모든 대조 트레이).
+        작기 사이 차이는 보정하지 않는다(사용자 가정 2026-12-13). 기준 자료의 출처는 결과에 남긴다."""
+        r0, inp = self.plan, design.round1_input
+        locks: list[str] = []
+        base = self.data_lock()                                  # 0차수 자료(승인한 잠금 사본)
+        locks.append(f"LOCK-{base.version:06d}@v{base.version}")
+        bsnap = self._snapshot(base)
+        ctl = self._plant_rows(r0, [HarvestRow.model_validate(x) for x in bsnap["rows"]["h"]],
+                               [GcmsRow.model_validate(x) for x in bsnap["rows"]["g"]], bsnap["bundle"], None, 0)
+        treat: dict[str, list[dict]] = {c.condition_id: [] for c in design.conditions}
+        planned = {c.condition_id: len(r0.gcms_samples) for c in design.conditions}   # 0차수 시료는 모두 기준
+        for idx, run in enumerate(design.runs):
+            scope = self.run_scope(run.run_no)
+            try:
+                rec = scope.data_lock()
+                snap = scope._snapshot(rec)
+            except StageError as e:
+                raise StageError(f"작기 {run.run_no}: {e}") from None
+            locks.append(f"LOCK-{rec.version:06d}@v{rec.version}")
+            plan = scope.plan
+            rows = self._plant_rows(plan, [HarvestRow.model_validate(x) for x in snap["rows"]["h"]],
+                                    [GcmsRow.model_validate(x) for x in snap["rows"]["g"]], snap["bundle"], run, idx)
+            for row in rows:
+                if row["arm"] == CONTROL_ARM:
+                    ctl.append(row)
+                else:
+                    treat[row["arm"]].append(row)
+            shelf_of = {p.plant_id: p.shelf_id for p in plan.plants}
+            for cond in design.conditions:
+                used = {sh for sh, arm in run.shelf_arms.items() if arm in (cond.condition_id, CONTROL_ARM)}
+                planned[cond.condition_id] += sum(1 for pid in plan.gcms_samples if shelf_of[pid] in used)
+        counts: dict[tuple[int, str], int] = {}
+        for row in ctl:
+            counts[(row["run"], row["shelf"])] = counts.get((row["run"], row["shelf"]), 0) + 1
+        sources = [(f"0차수 {sh} 대조 식물 {n}개" if run_no == 0 else f"작기 {run_no} {sh} 대조 식물 {n}개")
+                   for (run_no, sh), n in sorted(counts.items())]
+        results = [analyze_paired_condition(c.condition_id, treat[c.condition_id], ctl, sources, design, table,
+                                            self.form, inp, planned[c.condition_id], lod_sub)
+                   for c in design.conditions]
+        warnings = ["시료가 모자라 판단을 보류한 조건이 있다"] if any(r.hold_reason for r in results) else []
+        method = ["효과: 식물 단위 log, 처리 트레이 대 합친 기준 자료(0차수 두 트레이와 C의 모든 대조 트레이), "
+                  "두 집단 t 근사 95% 신뢰구간",
+                  "합친 기준 자료는 작기 사이 차이를 보정하지 않는다(사용자 가정, 2026-12-13)",
+                  "핵심 성분은 상대 조성(%), 생체중은 주당 g. 승인한 잠금 사본만 쓴다"]
+        return results, locks, warnings, method
+
+    def _crossover_results(self, design: Round1Design, table, lod_sub: float):
+        """CROSSOVER(옛 교차 설계): 조건마다 두 작기의 자료를 처리·선반·작기 최소제곱으로 추정한다."""
+        inp = design.round1_input
+        results, locks = [], []
         for cond in design.conditions:
             rows, planned = [], 0
             runs = [r for r in design.runs if r.condition_id == cond.condition_id]
@@ -191,30 +292,14 @@ class StageC(StageB):
                 h = [HarvestRow.model_validate(x) for x in snap["rows"]["h"]]
                 g = [GcmsRow.model_validate(x) for x in snap["rows"]["g"]]
                 rows += self._plant_rows(plan, h, g, snap["bundle"], run, idx)
-            results.append(analyze_condition(cond.condition_id, rows, design, table, self.form,
-                                             design.round1_input, planned, lod_sub))
+            results.append(analyze_condition(cond.condition_id, rows, design, table, self.form, inp, planned, lod_sub))
+        warnings = []
         if any(r.hold_reason for r in results):
             warnings.append("시료가 모자라 판단을 보류한 조건이 있다")
         warnings.append("교차 2작기: 선반×작기 상호작용이 없다고 가정한 추정이다(설계안 3·4장)")
-        d = design.round1_input.desirability
-        report = Round1Report(report_id="RPT-R1-001", project_id=self.form.project_id, design_id=design.design_id,
-                              results=results, data_lock_ids=locks, warnings=warnings,
-                              method_trace=["효과: 식물 단위 log, 처리+선반+작기 최소제곱, 95% 신뢰구간(t 근사)",
-                                            "핵심 성분은 상대 조성(%), 생체중은 주당 g. 승인한 잠금 사본만 쓴다",
-                                            f"바람직도: 향 점수 0 = 대조군 거리 × {d['aroma_ref_multiple']}, "
-                                            f"수량 점수 1 = 대조군 × {d['yield_ref_ratio']}(예시)"])
-        self._write("round1_report.json", report)
-        self.audit.append("ROUND1_REPORT", "DETERMINISTIC", hash=content_hash(report),
-                          judgments={r.condition_id: r.judgment for r in results})
-        recs, check, prov = draft_judgments(report, {b for c in design.conditions for b in c.bundle_ids}, self.client)
-        if prov:
-            self._log_prov([prov])
-        self._write("round1_judgments.json", {"records": _dump(recs), "validation": check,
-                                              "provenance": _dump(prov) if prov else None,
-                                              "status": "VALIDATED" if recs else "NO_DRAFT"})
-        return self._sheet("INTERPRETATION", 1, None, {
-            "report": _dump(report), "judgments": self._read("round1_judgments.json"),
-            "note": "판정(POSITIVE/NEGATIVE/UNDETERMINED)은 Python이 계산했다. 에이전트3 기록은 설명 초안이다"})
+        method = ["효과: 식물 단위 log, 처리+선반+작기 최소제곱, 95% 신뢰구간(t 근사)",
+                  "핵심 성분은 상대 조성(%), 생체중은 주당 g. 승인한 잠금 사본만 쓴다"]
+        return results, locks, warnings, method
 
     def _plant_conc(self, plan: Round0Plan, g: list[GcmsRow], bundle: dict) -> dict[str, dict[str, float]]:
         """식물 ID → {성분 ID: 함량}. 승인한 잠금 묶음의 성분명 매핑과 제외를 적용하고, 미검출은
@@ -233,13 +318,17 @@ class StageC(StageB):
             conc[x.plant_id][mapping[x.compound_raw]] += v
         return conc
 
-    def _plant_rows(self, plan: Round0Plan, h: list[HarvestRow], g: list[GcmsRow], bundle: dict, run: CrossoverRun,
-                    idx: int) -> list[dict]:
+    def _plant_rows(self, plan: Round0Plan, h: list[HarvestRow], g: list[GcmsRow], bundle: dict,
+                    run: CrossoverRun | None, idx: int) -> list[dict]:
+        """식물 한 줄 자료. arm: 그 식물의 트레이 배정(조건 ID 또는 CONTROL_ARM). run이 None이면 0차수 자료다(전부 대조).
+        T·S·R은 옛 교차 설계 분석용이다."""
         excl = set(bundle["exclusions"])
         conc = self._plant_conc(plan, g, bundle)
         detected = self._plant_detected(g, bundle)
         shelf_of = {p.plant_id: p.shelf_id for p in plan.plants}
         first_shelf = plan.layout.shelves[0].shelf_id
+        arms = run.shelf_arms if run is not None else {}
+        run_no = run.run_no if run is not None else 0
         rows = []
         for x in h:
             if x.plant_id in excl:
@@ -248,8 +337,8 @@ class StageC(StageB):
             tot = sum(c.values())
             rel = {k: v / tot * 100 for k, v in c.items()} if tot > 0 else {}
             sh = shelf_of[x.plant_id]
-            rows.append({"run": run.run_no, "plant_id": x.plant_id, "shelf": sh,
-                         "T": 1 if sh == run.treatment_shelf else 0, "S": 0 if sh == first_shelf else 1,
+            rows.append({"run": run_no, "plant_id": x.plant_id, "shelf": sh, "arm": arms.get(sh, CONTROL_ARM),
+                         "T": 1 if run is not None and run.treatment_shelf == sh else 0, "S": 0 if sh == first_shelf else 1,
                          "R": idx, "fw": x.fresh_weight_g, "rel": rel,
                          "detected": sorted(detected.get(x.plant_id, ()))})
         return rows

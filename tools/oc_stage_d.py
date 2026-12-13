@@ -98,6 +98,7 @@ from virtual_farm.lab import VirtualLab, load_truth  # noqa: E402
 CROP = "OCIMUM_BASILICUM__GENOVESE"          # 시험 작물 프로파일(데이터 이름, 코드 분기에 쓰지 않는다)
 INPUT = json.loads((DATA_DIR / "templates" / f"round0.{CROP}.json").read_text(encoding="utf-8"))
 R1 = json.loads((DATA_DIR / "templates" / f"round1.{CROP}.json").read_text(encoding="utf-8"))
+R1 = {**R1, "layout": "CROSSOVER", "max_runs": 4}   # 옛 교차 설계 시험(새 기본은 PAIRED_SCREEN)
 DIN = json.loads((DATA_DIR / "templates" / f"stage_d.{CROP}.json").read_text(encoding="utf-8"))
 VARIANTS = ("V0", "V1", "V2", "V3")
 ROUND0_SEED = 7                              # 0차수 가상 시설 시드(시험 고정)

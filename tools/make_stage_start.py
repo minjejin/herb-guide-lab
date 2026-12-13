@@ -149,6 +149,8 @@ def build(until: str, project: str, projects_dir: Path, corpus_dir: Path, varian
     # ---- C 단계: 1차수 설계 → 작기별 가상 재배 → 해석 → 근거 표 v2 → 근거 DB v2
     print("C 단계 진행 중(1차수 가상 재배)...")
     round1 = json.loads((templates / f"round1.{crop}.json").read_text(encoding="utf-8"))
+    # D 단계는 아직 짝 배치(PAIRED_SCREEN)를 받지 않는다. 그래서 이 시작점은 옛 교차 설계로 C를 돌린다
+    round1 = {**round1, "layout": "CROSSOVER", "max_runs": 4}
     _approve(st, st.propose_round1(round1), "DESIGN")
     for run in open_st().design.runs:
         print(f"  C 작기 {run.run_no}")

@@ -30,6 +30,7 @@ from tests.test_stage_b import CROP, INPUT
 
 FORM = PurposeForm.model_validate(F.FORM)   # 연구실 범위: PPFD 150~400, 원적색 비율 0~0.3, EC 1.0~2.5
 R1 = json.loads((DATA_DIR / "templates" / f"round1.{CROP}.json").read_text(encoding="utf-8"))
+R1 = {**R1, "layout": "CROSSOVER", "max_runs": 4}   # 옛 교차 설계 시험(새 기본은 PAIRED_SCREEN)
 BASE = Setpoints.model_validate(INPUT["setpoints"]).model_dump()   # PPFD 250, 원적색 0, EC 1.6, …
 STEPS = {"ppfd_umol_m2_s": 10, "far_red_ratio": 0.01, "ec_ms_cm": 0.1, "ph": 0.1, "photoperiod_h": 0.5}   # 예시
 TIPBURN = {"rule_id": "SE-TIPBURN", "conditions": [{"key": "ec_ms_cm", "op": ">=", "value": 2.4},

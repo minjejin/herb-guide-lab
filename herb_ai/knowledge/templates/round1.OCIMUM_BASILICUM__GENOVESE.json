@@ -1,5 +1,6 @@
 {
- "max_runs": 4,
+ "layout": "PAIRED_SCREEN",
+ "max_runs": null,
  "runs_per_condition": 2,
  "duration_days": null,
  "factor_map": [

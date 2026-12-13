@@ -29,6 +29,7 @@ from virtual_farm.lab import VirtualLab
 
 CAT = load_catalog("basil-screening-2.2")
 R1 = json.loads((DATA_DIR / "templates" / f"round1.{CROP}.json").read_text(encoding="utf-8"))
+R1 = {**R1, "layout": "CROSSOVER", "max_runs": 4}   # 옛 교차 설계 시험(새 기본은 PAIRED_SCREEN)
 FORM = PurposeForm.model_validate(F.FORM)
 SP = Setpoints.model_validate(INPUT["setpoints"])
 
