@@ -22,8 +22,9 @@ from contextlib import contextmanager
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
+from herb_ai.core.composition import is_detected
 from herb_ai.core.hashing import canonical_json, content_hash
-from herb_ai.domain.round0 import GcmsRow, HarvestRow, Round0Input, Round0Plan
+from herb_ai.domain.round0 import GcmsRow, HarvestRow, MeasurementProtocol, Round0Input, Round0Plan
 from herb_ai.domain.round1 import Round1Report
 from herb_ai.domain.round_d import (
     AROMA_DISTANCE, DESIRABILITY, FRESH_WEIGHT, INTENSITY, AcceptanceEntry, DRun, HandoffE, LedgerPrediction,
@@ -54,7 +55,8 @@ CONFIRM_MULTIPLIER = 1.0                      # 교차 대비 분산 배수
 D_INPUT = "d/d_input.json"
 TREATMENTS = "d/treatments.json"
 LEDGER = "d/ledger.jsonl"
-TERMINAL_FILES = ("d/handoff_e.json", "d/stop_report.json", "d/adjust_target.json")   # D 종료 산출물(8.7절)
+TERMINAL_FILES = {"d/handoff_e.json": "FINALIZE", "d/stop_report.json": "STOP",
+                  "d/adjust_target.json": "ADJUST_TARGET"}   # D 종료 산출물(8.7절)
 EDIT_KEYS = ("accept_modifications", "set_candidate_value")
 APPROVED_DECISIONS = ("APPROVED", "APPROVED_WITH_EDITS")
 NEXT_ROUND_NOTE = (
@@ -194,6 +196,22 @@ class DRunScope(_RelockMixin, RunScope):
         self.d_run = run
         self.design_version = run.round_no + 1   # 인스턴스 속성(차수마다 다르다)
 
+    def _lock_bundle(self, version: int, changes: dict | None = None) -> dict:
+        bundle = super()._lock_bundle(version, changes)
+        # 구판에서 이미 승인한 잠금은 원래 해시와 일치하고 다른 작기에 같은 버전이 없을 때만 읽는다.
+        previous = self._read(self._r("data/lock_bundle.json"), {})
+        if (previous.get("version") == version and "crossover_run" not in previous
+                and any(r.kind == "DATA_LOCK" and r.version == version and r.decision in APPROVED_DECISIONS
+                        and r.artifact_hash == content_hash(bundle) for r in self.reviews())):
+            if any(r.run_no != self.d_run.run_no and
+                   self._read(f"{r.run_dir}data/lock_bundle.json", {}).get("version") == version
+                   for r in self.parent._design_d(self.d_run.round_no).runs):
+                raise StageError("여러 작기에 같은 구판 DATA_LOCK 버전이 있다. 작기별 원본을 확인한다")
+            return bundle
+        # 전수 채취 시에는 서로 다른 작기의 식물 ID·채취 목록이 같다. 실제 선반 배치까지 잠근다.
+        bundle["crossover_run"] = _dump(self.d_run)
+        return bundle
+
     def _mark_started(self, origin: str, write: bool = True) -> dict:
         """작기 시작 기록. 이미 있으면 그 시각으로 G-LEDGER를 다시 검사하고 그대로 둔다(실패하면 닫는다).
         처음이면 DESIGN v(k+1) 승인, (차수 첫 작기이고 측정 자료 등록이 아니면) 납기 조건, G-LEDGER(등록 시각 < 지금)를
@@ -204,6 +222,10 @@ class DRunScope(_RelockMixin, RunScope):
         design = self.parent._design_d(k)
         c = self._cult()
         start = c.get("started_at")
+        # 측정 등록 직후에는 방금 생긴 파일이 있다. 그 경우만 등록 전 검사 결과를 사용한다.
+        if not start and not (write and origin == "IMPORT_MEASUREMENTS"):
+            if self.d_run.run_no in self.parent._run_starts(k):
+                raise StageError("G-LEDGER: NO_START_TIME: 기존 작기의 시작 시각을 확인할 수 없다")
         now = start or _now_us()
         gate = self.parent._ledger_gate(design, start_at=now)
         if not gate["ok"]:
@@ -364,12 +386,16 @@ class StageD(StageC):
     def _base_setpoints(self) -> dict[str, float]:
         return {k: float(v) for k, v in self.plan.setpoints.model_dump().items()}
 
-    def _d_base(self) -> tuple[int, dict, str, bool]:
+    def _d_base(self) -> tuple[int, MeasurementProtocol, str, bool]:
         """D 작기 공통 조건(C 입력 그대로): (재배 일수, 측정 절차서, 절차서 해시, 선반별 탱크)."""
         r0, inp = self.plan, self.design.round1_input
         protocol = inp.protocol or r0.protocol
         return (inp.duration_days or r0.duration_days, protocol, content_hash(_dump(protocol)),
                 bool(inp.tank_per_shelf))
+
+    def _gcms_per_run(self) -> int:
+        """승인한 두 선반의 작기당 계획 시료 합계(3.5절)."""
+        return 2 * self._d_base()[1].gcms_plants_per_shelf
 
     def _all_d_runs(self) -> list[DRun]:
         """설계 파일에 있는 모든 D 작기(승인 여부와 무관, 작기 찾기용). 차수 2부터 설계가 있는 데까지."""
@@ -405,15 +431,22 @@ class StageD(StageC):
 
     def _run_starts(self, k: int) -> dict[int, dict]:
         """차수 k에서 시작한 작기 → {design_review_id, started_at}(작기 파일을 직접 읽는다).
-        시작 기록(started·started_at)이 있거나, 시작 기록 없이 측정 자료·잠금 파일이 있는 작기를 시작한 것으로 센다
-        (자료가 있는데 시작 기록이 없으면 started_at None. 원장 게이트가 실패로 닫는다)."""
+        시작 기록·감사 사건 또는 측정 자료·잠금 파일이 있으면 시작한 것으로 센다.
+        시각이 유실되면 started_at None으로 두어 원장 게이트가 실패로 닫힌다."""
         if not self._p(_rp(k, "design")).exists():
             return {}
         out = {}
         for r in self._design_d(k).runs:
             c = self._read(f"{r.run_dir}cultivation.json") or {}
-            if c.get("started") or c.get("started_at"):
+            if c.get("started") or c.get("started_at") or c.get("start_origin"):
                 out[r.run_no] = {"design_review_id": c.get("design_review_id"), "started_at": c.get("started_at")}
+                continue
+            # 설정 내보내기 뒤 측정 전에는 감사 기록만 남을 수 있다. 감사 시각으로 원래 시각을 추정하지 않는다.
+            starts = self._memo_get(("D_RUN_STARTED", k), lambda: {
+                e["run_no"]: e for e in self.audit.read()
+                if e.get("event") == "D_RUN_STARTED" and e.get("round_no") == k})
+            if r.run_no in starts:
+                out[r.run_no] = {"design_review_id": starts[r.run_no].get("design_review_id"), "started_at": None}
                 continue
             for name in ("data/lock_edits.json", "data/lock_bundle.json", "data/harvest.csv", "data/gcms.csv"):
                 if self._p(f"{r.run_dir}{name}").exists():
@@ -436,7 +469,7 @@ class StageD(StageC):
         missing = sorted(n for n, v in self._run_starts(k).items() if not v["started_at"])
         if missing:
             gate = {**gate, "ok": False,
-                    "problems": gate["problems"] + [f"NO_START_TIME: 시작 기록 없이 측정 자료가 있는 작기 {missing}"]}
+                    "problems": gate["problems"] + [f"NO_START_TIME: 시작 시각이 없는 작기 {missing}"]}
         return gate
 
     def _ever_approved(self, kind: str, version: int) -> bool:
@@ -448,10 +481,15 @@ class StageD(StageC):
         """있는 D 종료 산출물 → 그 산출물이 기록한 NEXT_ROUND 승인 ID."""
         out = {}
         for name in TERMINAL_FILES:
-            d = self._read(name)
-            if d is not None:
-                rid = d.get("next_round_review_id") or (d.get("validity_inputs") or {}).get("next_round_review_id")
-                out[name] = rid
+            if not self._p(name).exists():
+                continue
+            try:
+                d = self._read(name)
+            except (ValueError, OSError):
+                d = None
+            valid = d.get("validity_inputs") if isinstance(d, dict) else None
+            rid = d.get("next_round_review_id") if isinstance(d, dict) else None
+            out[name] = rid or (valid.get("next_round_review_id") if isinstance(valid, dict) else None)
         return out
 
     def _later_activity(self, k: int) -> list[str]:
@@ -646,11 +684,17 @@ class StageD(StageC):
         full_map, _ = map_compounds(g, self.catalog, bundle["compound_mapping"])
         targets = set(self._targets())
         detected: dict[str, set] = {}
+        measured: dict[str, set] = {}
+        units: dict[str, str] = {}
         for x in g:
             if x.plant_id in excl or x.sample_id in excl or x.compound_raw not in full_map:
                 continue
             cid = full_map[x.compound_raw]
-            if cid in targets and x.conc is not None and x.conc >= (x.lod or 0.0):
+            if cid not in targets:
+                continue
+            measured.setdefault(x.plant_id, set()).add(cid)
+            units[x.plant_id] = x.unit      # 잠금 때 작기 내 단위 일치를 검사했다
+            if is_detected(x.conc, x.lod):
                 detected.setdefault(x.plant_id, set()).add(cid)
         shelf_of = {p.plant_id: p.shelf_id for p in plan.plants}
         tids = self._shelf_treatments(run_no)
@@ -662,11 +706,12 @@ class StageD(StageC):
             c = conc.get(x.plant_id, {})
             tot = sum(c.values())
             rel = {k: v / tot * 100 for k, v in c.items()} if tot > 0 else {}
-            present = [v for k, v in c.items() if k in targets]
+            present = [v for k, v in c.items() if k in targets and v > 0]
             shelf = shelf_of[x.plant_id]
             rows.append({"run_no": run_no, "round_no": rnd, "shelf_id": shelf, "treatment_id": tids[shelf],
                          "plant_id": x.plant_id, "fw": x.fresh_weight_g, "rel": rel,
-                         "abs_total": (sum(present) if present else None),
+                         "abs_total": (sum(present) if present and len(present) == len(targets) else None),
+                         "conc_unit": units.get(x.plant_id), "measured": sorted(measured.get(x.plant_id, ())),
                          "detected": sorted(detected.get(x.plant_id, ()))})
         return rows
 
@@ -684,6 +729,9 @@ class StageD(StageC):
         for n in run_nos:
             rows += self._unit_rows(n)
             planned.update(self._planned(n))
+        units = {row["conc_unit"] for row in rows if row["abs_total"] is not None}
+        if len(units) > 1:
+            raise StageError(f"작기 간 GC-MS 절대 함량 단위가 달라 강도를 비교할 수 없다: {sorted(units)}")
         return stats.unit_summaries(rows, self._outcomes(), self._lod_sub(), planned=planned)
 
     def _rounds_runs(self, k: int) -> list[int]:
@@ -695,15 +743,16 @@ class StageD(StageC):
 
     def _detect_share(self, run_nos) -> dict[str, float]:
         """목표 성분별 검출 비율(승인한 C·D GC-MS 식물 기준, LOD_BOUND 판정 재료)."""
-        n, hits = 0, {k: 0 for k in self._targets()}
+        hits = {k: 0 for k in self._targets()}
+        counts = dict(hits)
         for r in run_nos:
             for row in self._unit_rows(r):
-                if not row["rel"]:
-                    continue
-                n += 1
+                # 명시한 미검출은 분모에 포함하고 기록 자체가 빠진 성분은 분모에서 제외한다.
+                for k in row["measured"]:
+                    counts[k] += 1
                 for k in row["detected"]:
                     hits[k] += 1
-        return {k: (v / n if n else 0.0) for k, v in hits.items()}
+        return {k: (v / counts[k] if counts[k] else 0.0) for k, v in hits.items()}
 
     # ------------------------------------------------------------ 13. NEXT_ROUND
     @_command
@@ -888,6 +937,7 @@ class StageD(StageC):
         rounds_designed = k - 2
         runs_started = sum(len(self._started_runs_d(j)) for j in range(2, k + 1))
         budget = sr.budget_inputs(inp, runs_started=runs_started, rounds_designed=rounds_designed,
+                                  gcms_samples_per_run=2 * protocol.gcms_plants_per_shelf,
                                   today=date.today().isoformat() if inp.deadline else None)
         pld = []
         if retro_details:
@@ -1515,18 +1565,27 @@ class StageD(StageC):
                              f"맞지 않는다: {e}") from None
 
     def _deadline_problem(self, k: int, option: str | None) -> str | None:
-        """납기가 있을 때 다음 차수 열기(CONTINUE·CONFIRM_ROUND)를 오늘 날짜로 다시 검사한다(3.5·8.6절).
-        제안한 날에는 허용되었어도 그 뒤 날짜가 지나 조건을 넘으면 사유 문자열, 아니면 None."""
+        """다음 차수의 시료 상한과 오늘 기준 납기 조건을 다시 검사한다(3.5·8.6절)."""
         ev = self._proposal(k).stop_eval
         b = ev.budget or {}
-        if not b.get("deadline") or option not in CONTINUE_OPTIONS:
+        if option not in CONTINUE_OPTIONS:
+            return None
+        inp = self.d_input()
+        if not inp.deadline and inp.gcms_samples_max is None:
             return None
         today = date.today().isoformat()
         try:
-            now = sr._budget(sr.budget_inputs(self.d_input(), runs_started=b["runs_started"],
+            now = sr._budget(sr.budget_inputs(inp, runs_started=b["runs_started"],
+                                              gcms_samples_per_run=self._gcms_per_run(),
                                               rounds_designed=b["rounds_designed"], today=today))
         except (KeyError, ValueError) as e:
-            return f"납기 조건을 다시 계산할 수 없다: {e}"
+            return f"시료·납기 조건을 다시 계산할 수 없다: {e}"
+        if inp.gcms_samples_max is not None:
+            count = now["gcms_samples_explore" if option == "CONTINUE" else "gcms_samples_confirm"]
+            if now["gcms_samples_remaining"] < count:
+                return f"GC-MS 시료 잔여 {now['gcms_samples_remaining']}개로는 {option}에 필요한 {count}개가 부족하다"
+        if not inp.deadline:
+            return None
         need, end = (("R_rem_explore", "explore_end") if option == "CONTINUE" else ("R_rem_confirm", "confirm_end"))
         if now[need] < 1:
             return (f"납기 조건: 제안한 날({b.get('today')})에는 {option}이 허용되었지만 오늘({today}) 기준 다음 차수 종료 "
@@ -1750,9 +1809,13 @@ class StageD(StageC):
             rec = super().apply_review(kind, version)
         finally:
             self._memo_clear()
-        if len(self.reviews()) == n_before:      # 같은 검수지 재반영(새 기록 없음): 원장 등록도 이미 했다
-            return rec
         if kind == "DESIGN" and version >= 3 and rec.decision != "REJECTED":
+            if len(self.reviews()) == n_before:
+                # 승인 저장과 원장 등록 사이에 중단된 경우만 재시도한다. 등록 완료 뒤의 유실은 덮지 않는다.
+                design = self._design_d(version - 1)
+                if any(e["event"] == "D_LEDGER_REGISTERED" and e.get("design_id") == design.design_id
+                       for e in self.audit.read()):
+                    return rec
             self._register_predictions(version - 1)
         return rec
 
@@ -1891,20 +1954,31 @@ class StageD(StageC):
             started = sum(len(self._started_runs_d(j)) for j in range(2, k))
             designed = sum(1 for j in range(2, k) if has and self.approved("DESIGN", j + 1))
             d["remaining"] = {"runs": inp.max_runs - started, "rounds": inp.max_rounds - designed}
+            if inp.gcms_samples_max is not None:
+                d["remaining"]["gcms_samples"] = inp.gcms_samples_max - started * self._gcms_per_run()
         terminal = self._terminal_files()
         if terminal:
-            d["terminal"] = {name: {"next_round_review_id": rid, "current": self._terminal_current(rid)}
+            d["terminal"] = {name: {"next_round_review_id": rid, "current": self._terminal_current(name, rid)}
                              for name, rid in terminal.items()}
         s["D"] = d
         return s
 
-    def _terminal_current(self, review_id: str | None) -> bool:
-        """종료 산출물이 기록한 NEXT_ROUND 승인 ID가 지금도 유효한 승인인가(E 단계·GUIDE_RELEASE가 읽기 전에 확인한다)."""
+    def _terminal_current(self, name: str, review_id: str | None) -> bool:
+        """마지막 저장 해시·결정과 현재 유효한 NEXT_ROUND 승인을 함께 대조한다."""
         rec = next((r for r in self.reviews() if r.review_id == review_id and r.kind == "NEXT_ROUND"), None)
         cur = self.approved("NEXT_ROUND", rec.version) if rec is not None else None
-        return cur is not None and cur.review_id == review_id
+        option = TERMINAL_FILES[name]
+        if cur is None or cur.review_id != review_id or cur.meta_option != option:
+            return False
+        output = self._read(name)
+        if option == "FINALIZE" and cur.meta_target != output.get("finalist_id"):
+            return False
+        event = "D_HANDOFF_SAVED" if option == "FINALIZE" else "D_STOP_SAVED"
+        saved = next((e for e in reversed(self.audit.read()) if e["event"] == event
+                      and (option == "FINALIZE" or e.get("decision") == option)), None)
+        return saved is not None and saved.get("hash") == content_hash(output)
 
     def verify_terminal(self) -> dict[str, bool]:
         """있는 D 종료 산출물마다 기록한 NEXT_ROUND 승인이 지금도 유효한지(8.7절 인계 파일을 읽는 쪽이 먼저 부른다)."""
         with self._memo_scope():
-            return {name: self._terminal_current(rid) for name, rid in self._terminal_files().items()}
+            return {name: self._terminal_current(name, rid) for name, rid in self._terminal_files().items()}

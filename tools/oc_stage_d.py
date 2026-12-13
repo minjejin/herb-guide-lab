@@ -78,6 +78,7 @@ if str(ROOT) not in sys.path:
 
 import numpy as np  # noqa: E402
 
+from herb_ai.core.composition import is_detected, substituted_rel  # noqa: E402
 from herb_ai.domain.literature import Publication  # noqa: E402
 from herb_ai.domain.round_d import FRESH_WEIGHT, INTENSITY, StageDInput  # noqa: E402
 from herb_ai.knowledge.catalogs import DATA_DIR  # noqa: E402
@@ -261,6 +262,7 @@ class Truth:
         fw = math.exp(float(np.mean([math.log(h.fresh_weight_g) for h in harvest])))
         mapping, _ = map_compounds(gcms, self.catalog, self.manual)
         conc: dict[str, dict[str, float]] = {}
+        det: dict[str, set] = {}
         for g in gcms:
             if g.compound_raw not in mapping:
                 continue
@@ -268,12 +270,16 @@ class Truth:
             v = g.conc if (g.conc is not None and g.conc >= lod) else lod * self.lod_rep
             conc.setdefault(g.plant_id, {}).setdefault(mapping[g.compound_raw], 0.0)
             conc[g.plant_id][mapping[g.compound_raw]] += v
+            if is_detected(g.conc, g.lod):
+                det.setdefault(g.plant_id, set()).add(mapping[g.compound_raw])
         log_rel: dict[str, list[float]] = {}
         log_abs = []
-        for c in conc.values():
+        for pid, c in conc.items():
             tot = sum(c.values())
-            for k in self.targets:
-                log_rel.setdefault(k, []).append(math.log(max(c.get(k, 0.0) / tot * 100, self.lod_sub_rel)))
+            rel = {k: v / tot * 100 for k, v in c.items()}
+            for k in self.targets:   # 파이프라인과 같은 미검출 대체 규칙(herb_ai.core.composition)
+                log_rel.setdefault(k, []).append(math.log(substituted_rel(rel, k, det.get(pid, set()),
+                                                                          self.lod_sub_rel)))
             log_abs.append(math.log(sum(c.get(k, 0.0) for k in self.targets)))
         comp = {k: math.exp(float(np.mean(v))) for k, v in log_rel.items()}
         out = {"fw": fw, "comp": comp, "abs": math.exp(float(np.mean(log_abs))),

@@ -485,6 +485,10 @@ def desirability_array(d, d_ctrl, y, y_ctrl, floor: float, k: float, r: float, w
     return np.where(np.asarray(d_ctrl, dtype=float) == 0, np.nan, D)
 
 
+class UndefinedAromaScore(ValueError):
+    """목표 성분 수나 대조군 거리 때문에 향 점수를 정의할 수 없다."""
+
+
 def metrics_from(get_f: Callable[[str], np.ndarray], shape, snap: SurrogateSnapshot, form: PurposeForm,
                  d_input: StageDInput, exclude_lod_from_distance: bool) -> dict:
     """`predict_metrics`의 본체. get_f(결과)가 그 결과의 log 대비 표본(shape 모양)을 돌려준다. 결과 하나씩 불러
@@ -497,7 +501,7 @@ def metrics_from(get_f: Callable[[str], np.ndarray], shape, snap: SurrogateSnaps
     if missing:
         raise ValueError(f"대조군 조성 기준값이 없는 목표 성분: {missing}")
     if len(keys) < 2:
-        raise ValueError("향 거리를 계산할 목표 성분이 2개 미만이다")
+        raise UndefinedAromaScore("향 거리를 계산할 목표 성분이 2개 미만이다")
     s1, s2 = np.zeros(shape), np.zeros(shape)
     c1 = c2 = 0.0
     for k in keys:
@@ -522,7 +526,7 @@ def metrics_from(get_f: Callable[[str], np.ndarray], shape, snap: SurrogateSnaps
     d = np.sqrt(s2, out=s2)
     d_ctrl = math.sqrt(max(c2 - c1 * c1 / K, 0.0))
     if not d_ctrl > 0:
-        raise ValueError("대조군 기준 향 거리가 0이라 바람직도를 정의할 수 없다")
+        raise UndefinedAromaScore("대조군 기준 향 거리가 0이라 바람직도를 정의할 수 없다")
     y_ctrl = float(snap.control_baseline.fresh_weight_g)
     y = np.exp(get_f(FRESH_WEIGHT)) * y_ctrl
     I = np.exp(get_f(INTENSITY))

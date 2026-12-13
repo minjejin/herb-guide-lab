@@ -180,8 +180,15 @@ class Ledger:
             lines.append(canonical_json(e))
             prev = e["entry_hash"]
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        # 마지막 JSON 레코드가 유효해도 파일 끝 개행은 생략되어 있을 수 있다.
+        separator = ""
+        if es:
+            with self.path.open("rb") as tail:
+                tail.seek(-1, 2)
+                if tail.read(1) != b"\n":
+                    separator = "\n"
         with self.path.open("a", encoding="utf-8") as f:
-            f.write("".join(l + "\n" for l in lines))
+            f.write(separator + "".join(l + "\n" for l in lines))
         return prev
 
     # ------------------------------------------------------------ 게이트

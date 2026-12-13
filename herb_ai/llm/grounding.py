@@ -281,11 +281,6 @@ def _has_number(text: str | None, known_ids: _Iterable[str] = ()) -> bool:
     return bool(numbers_in(_strip_ids(text, known_ids)))
 
 
-def _on_grid(value: float, step: float, origin: float) -> bool:
-    r = (float(value) - float(origin)) / float(step)
-    return abs(r - round(r)) <= _GRID_TOL
-
-
 def _snap(value: float, step: float, origin: float) -> float:
     """간격 격자의 가장 가까운 점(처리 등록부가 저장하는 값, stage_d.space.snap과 같은 계산)."""
     v = round(float(origin) + round((float(value) - float(origin)) / float(step)) * float(step), 10)
@@ -320,7 +315,10 @@ def _mod_problem(m, arms: dict, factors: dict, rooms: set, allowed: set, point_c
     if _has_number(m.rationale, known):
         return "NUMBER_IN_RATIONALE"
     key, step, origin = f["setpoint_key"], float(f["step"]), float(f["origin"])
-    if not _on_grid(m.value, step, origin):
+    steps = (m.value - origin) / step
+    if not _math.isfinite(steps):   # 제안 값이 유한해도 간격으로 나누면 넘칠 수 있다
+        return "OUT_OF_RANGE"
+    if abs(steps - round(steps)) > _GRID_TOL:
         return "RESOLUTION"          # 반올림해 주지 않고 버린다
     point = {k: float(v) for k, v in (arm.get("point") or {}).items()}
     if abs(float(m.value) - point.get(key, origin)) < step / 2:
@@ -461,7 +459,11 @@ def _number_owner_ok(number_id: str, p: dict, statement: str, arm_of: dict) -> b
     if owner == own or metric.endswith(f"_{own}"):
         return True
     other = arm_of.get(owner)
-    return other is None or owner in statement or other in statement
+    if other is None:
+        return True
+    # R2-CAN2가 R2-CAN을 인용한 것으로 처리되지 않도록 ID 양 끝을 확인한다.
+    token = rf"(?<![A-Za-z0-9_])(?:{_re.escape(owner)}|{_re.escape(other)})(?![A-Za-z0-9_])"
+    return _re.search(token, statement) is not None
 
 
 def check_round_judgments(draft, python: dict[str, dict], allowed_ids: set[str], numbers: dict[str, float]):
@@ -490,7 +492,7 @@ def check_round_judgments(draft, python: dict[str, dict], allowed_ids: set[str],
         elif (r.judgment, r.acceptance_status, r.comparison) != (
                 p["judgment"], p["acceptance_status"], p.get("comparison")):
             c = "JUDGMENT_MISMATCH"
-        elif r.feedback_to_agent2 is None or r.statement is None:
+        elif r.feedback_to_agent2 is None or not (r.statement or "").strip():
             c = "MISSING_FIELD"
         elif p.get("combination") and any(x in set(p.get("attribution_ids") or ()) for x in ids):
             c = "ATTRIBUTION_IN_COMBINATION"   # 조합 처리의 결과를 개별 요인의 C 효과로 돌림
@@ -498,9 +500,9 @@ def check_round_judgments(draft, python: dict[str, dict], allowed_ids: set[str],
             c = "UNKNOWN_ID"
         elif any(x not in set(p.get("evidence_ids") or ()) for x in ids):
             c = "NOT_OWN_EVIDENCE"             # 다른 처리(또는 다른 요인)의 ID
-        elif r.judgment != "UNDETERMINED" and not ev:
+        elif r.judgment != "UNDETERMINED" and not any(x.startswith("EFF-D:") for x in ev):
             c = "NO_EVIDENCE"
-        elif not ce and "없음" not in r.statement:
+        elif not ce and "반대 근거 없음" not in r.statement:
             c = "COUNTER_EVIDENCE_NOT_STATED"
         elif any(i not in numbers for i in cited):
             c = "UNKNOWN_NUMBER_ID"

@@ -29,7 +29,7 @@ from herb_ai.domain.round_d import (
 from herb_ai.stage_d import space as sp
 from herb_ai.stage_d.stats import t_quantile_exact
 from herb_ai.stage_d.surrogate import (
-    BELIEVER_UNITS, condition_on, draw_coefficients, metrics_from, phi, point_z, predict_metrics, refit,
+    BELIEVER_UNITS, UndefinedAromaScore, condition_on, draw_coefficients, metrics_from, phi, point_z, predict_metrics, refit,
     sample_seed_rng, typical_m,
 )
 
@@ -301,11 +301,12 @@ def second_candidate(snap: SurrogateSnapshot, first: CandidateScore, points: lis
                      space: SearchSpace, form: PurposeForm, d_input: StageDInput, mode: str, *,
                      incumbent_point: dict[str, float], measured: list[dict] | None = None,
                      blocked: list[list[str]] | None = None, conservative: bool = False, mde: float | None = None,
-                     lod_rel_pct: float | None = None) -> CandidateScore | None:
+                     lod_rel_pct: float | None = None, original_scores: list[CandidateScore] | None = None
+                     ) -> CandidateScore | None:
     """현 최적이 대조군일 때 두 번째 후보 CAN2(6.4절). 첫 후보에 사후 평균을 단위 2개 잡음으로 가상 관측해 넣고
     (kriging believer, `surrogate.condition_on`) 같은 규칙으로 다시 고른다. 첫 후보와 정규화 거리가
     min_new_distance(예시 0.05) 미만인 점은 DUPLICATE로 막는다. 돌려주는 점수는 원래 스냅숏으로 다시 채점한 값이다
-    (원장 예측과 같은 모형)."""
+    (원장 예측과 같은 모형). 보수 모드에서는 가상 관측 전후 모두 사후 sd 기준을 통과해야 한다."""
     if first is None:
         return None
     snap2 = condition_on(snap, first.point, BELIEVER_UNITS)
@@ -317,6 +318,13 @@ def second_candidate(snap: SurrogateSnapshot, first: CandidateScore, points: lis
                 blocked[i] = [f for f in sp.FILTERS if f in set(blocked[i]) | {"DUPLICATE"}]
     scores2 = score_points(snap2, points, incumbent_point, space, form, d_input, measured=measured, blocked=blocked,
                            mde=mde, lod_rel_pct=lod_rel_pct, mode="CONSERVATIVE" if conservative else "NORMAL")
+    if conservative:
+        # 첫 후보의 가상 관측으로만 불확실성이 줄어든 점은 실제로는 아직 부적격이다.
+        if original_scores is None:
+            original_scores = score_points(snap, points, incumbent_point, space, form, d_input, measured=measured,
+                                           blocked=blocked, mode="CONSERVATIVE")
+        allowed = {tuple(sorted(s.point.items())) for s in _pool(original_scores, True, d_input.posterior_sd_flag)}
+        scores2 = [s for s in scores2 if tuple(sorted(s.point.items())) in allowed]
     pick = choose(scores2, mode, d_input.stop, conservative=conservative, sd_max=d_input.posterior_sd_flag)
     if pick is None:
         return None
@@ -381,7 +389,12 @@ def sensitivity(snap: SurrogateSnapshot, points: list[dict[str, float]], chosen:
     else:
         _record("LAB_PLUS_LITERATURE", None, "NOT_AVAILABLE")
     if snap.lod_bound:
-        _record("LOD_EXCLUDED", _pick(snap, exclude_lod_from_distance=True))
+        try:
+            _record("LOD_EXCLUDED", _pick(snap, exclude_lod_from_distance=True))
+        except UndefinedAromaScore as exc:
+            # 표시용 검사만 정의되지 않은 경우 본 채점과 다른 민감도 결과를 보존한다.
+            _record("LOD_EXCLUDED", None, "NOT_AVAILABLE")
+            out["checks"][-1]["reason"] = str(exc)
     else:
         _record("LOD_EXCLUDED", None, "NOT_AVAILABLE")
     out["sensitive"] = any(c["status"] in ("CHANGED", "MODEL_FAILED", "NO_CANDIDATE") for c in out["checks"])
@@ -531,7 +544,8 @@ def propose_candidates(snap: SurrogateSnapshot, space: SearchSpace, form: Purpos
         if incumbent_status == "CONTROL":
             second = second_candidate(snap, first, points, space, form, d_input, mode,
                                       incumbent_point=incumbent_point, measured=measured, blocked=blocked,
-                                      conservative=conservative, mde=mde, lod_rel_pct=lod_rel_pct)
+                                      conservative=conservative, mde=mde, lod_rel_pct=lod_rel_pct,
+                                      original_scores=scores)
             if second is None:
                 trace.append("두 번째 후보(CAN2)를 고르지 못했다")
             else:

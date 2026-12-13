@@ -51,7 +51,7 @@ def on_step(value: float, step: float, origin: float) -> bool:
     if not step > 0:
         raise ValueError("설정 간격은 0보다 커야 한다")
     r = (float(value) - float(origin)) / float(step)
-    return abs(r - round(r)) <= _STEP_TOL
+    return math.isfinite(r) and abs(r - round(r)) <= _STEP_TOL
 
 
 def snap(value: float, step: float, origin: float) -> float:
@@ -422,7 +422,8 @@ def extrapolation(point: dict[str, float], space: SearchSpace, measured: list[di
         zm = np.zeros((1, len(space.dimensions)))
     if zm.shape[1] == 0:
         return 0.0
-    return float(np.min(np.linalg.norm(zm - z, axis=1)))
+    # 범위를 벗어난 큰 유한값도 제곱 오버플로 없이 필터 결과를 남긴다.
+    return float(np.min(np.hypot.reduce(zm - z, axis=1)))
 
 
 def changed_factors(point: dict[str, float], reference: dict[str, float], space: SearchSpace) -> int:

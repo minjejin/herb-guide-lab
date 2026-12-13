@@ -16,6 +16,7 @@ from statistics import NormalDist
 
 import numpy as np
 
+from herb_ai.core.composition import substituted_rel
 from herb_ai.domain.purpose import PurposeForm
 from herb_ai.domain.round1 import ConditionResult, EffectEstimate, ExpectedOutcome, Round1Design, Round1Input
 from herb_ai.knowledge.criteria import EvidenceTable
@@ -83,7 +84,9 @@ def desirability(d: float | None, d_ctrl: float | None, y: float | None, y_ctrl:
 def analyze_condition(cond_id: str, plant_rows: list[dict], design: Round1Design, table: EvidenceTable,
                       form: PurposeForm, inp: Round1Input, planned_samples: int, lod_sub: float
                       ) -> ConditionResult:
-    """plant_rows: {"run", "plant_id", "shelf", "T", "S", "R", "fw", "rel": {성분: %}}."""
+    """plant_rows: {"run", "plant_id", "shelf", "T", "S", "R", "fw", "rel": {성분: %}, "detected": [성분](선택)}.
+    미검출 대체는 `herb_ai.core.composition.substituted_rel`(검출값은 그대로, 미검출은 고정 대체값 lod_sub,
+    detected가 없는 구형 행은 max(측정값, lod_sub))이다."""
     cond = next(c for c in design.conditions if c.condition_id == cond_id)
     targets = {c.compound_id: c.target_pct for c in form.target_aroma.compounds}
     bundles = {b.bundle_id: b for b in table.bundles}
@@ -97,8 +100,8 @@ def analyze_condition(cond_id: str, plant_rows: list[dict], design: Round1Design
         if o == "FRESH_WEIGHT":
             rows = [{"y": math.log(r["fw"]), **{k: r[k] for k in "TSR"}} for r in plant_rows if r["fw"]]
         else:
-            rows = [{"y": math.log(max(r["rel"].get(o, 0.0), lod_sub)), **{k: r[k] for k in "TSR"}}
-                    for r in sampled]
+            rows = [{"y": math.log(substituted_rel(r["rel"], o, r.get("detected"), lod_sub)),
+                     **{k: r[k] for k in "TSR"}} for r in sampled]
         b, ci, n, df = fit_treatment(rows)
         lit = [bundles[i] for i in cond.bundle_ids if bundles[i].outcome.split("@")[0] == o]
         lit_dir = None
@@ -122,7 +125,8 @@ def analyze_condition(cond_id: str, plant_rows: list[dict], design: Round1Design
     arm = {}
     for T in (0, 1):
         rs = [r for r in plant_rows if r["T"] == T]
-        comp = {k: _geo([max(r["rel"].get(k, 0.0), lod_sub) for r in rs if r["rel"]]) for k in targets}
+        comp = {k: _geo([substituted_rel(r["rel"], k, r.get("detected"), lod_sub) for r in rs if r["rel"]])
+                for k in targets}
         comp = {k: v for k, v in comp.items() if v}
         arm[T] = (_aitchison(comp, targets), _geo([r["fw"] for r in rs if r["fw"]]))
     (dc, yc), (dt, yt) = arm[0], arm[1]
