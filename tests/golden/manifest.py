@@ -29,6 +29,7 @@ import difflib
 import hashlib
 import json
 import platform
+import re
 from pathlib import Path
 
 import numpy
@@ -294,3 +295,97 @@ def compare(expected: dict, actual: dict) -> list[str]:
             out += [f"{key}: 값이 다르다"] + _text_diff(key, json.dumps(a, ensure_ascii=False, indent=1),
                                                     json.dumps(b, ensure_ascii=False, indent=1))
     return out
+
+
+# ------------------------------------------------------------------ 보조 기록기 공통(간결화 계획 4.1, SP-01)
+# 변조 행렬(`tamper.py`), 검수지 변조 행렬(`sheets.py`), 명령줄 행렬(`cli_matrix.py`)이 함께 쓴다. 기록 결과에는 시각·절대
+# 경로·객체 주소 같은 환경 값이 남지 않아야 한다(두 번 돌린 결과가 바이트로 같아야 한다).
+
+_ADDRESS = re.compile(r"0x[0-9a-fA-F]{6,}")        # 객체 기본 repr의 메모리 주소
+
+
+def exc_label(e: BaseException) -> str:
+    """잡히지 않고 올라온 예외를 관찰값으로 남기는 꼴(형 이름만)."""
+    return f"EXC:{type(e).__name__}"
+
+
+def scrub(text: str, root: Path) -> str:
+    """문자열 안의 작업 폴더 절대 경로를 `<ROOT>`로, 객체 주소를 `0x?`로 바꾼다."""
+    root = Path(root)
+    for needle in sorted({str(root.resolve()), str(root), root.as_posix()}, key=len, reverse=True):
+        text = text.replace(needle, "<ROOT>")
+    return _ADDRESS.sub("0x?", text)
+
+
+def assert_no_root(value, root: Path, label: str) -> None:
+    """기록 결과(JSON으로 덤프한 문자열)에 작업 폴더 절대 경로가 남았으면 실패한다."""
+    text = json.dumps(value, ensure_ascii=False)
+    root = Path(root)
+    for needle in {str(root), str(root.resolve()), root.as_posix()}:
+        if needle in text:
+            raise GoldenError(f"{label}: 기록에 절대 경로가 남았다")
+
+
+def build_end_state(name: str, root: Path, hook: Hook | None = None) -> list[list[str]]:
+    """시나리오를 고정 시계에서 root(비어 있거나 없는 폴더)에 돌려 끝 상태만 만든다(manifest 관찰은 하지 않는다).
+    돌려주는 값은 시나리오가 기대한 거부 목록이다."""
+    root = Path(root)
+    if root.exists() and any(root.iterdir()):
+        raise GoldenError(f"시나리오 폴더가 비어 있지 않다: {root}")
+    root.mkdir(parents=True, exist_ok=True)
+    with frozen_clock():
+        return SCENARIOS[name](root, hook or Hook())
+
+
+def tree_digest(root: Path) -> str:
+    """폴더 전체(파일 해시와 빈 폴더)의 요약 해시. 보조 기록기가 출발 상태가 골든 끝 상태와 같은지 남기는 데 쓴다."""
+    files, dirs = tree(root)
+    return "sha256:" + hashlib.sha256(json.dumps([files, dirs], sort_keys=True).encode("utf-8")).hexdigest()
+
+
+def tree_changes(before: tuple[dict[str, str], list[str]], after: tuple[dict[str, str], list[str]]) -> dict[str, str]:
+    """`tree()` 두 결과의 차이: {상대 경로: 새 해시 | "삭제됨" | "빈 폴더 생김" | "빈 폴더 없어짐"}(경로 순)."""
+    (fa, da), (fb, db) = before, after
+    out = {k: fb.get(k, "삭제됨") for k in set(fa) | set(fb) if fa.get(k) != fb.get(k)}
+    out.update({d: "빈 폴더 생김" for d in set(db) - set(da)})
+    out.update({d: "빈 폴더 없어짐" for d in set(da) - set(db)})
+    return dict(sorted(out.items()))
+
+
+def recorder_header(recorder: str) -> dict:
+    """보조 기록기 결과의 머리. 비교하지 않는 정보 필드(`INFO_KEYS`)와 환경 버전(`ENV_KEYS`, 따로 비교)."""
+    return {"recorder": recorder, "baseline_commit": BASELINE_COMMIT, "product_code": product_state(),
+            "environment": environment()}
+
+
+def diff_values(expected, actual, path: str = "$", out: list[str] | None = None, limit: int = 400) -> list[str]:
+    """두 JSON 값의 차이를 경로별 한 줄로(앞 limit줄). dict는 키별, 같은 길이 list는 원소별로 내려간다."""
+    out = [] if out is None else out
+    if len(out) >= limit or expected == actual:
+        return out
+    if isinstance(expected, dict) and isinstance(actual, dict):
+        for k in dict.fromkeys(list(expected) + list(actual)):
+            if k not in actual:
+                out.append(f"{path}.{k}: 없어짐")
+            elif k not in expected:
+                out.append(f"{path}.{k}: 새로 생김 {json.dumps(actual[k], ensure_ascii=False)[:200]}")
+            else:
+                diff_values(expected[k], actual[k], f"{path}.{k}", out, limit)
+            if len(out) >= limit:
+                break
+        return out
+    if isinstance(expected, list) and isinstance(actual, list) and len(expected) == len(actual):
+        for i, (a, b) in enumerate(zip(expected, actual)):
+            diff_values(a, b, f"{path}[{i}]", out, limit)
+            if len(out) >= limit:
+                break
+        return out
+    out.append(f"{path}: 기대 {json.dumps(expected, ensure_ascii=False)[:300]} / 실제 "
+               f"{json.dumps(actual, ensure_ascii=False)[:300]}")
+    return out
+
+
+def compare_recorder(expected: dict, actual: dict) -> list[str]:
+    """보조 기록기 결과 비교(정보 필드 제외). 같으면 빈 목록."""
+    strip = lambda d: {k: v for k, v in d.items() if k not in INFO_KEYS}   # noqa: E731
+    return diff_values(strip(expected), strip(actual))

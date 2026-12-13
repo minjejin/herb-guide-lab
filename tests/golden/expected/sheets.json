@@ -1,0 +1,6261 @@
+{
+ "recorder": "sheets",
+ "baseline_commit": "58d9997",
+ "product_code": {
+  "head": "fb7a3fc7f13177f96e4abdf84e2d11513f6bd273",
+  "matches_baseline": true,
+  "changed": []
+ },
+ "environment": {
+  "python": "3.13.18",
+  "numpy": "2.5.3",
+  "pydantic": "2.13.5",
+  "pydantic_core": "2.46.5",
+  "blas_core": "SkylakeX",
+  "blas": "scipy-openblas 0.3.34.106.0",
+  "blas_config": "OpenBLAS 0.3.34.106.0  USE64BITINT DYNAMIC_ARCH NO_AFFINITY Haswell MAX_THREADS=64",
+  "machine": "x86_64",
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz"
+ },
+ "scenario": "d_finalize",
+ "snapshots": {
+  "TARGET v1": "sha256:01f753c81ece733526c146bf93e00b3f95cc693c7905b038dd8e052632b4698e",
+  "TARGET v2": "sha256:18b5f020cd785c07fd4221fd0fc521f4b8f0bc2c9f0051ec201f50263745034c",
+  "TARGET v3": "sha256:06acd19815903e8699e23546eeed66506ce1e6218cedc29f767df1fac993e990",
+  "SCREENING v1": "sha256:db08b2bfc36167a6c6de02d48596a0cfcc686707b940abe845c0f0e321831fdd",
+  "EVIDENCE_TABLE v1": "sha256:3d2d9ae7822d3781ec0185eaccea5b582575ad6a6de4302b0b1ca50e2fbdc340",
+  "EVIDENCE_TABLE v2": "sha256:19c1a6e1db99e219dad18ad5ac6b8d174d590c723b19821ab26cb2462b52a8b2",
+  "DESIGN v1": "sha256:b8e557ba942c712f8df0bb7ebfa1f15d4a613a28a295a86c22ba1af7b8318cc8",
+  "DESIGN v2": "sha256:cb3efa805e434dc49bca1fb7c22c51fa08f90020350751496aa15a3c527d4c3f",
+  "DESIGN v3": "sha256:e06a22d1847eb21d0fb1970c0d98a14a09db2586d9c2a2f070c4fdb1b3be7e21",
+  "OPERATION_EVENT v1": "sha256:15fffaa6ee40ec4b66544ee3c0a3f28f55f3ddcea405aa972e4ff3e9fc832628",
+  "OPERATION_EVENT v301": "sha256:d8200963be1d00d7490969ab73ecc0cf7ef70fdecd9ac908ecba06c7a5a811cd",
+  "DATA_LOCK v1": "sha256:5a5eba715d7d40cc151e2ae4d4a1358e4e67074e901741758d2a511d3e8d69be",
+  "DATA_LOCK v2": "sha256:5cc9bd41e0d8dcd746adbfc5875736a527f39337f52b5ae820bb9003cb42721c",
+  "INTERPRETATION v1": "sha256:b8828833607323031d6984584969b359c81e7eca4b5ad9493c520cb683bd5bf0",
+  "INTERPRETATION v2": "sha256:128a798c5e430596877fcab3b05d1d7883339d8c6526c61ad9fda83e050e264f",
+  "NEXT_ROUND v2": "sha256:5fc479e6d62aad46aa5856a723bebd64e5d544424b2e16cafb4f4cdb97ebe63c",
+  "NEXT_ROUND v3": "sha256:1135cba096255fd37508eb28ac2cea351ff9f024262b39c32813895bc85c7ede",
+  "end": "sha256:7244ad6e8eff9d827e17bc10be4d0210068a0fa8370e9c8cdf99550eae636c51"
+ },
+ "edit_keys": {
+  "TARGET v1": "accept_modifications",
+  "TARGET v2": "accept_modifications",
+  "TARGET v3": "accept_modifications",
+  "SCREENING v1": "decision_overrides",
+  "EVIDENCE_TABLE v1": "answer_edits",
+  "EVIDENCE_TABLE v2": "answer_edits",
+  "DESIGN v1": "accept_modifications",
+  "DESIGN v2": "accept_modifications",
+  "DESIGN v3": "accept_modifications",
+  "OPERATION_EVENT v1": "accept_modifications",
+  "OPERATION_EVENT v301": "accept_modifications",
+  "DATA_LOCK v1": "exclusions",
+  "DATA_LOCK v2": "exclusions",
+  "INTERPRETATION v1": "accept_modifications",
+  "INTERPRETATION v2": "accept_modifications",
+  "NEXT_ROUND v2": "accept_modifications",
+  "NEXT_ROUND v3": "accept_modifications"
+ },
+ "edit_keys2": {
+  "TARGET v1": "set_candidate_value",
+  "TARGET v2": "set_candidate_value",
+  "TARGET v3": "set_candidate_value",
+  "SCREENING v1": "set_candidate_value",
+  "EVIDENCE_TABLE v1": "duplicates",
+  "EVIDENCE_TABLE v2": "duplicates",
+  "DESIGN v1": "set_candidate_value",
+  "DESIGN v2": "set_candidate_value",
+  "DESIGN v3": "set_candidate_value",
+  "OPERATION_EVENT v1": "set_candidate_value",
+  "OPERATION_EVENT v301": "set_candidate_value",
+  "DATA_LOCK v1": "compound_mappings",
+  "DATA_LOCK v2": "compound_mappings",
+  "INTERPRETATION v1": "set_candidate_value",
+  "INTERPRETATION v2": "set_candidate_value",
+  "NEXT_ROUND v2": "set_candidate_value",
+  "NEXT_ROUND v3": "set_candidate_value"
+ },
+ "row_names": [
+  "none",
+  "decision_missing",
+  "reviewer_blank",
+  "reason_blank",
+  "kind_mismatch",
+  "version_mismatch",
+  "artifact_hash_changed",
+  "edits_not_dict",
+  "edits_unknown_key",
+  "edits_row_no_reason",
+  "edits_row_not_dict",
+  "edits_value_null",
+  "edits_value_empty_string",
+  "edits_value_string",
+  "edits_value_dict",
+  "edits_with_approved",
+  "rejected_no_reason",
+  "rejected_with_reason",
+  "override_not_bool",
+  "cultivar_decision_wrong",
+  "meta_field_error",
+  "flag_acks_not_list",
+  "meta_target_not_string",
+  "awe_no_edits",
+  "awe_no_reason",
+  "edits_unknown_key_not_list",
+  "edits_second_key_no_reason",
+  "edits_reason_then_not_list",
+  "meta_option_missing",
+  "edits_valid",
+  "decision_missing+reviewer_blank",
+  "reviewer_blank+kind_mismatch",
+  "version_mismatch+artifact_hash_changed",
+  "artifact_hash_changed+edits_not_dict",
+  "edits_not_dict+rejected_no_reason",
+  "edits_unknown_key+override_not_bool",
+  "edits_value_string+override_not_bool",
+  "edits_row_no_reason+rejected_no_reason",
+  "rejected_no_reason+override_not_bool",
+  "edits_with_approved+cultivar_decision_wrong",
+  "cultivar_decision_wrong+meta_field_error",
+  "artifact_hash_changed+meta_field_error",
+  "rejected_with_reason+reason_blank",
+  "edits_with_approved+rejected_no_reason",
+  "awe_no_edits+override_not_bool",
+  "override_not_bool+cultivar_decision_wrong",
+  "edits_row_no_reason+meta_field_error",
+  "meta_option_missing+edits_valid",
+  "edits_valid+reason_blank"
+ ],
+ "rows": [
+  [
+   "TARGET v1",
+   "none",
+   "OK",
+   "APR-000002 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:b625c9b13418b48e4fb6e8680328a580631e3617d2c3b62c0cd15b6270f0b2ea",
+    "p/reviews.json": "sha256:a0ba2ad5ae7b65360d9602729a037f034cd30f1b4808b58892c93aec49ea0fe2"
+   }
+  ],
+  [
+   "TARGET v1",
+   "decision_missing",
+   "StageError",
+   "decision이 비었거나 잘못되었다",
+   {}
+  ],
+  [
+   "TARGET v1",
+   "reviewer_blank",
+   "StageError",
+   "reviewer가 비었다",
+   {}
+  ],
+  [
+   "TARGET v1",
+   "reason_blank",
+   "OK",
+   "APR-000002 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:b625c9b13418b48e4fb6e8680328a580631e3617d2c3b62c0cd15b6270f0b2ea",
+    "p/reviews.json": "sha256:a0ba2ad5ae7b65360d9602729a037f034cd30f1b4808b58892c93aec49ea0fe2"
+   }
+  ],
+  [
+   "TARGET v1",
+   "kind_mismatch",
+   "StageError",
+   "검수지의 종류와 버전이 맞지 않는다",
+   {}
+  ],
+  [
+   "TARGET v1",
+   "version_mismatch",
+   "StageError",
+   "검수지의 종류와 버전이 맞지 않는다",
+   {}
+  ],
+  [
+   "TARGET v1",
+   "artifact_hash_changed",
+   "StageError",
+   "검수지를 만든 뒤 산출물이 바뀌었다. 검수지를 다시 만든다",
+   {}
+  ],
+  [
+   "TARGET v1",
+   "edits_not_dict",
+   "StageError",
+   "edits 형식이 잘못되었다",
+   {}
+  ],
+  [
+   "TARGET v1",
+   "edits_unknown_key",
+   "StageError",
+   "TARGET에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "TARGET v1",
+   "edits_row_no_reason",
+   "StageError",
+   "TARGET에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "TARGET v1",
+   "edits_row_not_dict",
+   "StageError",
+   "TARGET에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "TARGET v1",
+   "edits_value_null",
+   "OK",
+   "APR-000002 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:b625c9b13418b48e4fb6e8680328a580631e3617d2c3b62c0cd15b6270f0b2ea",
+    "p/reviews.json": "sha256:a0ba2ad5ae7b65360d9602729a037f034cd30f1b4808b58892c93aec49ea0fe2"
+   }
+  ],
+  [
+   "TARGET v1",
+   "edits_value_empty_string",
+   "OK",
+   "APR-000002 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:b625c9b13418b48e4fb6e8680328a580631e3617d2c3b62c0cd15b6270f0b2ea",
+    "p/reviews.json": "sha256:a0ba2ad5ae7b65360d9602729a037f034cd30f1b4808b58892c93aec49ea0fe2"
+   }
+  ],
+  [
+   "TARGET v1",
+   "edits_value_string",
+   "StageError",
+   "TARGET에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "TARGET v1",
+   "edits_value_dict",
+   "StageError",
+   "TARGET에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "TARGET v1",
+   "edits_with_approved",
+   "StageError",
+   "수정 내용이 있으면 decision은 APPROVED_WITH_EDITS다",
+   {}
+  ],
+  [
+   "TARGET v1",
+   "rejected_no_reason",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "TARGET v1",
+   "rejected_with_reason",
+   "OK",
+   "APR-000002 REJECTED",
+   {
+    "p/audit.jsonl": "sha256:869fe7ffa6bc35a8c0600ad9d86c7971f5721d9eed7d4b9533e35b6039605e2a",
+    "p/reviews.json": "sha256:abade13fde31de208fbf27e03670c045bc8bbc68e92827d0697e248db40c1302"
+   }
+  ],
+  [
+   "TARGET v1",
+   "override_not_bool",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "TARGET v1",
+   "cultivar_decision_wrong",
+   "StageError",
+   "품종 결정은 TARGET v3에서만 한다",
+   {}
+  ],
+  [
+   "TARGET v1",
+   "meta_field_error",
+   "StageError",
+   "다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다",
+   {}
+  ],
+  [
+   "TARGET v1",
+   "flag_acks_not_list",
+   "StageError",
+   "다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다",
+   {}
+  ],
+  [
+   "TARGET v1",
+   "meta_target_not_string",
+   "StageError",
+   "다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다",
+   {}
+  ],
+  [
+   "TARGET v1",
+   "awe_no_edits",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "TARGET v1",
+   "awe_no_reason",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "TARGET v1",
+   "edits_unknown_key_not_list",
+   "StageError",
+   "TARGET에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "TARGET v1",
+   "edits_second_key_no_reason",
+   "StageError",
+   "TARGET에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "TARGET v1",
+   "edits_reason_then_not_list",
+   "StageError",
+   "TARGET에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "TARGET v1",
+   "meta_option_missing",
+   "OK",
+   "APR-000002 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:b625c9b13418b48e4fb6e8680328a580631e3617d2c3b62c0cd15b6270f0b2ea",
+    "p/reviews.json": "sha256:a0ba2ad5ae7b65360d9602729a037f034cd30f1b4808b58892c93aec49ea0fe2"
+   }
+  ],
+  [
+   "TARGET v1",
+   "edits_valid",
+   "StageError",
+   "TARGET에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "TARGET v1",
+   "decision_missing+reviewer_blank",
+   "StageError",
+   "decision이 비었거나 잘못되었다",
+   {}
+  ],
+  [
+   "TARGET v1",
+   "reviewer_blank+kind_mismatch",
+   "StageError",
+   "reviewer가 비었다",
+   {}
+  ],
+  [
+   "TARGET v1",
+   "version_mismatch+artifact_hash_changed",
+   "StageError",
+   "검수지의 종류와 버전이 맞지 않는다",
+   {}
+  ],
+  [
+   "TARGET v1",
+   "artifact_hash_changed+edits_not_dict",
+   "StageError",
+   "검수지를 만든 뒤 산출물이 바뀌었다. 검수지를 다시 만든다",
+   {}
+  ],
+  [
+   "TARGET v1",
+   "edits_not_dict+rejected_no_reason",
+   "StageError",
+   "edits 형식이 잘못되었다",
+   {}
+  ],
+  [
+   "TARGET v1",
+   "edits_unknown_key+override_not_bool",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "TARGET v1",
+   "edits_value_string+override_not_bool",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "TARGET v1",
+   "edits_row_no_reason+rejected_no_reason",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "TARGET v1",
+   "rejected_no_reason+override_not_bool",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "TARGET v1",
+   "edits_with_approved+cultivar_decision_wrong",
+   "StageError",
+   "수정 내용이 있으면 decision은 APPROVED_WITH_EDITS다",
+   {}
+  ],
+  [
+   "TARGET v1",
+   "cultivar_decision_wrong+meta_field_error",
+   "StageError",
+   "품종 결정은 TARGET v3에서만 한다",
+   {}
+  ],
+  [
+   "TARGET v1",
+   "artifact_hash_changed+meta_field_error",
+   "StageError",
+   "검수지를 만든 뒤 산출물이 바뀌었다. 검수지를 다시 만든다",
+   {}
+  ],
+  [
+   "TARGET v1",
+   "rejected_with_reason+reason_blank",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "TARGET v1",
+   "edits_with_approved+rejected_no_reason",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "TARGET v1",
+   "awe_no_edits+override_not_bool",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "TARGET v1",
+   "override_not_bool+cultivar_decision_wrong",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "TARGET v1",
+   "edits_row_no_reason+meta_field_error",
+   "StageError",
+   "다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다",
+   {}
+  ],
+  [
+   "TARGET v1",
+   "meta_option_missing+edits_valid",
+   "StageError",
+   "TARGET에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "TARGET v1",
+   "edits_valid+reason_blank",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "TARGET v2",
+   "none",
+   "OK",
+   "APR-000005 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:dbc9129a9f085ce573242165d98562955e110eded86b0907efa7d1003ed34b79",
+    "p/reviews.json": "sha256:17484d93ebd48a2396ff1f178e843541111110cb18b773dabedd586acb4c8418"
+   }
+  ],
+  [
+   "TARGET v2",
+   "decision_missing",
+   "StageError",
+   "decision이 비었거나 잘못되었다",
+   {}
+  ],
+  [
+   "TARGET v2",
+   "reviewer_blank",
+   "StageError",
+   "reviewer가 비었다",
+   {}
+  ],
+  [
+   "TARGET v2",
+   "reason_blank",
+   "StageError",
+   "판정이 어려움·근거 부족인 품종 ['Genovese']: 진행하려면 override_feasibility와 사유가 필요하다",
+   {}
+  ],
+  [
+   "TARGET v2",
+   "kind_mismatch",
+   "StageError",
+   "검수지의 종류와 버전이 맞지 않는다",
+   {}
+  ],
+  [
+   "TARGET v2",
+   "version_mismatch",
+   "StageError",
+   "검수지의 종류와 버전이 맞지 않는다",
+   {}
+  ],
+  [
+   "TARGET v2",
+   "artifact_hash_changed",
+   "StageError",
+   "검수지를 만든 뒤 산출물이 바뀌었다. 검수지를 다시 만든다",
+   {}
+  ],
+  [
+   "TARGET v2",
+   "edits_not_dict",
+   "StageError",
+   "edits 형식이 잘못되었다",
+   {}
+  ],
+  [
+   "TARGET v2",
+   "edits_unknown_key",
+   "StageError",
+   "TARGET에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "TARGET v2",
+   "edits_row_no_reason",
+   "StageError",
+   "TARGET에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "TARGET v2",
+   "edits_row_not_dict",
+   "StageError",
+   "TARGET에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "TARGET v2",
+   "edits_value_null",
+   "OK",
+   "APR-000005 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:dbc9129a9f085ce573242165d98562955e110eded86b0907efa7d1003ed34b79",
+    "p/reviews.json": "sha256:17484d93ebd48a2396ff1f178e843541111110cb18b773dabedd586acb4c8418"
+   }
+  ],
+  [
+   "TARGET v2",
+   "edits_value_empty_string",
+   "OK",
+   "APR-000005 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:dbc9129a9f085ce573242165d98562955e110eded86b0907efa7d1003ed34b79",
+    "p/reviews.json": "sha256:17484d93ebd48a2396ff1f178e843541111110cb18b773dabedd586acb4c8418"
+   }
+  ],
+  [
+   "TARGET v2",
+   "edits_value_string",
+   "StageError",
+   "TARGET에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "TARGET v2",
+   "edits_value_dict",
+   "StageError",
+   "TARGET에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "TARGET v2",
+   "edits_with_approved",
+   "StageError",
+   "수정 내용이 있으면 decision은 APPROVED_WITH_EDITS다",
+   {}
+  ],
+  [
+   "TARGET v2",
+   "rejected_no_reason",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "TARGET v2",
+   "rejected_with_reason",
+   "OK",
+   "APR-000005 REJECTED",
+   {
+    "p/audit.jsonl": "sha256:6c0744743c6881dc0ad5d1d41ff10e34b26f24458b271037fedea151702ba47b",
+    "p/reviews.json": "sha256:7a956b86a74e52964ab9a8706fbbe64ad3929d57fca55d1ef623ad84a48803f7"
+   }
+  ],
+  [
+   "TARGET v2",
+   "override_not_bool",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "TARGET v2",
+   "cultivar_decision_wrong",
+   "StageError",
+   "품종 결정은 TARGET v3에서만 한다",
+   {}
+  ],
+  [
+   "TARGET v2",
+   "meta_field_error",
+   "StageError",
+   "다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다",
+   {}
+  ],
+  [
+   "TARGET v2",
+   "flag_acks_not_list",
+   "StageError",
+   "다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다",
+   {}
+  ],
+  [
+   "TARGET v2",
+   "meta_target_not_string",
+   "StageError",
+   "다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다",
+   {}
+  ],
+  [
+   "TARGET v2",
+   "awe_no_edits",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "TARGET v2",
+   "awe_no_reason",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "TARGET v2",
+   "edits_unknown_key_not_list",
+   "StageError",
+   "TARGET에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "TARGET v2",
+   "edits_second_key_no_reason",
+   "StageError",
+   "TARGET에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "TARGET v2",
+   "edits_reason_then_not_list",
+   "StageError",
+   "TARGET에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "TARGET v2",
+   "meta_option_missing",
+   "OK",
+   "APR-000005 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:dbc9129a9f085ce573242165d98562955e110eded86b0907efa7d1003ed34b79",
+    "p/reviews.json": "sha256:17484d93ebd48a2396ff1f178e843541111110cb18b773dabedd586acb4c8418"
+   }
+  ],
+  [
+   "TARGET v2",
+   "edits_valid",
+   "StageError",
+   "TARGET에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "TARGET v2",
+   "decision_missing+reviewer_blank",
+   "StageError",
+   "decision이 비었거나 잘못되었다",
+   {}
+  ],
+  [
+   "TARGET v2",
+   "reviewer_blank+kind_mismatch",
+   "StageError",
+   "reviewer가 비었다",
+   {}
+  ],
+  [
+   "TARGET v2",
+   "version_mismatch+artifact_hash_changed",
+   "StageError",
+   "검수지의 종류와 버전이 맞지 않는다",
+   {}
+  ],
+  [
+   "TARGET v2",
+   "artifact_hash_changed+edits_not_dict",
+   "StageError",
+   "검수지를 만든 뒤 산출물이 바뀌었다. 검수지를 다시 만든다",
+   {}
+  ],
+  [
+   "TARGET v2",
+   "edits_not_dict+rejected_no_reason",
+   "StageError",
+   "edits 형식이 잘못되었다",
+   {}
+  ],
+  [
+   "TARGET v2",
+   "edits_unknown_key+override_not_bool",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "TARGET v2",
+   "edits_value_string+override_not_bool",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "TARGET v2",
+   "edits_row_no_reason+rejected_no_reason",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "TARGET v2",
+   "rejected_no_reason+override_not_bool",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "TARGET v2",
+   "edits_with_approved+cultivar_decision_wrong",
+   "StageError",
+   "수정 내용이 있으면 decision은 APPROVED_WITH_EDITS다",
+   {}
+  ],
+  [
+   "TARGET v2",
+   "cultivar_decision_wrong+meta_field_error",
+   "StageError",
+   "품종 결정은 TARGET v3에서만 한다",
+   {}
+  ],
+  [
+   "TARGET v2",
+   "artifact_hash_changed+meta_field_error",
+   "StageError",
+   "검수지를 만든 뒤 산출물이 바뀌었다. 검수지를 다시 만든다",
+   {}
+  ],
+  [
+   "TARGET v2",
+   "rejected_with_reason+reason_blank",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "TARGET v2",
+   "edits_with_approved+rejected_no_reason",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "TARGET v2",
+   "awe_no_edits+override_not_bool",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "TARGET v2",
+   "override_not_bool+cultivar_decision_wrong",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "TARGET v2",
+   "edits_row_no_reason+meta_field_error",
+   "StageError",
+   "다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다",
+   {}
+  ],
+  [
+   "TARGET v2",
+   "meta_option_missing+edits_valid",
+   "StageError",
+   "TARGET에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "TARGET v2",
+   "edits_valid+reason_blank",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "TARGET v3",
+   "none",
+   "OK",
+   "APR-000009 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:9fd74b228ab58eb0c614bdebdcb29ed1ea2c49ca336511f8f289ad230999ed78",
+    "p/reviews.json": "sha256:dbdc81df9ab1d00a8054b3df56369274ebf1cbb9346f609750df1df204191af6"
+   }
+  ],
+  [
+   "TARGET v3",
+   "decision_missing",
+   "StageError",
+   "decision이 비었거나 잘못되었다",
+   {}
+  ],
+  [
+   "TARGET v3",
+   "reviewer_blank",
+   "StageError",
+   "reviewer가 비었다",
+   {}
+  ],
+  [
+   "TARGET v3",
+   "reason_blank",
+   "StageError",
+   "판정이 어려움·근거 부족인 품종 ['Genovese']: 진행하려면 override_feasibility와 사유가 필요하다",
+   {}
+  ],
+  [
+   "TARGET v3",
+   "kind_mismatch",
+   "StageError",
+   "검수지의 종류와 버전이 맞지 않는다",
+   {}
+  ],
+  [
+   "TARGET v3",
+   "version_mismatch",
+   "StageError",
+   "검수지의 종류와 버전이 맞지 않는다",
+   {}
+  ],
+  [
+   "TARGET v3",
+   "artifact_hash_changed",
+   "StageError",
+   "검수지를 만든 뒤 산출물이 바뀌었다. 검수지를 다시 만든다",
+   {}
+  ],
+  [
+   "TARGET v3",
+   "edits_not_dict",
+   "StageError",
+   "edits 형식이 잘못되었다",
+   {}
+  ],
+  [
+   "TARGET v3",
+   "edits_unknown_key",
+   "StageError",
+   "TARGET에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "TARGET v3",
+   "edits_row_no_reason",
+   "StageError",
+   "TARGET에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "TARGET v3",
+   "edits_row_not_dict",
+   "StageError",
+   "TARGET에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "TARGET v3",
+   "edits_value_null",
+   "OK",
+   "APR-000009 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:9fd74b228ab58eb0c614bdebdcb29ed1ea2c49ca336511f8f289ad230999ed78",
+    "p/reviews.json": "sha256:dbdc81df9ab1d00a8054b3df56369274ebf1cbb9346f609750df1df204191af6"
+   }
+  ],
+  [
+   "TARGET v3",
+   "edits_value_empty_string",
+   "OK",
+   "APR-000009 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:9fd74b228ab58eb0c614bdebdcb29ed1ea2c49ca336511f8f289ad230999ed78",
+    "p/reviews.json": "sha256:dbdc81df9ab1d00a8054b3df56369274ebf1cbb9346f609750df1df204191af6"
+   }
+  ],
+  [
+   "TARGET v3",
+   "edits_value_string",
+   "StageError",
+   "TARGET에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "TARGET v3",
+   "edits_value_dict",
+   "StageError",
+   "TARGET에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "TARGET v3",
+   "edits_with_approved",
+   "StageError",
+   "수정 내용이 있으면 decision은 APPROVED_WITH_EDITS다",
+   {}
+  ],
+  [
+   "TARGET v3",
+   "rejected_no_reason",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "TARGET v3",
+   "rejected_with_reason",
+   "OK",
+   "APR-000009 REJECTED",
+   {
+    "p/audit.jsonl": "sha256:3a50cf202131b607b8f75d7b4c9a62cf6d84baf599264b3f4d45125b9c535cc7",
+    "p/reviews.json": "sha256:09df830d7a61dbe44cf3332591fa630ccef90f96fbb113fd660a1810094cb8ea"
+   }
+  ],
+  [
+   "TARGET v3",
+   "override_not_bool",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "TARGET v3",
+   "cultivar_decision_wrong",
+   "StageError",
+   "cultivar_decision(CONFIRM / ADJUST_TARGET / STOP)이 필요하다",
+   {}
+  ],
+  [
+   "TARGET v3",
+   "meta_field_error",
+   "StageError",
+   "다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다",
+   {}
+  ],
+  [
+   "TARGET v3",
+   "flag_acks_not_list",
+   "StageError",
+   "다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다",
+   {}
+  ],
+  [
+   "TARGET v3",
+   "meta_target_not_string",
+   "StageError",
+   "다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다",
+   {}
+  ],
+  [
+   "TARGET v3",
+   "awe_no_edits",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "TARGET v3",
+   "awe_no_reason",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "TARGET v3",
+   "edits_unknown_key_not_list",
+   "StageError",
+   "TARGET에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "TARGET v3",
+   "edits_second_key_no_reason",
+   "StageError",
+   "TARGET에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "TARGET v3",
+   "edits_reason_then_not_list",
+   "StageError",
+   "TARGET에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "TARGET v3",
+   "meta_option_missing",
+   "OK",
+   "APR-000009 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:9fd74b228ab58eb0c614bdebdcb29ed1ea2c49ca336511f8f289ad230999ed78",
+    "p/reviews.json": "sha256:dbdc81df9ab1d00a8054b3df56369274ebf1cbb9346f609750df1df204191af6"
+   }
+  ],
+  [
+   "TARGET v3",
+   "edits_valid",
+   "StageError",
+   "TARGET에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "TARGET v3",
+   "decision_missing+reviewer_blank",
+   "StageError",
+   "decision이 비었거나 잘못되었다",
+   {}
+  ],
+  [
+   "TARGET v3",
+   "reviewer_blank+kind_mismatch",
+   "StageError",
+   "reviewer가 비었다",
+   {}
+  ],
+  [
+   "TARGET v3",
+   "version_mismatch+artifact_hash_changed",
+   "StageError",
+   "검수지의 종류와 버전이 맞지 않는다",
+   {}
+  ],
+  [
+   "TARGET v3",
+   "artifact_hash_changed+edits_not_dict",
+   "StageError",
+   "검수지를 만든 뒤 산출물이 바뀌었다. 검수지를 다시 만든다",
+   {}
+  ],
+  [
+   "TARGET v3",
+   "edits_not_dict+rejected_no_reason",
+   "StageError",
+   "edits 형식이 잘못되었다",
+   {}
+  ],
+  [
+   "TARGET v3",
+   "edits_unknown_key+override_not_bool",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "TARGET v3",
+   "edits_value_string+override_not_bool",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "TARGET v3",
+   "edits_row_no_reason+rejected_no_reason",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "TARGET v3",
+   "rejected_no_reason+override_not_bool",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "TARGET v3",
+   "edits_with_approved+cultivar_decision_wrong",
+   "StageError",
+   "수정 내용이 있으면 decision은 APPROVED_WITH_EDITS다",
+   {}
+  ],
+  [
+   "TARGET v3",
+   "cultivar_decision_wrong+meta_field_error",
+   "StageError",
+   "다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다",
+   {}
+  ],
+  [
+   "TARGET v3",
+   "artifact_hash_changed+meta_field_error",
+   "StageError",
+   "검수지를 만든 뒤 산출물이 바뀌었다. 검수지를 다시 만든다",
+   {}
+  ],
+  [
+   "TARGET v3",
+   "rejected_with_reason+reason_blank",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "TARGET v3",
+   "edits_with_approved+rejected_no_reason",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "TARGET v3",
+   "awe_no_edits+override_not_bool",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "TARGET v3",
+   "override_not_bool+cultivar_decision_wrong",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "TARGET v3",
+   "edits_row_no_reason+meta_field_error",
+   "StageError",
+   "다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다",
+   {}
+  ],
+  [
+   "TARGET v3",
+   "meta_option_missing+edits_valid",
+   "StageError",
+   "TARGET에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "TARGET v3",
+   "edits_valid+reason_blank",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "SCREENING v1",
+   "none",
+   "OK",
+   "APR-000003 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:26ee6878b6220887ee998cde33d5fca5ad5edd10fdd519e9d5488414402fc4bd",
+    "p/reviews.json": "sha256:11330cc694f76a78d5cdc1a6a0bba34a449fcce84614db1875b6563354d5e09a"
+   }
+  ],
+  [
+   "SCREENING v1",
+   "decision_missing",
+   "StageError",
+   "decision이 비었거나 잘못되었다",
+   {}
+  ],
+  [
+   "SCREENING v1",
+   "reviewer_blank",
+   "StageError",
+   "reviewer가 비었다",
+   {}
+  ],
+  [
+   "SCREENING v1",
+   "reason_blank",
+   "OK",
+   "APR-000003 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:26ee6878b6220887ee998cde33d5fca5ad5edd10fdd519e9d5488414402fc4bd",
+    "p/reviews.json": "sha256:11330cc694f76a78d5cdc1a6a0bba34a449fcce84614db1875b6563354d5e09a"
+   }
+  ],
+  [
+   "SCREENING v1",
+   "kind_mismatch",
+   "StageError",
+   "검수지의 종류와 버전이 맞지 않는다",
+   {}
+  ],
+  [
+   "SCREENING v1",
+   "version_mismatch",
+   "StageError",
+   "검수지의 종류와 버전이 맞지 않는다",
+   {}
+  ],
+  [
+   "SCREENING v1",
+   "artifact_hash_changed",
+   "StageError",
+   "검수지를 만든 뒤 산출물이 바뀌었다. 검수지를 다시 만든다",
+   {}
+  ],
+  [
+   "SCREENING v1",
+   "edits_not_dict",
+   "StageError",
+   "edits 형식이 잘못되었다",
+   {}
+  ],
+  [
+   "SCREENING v1",
+   "edits_unknown_key",
+   "StageError",
+   "검수지에 허용되지 않은 수정 항목이 있다",
+   {}
+  ],
+  [
+   "SCREENING v1",
+   "edits_row_no_reason",
+   "StageError",
+   "수정 항목마다 사유가 필요하다",
+   {}
+  ],
+  [
+   "SCREENING v1",
+   "edits_row_not_dict",
+   "StageError",
+   "수정 항목마다 사유가 필요하다",
+   {}
+  ],
+  [
+   "SCREENING v1",
+   "edits_value_null",
+   "StageError",
+   "수정 항목은 목록으로 쓴다",
+   {}
+  ],
+  [
+   "SCREENING v1",
+   "edits_value_empty_string",
+   "StageError",
+   "수정 항목은 목록으로 쓴다",
+   {}
+  ],
+  [
+   "SCREENING v1",
+   "edits_value_string",
+   "StageError",
+   "수정 항목은 목록으로 쓴다",
+   {}
+  ],
+  [
+   "SCREENING v1",
+   "edits_value_dict",
+   "StageError",
+   "수정 항목은 목록으로 쓴다",
+   {}
+  ],
+  [
+   "SCREENING v1",
+   "edits_with_approved",
+   "StageError",
+   "수정 내용이 있으면 decision은 APPROVED_WITH_EDITS다",
+   {}
+  ],
+  [
+   "SCREENING v1",
+   "rejected_no_reason",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "SCREENING v1",
+   "rejected_with_reason",
+   "OK",
+   "APR-000003 REJECTED",
+   {
+    "p/audit.jsonl": "sha256:0f89116b2a3c6f7ca24e5fd3752fda14dcf6728299756eb86a717d8b34b7c0f3",
+    "p/reviews.json": "sha256:134f78acee222a02e379e91624d9ec7d14a040f058e9b654e87fd880704bc9b1"
+   }
+  ],
+  [
+   "SCREENING v1",
+   "override_not_bool",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "SCREENING v1",
+   "cultivar_decision_wrong",
+   "StageError",
+   "품종 결정은 TARGET v3에서만 한다",
+   {}
+  ],
+  [
+   "SCREENING v1",
+   "meta_field_error",
+   "StageError",
+   "다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다",
+   {}
+  ],
+  [
+   "SCREENING v1",
+   "flag_acks_not_list",
+   "StageError",
+   "다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다",
+   {}
+  ],
+  [
+   "SCREENING v1",
+   "meta_target_not_string",
+   "StageError",
+   "다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다",
+   {}
+  ],
+  [
+   "SCREENING v1",
+   "awe_no_edits",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "SCREENING v1",
+   "awe_no_reason",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "SCREENING v1",
+   "edits_unknown_key_not_list",
+   "StageError",
+   "검수지에 허용되지 않은 수정 항목이 있다",
+   {}
+  ],
+  [
+   "SCREENING v1",
+   "edits_second_key_no_reason",
+   "StageError",
+   "검수지에 허용되지 않은 수정 항목이 있다",
+   {}
+  ],
+  [
+   "SCREENING v1",
+   "edits_reason_then_not_list",
+   "StageError",
+   "검수지에 허용되지 않은 수정 항목이 있다",
+   {}
+  ],
+  [
+   "SCREENING v1",
+   "meta_option_missing",
+   "OK",
+   "APR-000003 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:26ee6878b6220887ee998cde33d5fca5ad5edd10fdd519e9d5488414402fc4bd",
+    "p/reviews.json": "sha256:11330cc694f76a78d5cdc1a6a0bba34a449fcce84614db1875b6563354d5e09a"
+   }
+  ],
+  [
+   "SCREENING v1",
+   "edits_valid",
+   "StageError",
+   "선별 수정이 잘못되었다: {'reason': '시험 사유(검수지 변조 행렬)'}",
+   {}
+  ],
+  [
+   "SCREENING v1",
+   "decision_missing+reviewer_blank",
+   "StageError",
+   "decision이 비었거나 잘못되었다",
+   {}
+  ],
+  [
+   "SCREENING v1",
+   "reviewer_blank+kind_mismatch",
+   "StageError",
+   "reviewer가 비었다",
+   {}
+  ],
+  [
+   "SCREENING v1",
+   "version_mismatch+artifact_hash_changed",
+   "StageError",
+   "검수지의 종류와 버전이 맞지 않는다",
+   {}
+  ],
+  [
+   "SCREENING v1",
+   "artifact_hash_changed+edits_not_dict",
+   "StageError",
+   "검수지를 만든 뒤 산출물이 바뀌었다. 검수지를 다시 만든다",
+   {}
+  ],
+  [
+   "SCREENING v1",
+   "edits_not_dict+rejected_no_reason",
+   "StageError",
+   "edits 형식이 잘못되었다",
+   {}
+  ],
+  [
+   "SCREENING v1",
+   "edits_unknown_key+override_not_bool",
+   "StageError",
+   "검수지에 허용되지 않은 수정 항목이 있다",
+   {}
+  ],
+  [
+   "SCREENING v1",
+   "edits_value_string+override_not_bool",
+   "StageError",
+   "수정 항목은 목록으로 쓴다",
+   {}
+  ],
+  [
+   "SCREENING v1",
+   "edits_row_no_reason+rejected_no_reason",
+   "StageError",
+   "수정 항목마다 사유가 필요하다",
+   {}
+  ],
+  [
+   "SCREENING v1",
+   "rejected_no_reason+override_not_bool",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "SCREENING v1",
+   "edits_with_approved+cultivar_decision_wrong",
+   "StageError",
+   "수정 내용이 있으면 decision은 APPROVED_WITH_EDITS다",
+   {}
+  ],
+  [
+   "SCREENING v1",
+   "cultivar_decision_wrong+meta_field_error",
+   "StageError",
+   "품종 결정은 TARGET v3에서만 한다",
+   {}
+  ],
+  [
+   "SCREENING v1",
+   "artifact_hash_changed+meta_field_error",
+   "StageError",
+   "검수지를 만든 뒤 산출물이 바뀌었다. 검수지를 다시 만든다",
+   {}
+  ],
+  [
+   "SCREENING v1",
+   "rejected_with_reason+reason_blank",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "SCREENING v1",
+   "edits_with_approved+rejected_no_reason",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "SCREENING v1",
+   "awe_no_edits+override_not_bool",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "SCREENING v1",
+   "override_not_bool+cultivar_decision_wrong",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "SCREENING v1",
+   "edits_row_no_reason+meta_field_error",
+   "StageError",
+   "수정 항목마다 사유가 필요하다",
+   {}
+  ],
+  [
+   "SCREENING v1",
+   "meta_option_missing+edits_valid",
+   "StageError",
+   "선별 수정이 잘못되었다: {'reason': '시험 사유(검수지 변조 행렬)'}",
+   {}
+  ],
+  [
+   "SCREENING v1",
+   "edits_valid+reason_blank",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v1",
+   "none",
+   "OK",
+   "APR-000004 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:9ec7c24d02e3fa2c3462b8bd669a24d700a5e1c946547e3f1ed197ba0e90f926",
+    "p/reviews.json": "sha256:0c94e4ed4ef902fd9370c600c913aa2f31f9221fb9b16b9697c4dc31af2d6c43"
+   }
+  ],
+  [
+   "EVIDENCE_TABLE v1",
+   "decision_missing",
+   "StageError",
+   "decision이 비었거나 잘못되었다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v1",
+   "reviewer_blank",
+   "StageError",
+   "reviewer가 비었다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v1",
+   "reason_blank",
+   "OK",
+   "APR-000004 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:9ec7c24d02e3fa2c3462b8bd669a24d700a5e1c946547e3f1ed197ba0e90f926",
+    "p/reviews.json": "sha256:0c94e4ed4ef902fd9370c600c913aa2f31f9221fb9b16b9697c4dc31af2d6c43"
+   }
+  ],
+  [
+   "EVIDENCE_TABLE v1",
+   "kind_mismatch",
+   "StageError",
+   "검수지의 종류와 버전이 맞지 않는다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v1",
+   "version_mismatch",
+   "StageError",
+   "검수지의 종류와 버전이 맞지 않는다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v1",
+   "artifact_hash_changed",
+   "StageError",
+   "검수지를 만든 뒤 산출물이 바뀌었다. 검수지를 다시 만든다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v1",
+   "edits_not_dict",
+   "StageError",
+   "edits 형식이 잘못되었다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v1",
+   "edits_unknown_key",
+   "StageError",
+   "검수지에 허용되지 않은 수정 항목이 있다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v1",
+   "edits_row_no_reason",
+   "StageError",
+   "수정 항목마다 사유가 필요하다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v1",
+   "edits_row_not_dict",
+   "StageError",
+   "수정 항목마다 사유가 필요하다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v1",
+   "edits_value_null",
+   "StageError",
+   "수정 항목은 목록으로 쓴다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v1",
+   "edits_value_empty_string",
+   "StageError",
+   "수정 항목은 목록으로 쓴다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v1",
+   "edits_value_string",
+   "StageError",
+   "수정 항목은 목록으로 쓴다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v1",
+   "edits_value_dict",
+   "StageError",
+   "수정 항목은 목록으로 쓴다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v1",
+   "edits_with_approved",
+   "StageError",
+   "수정 내용이 있으면 decision은 APPROVED_WITH_EDITS다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v1",
+   "rejected_no_reason",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v1",
+   "rejected_with_reason",
+   "OK",
+   "APR-000004 REJECTED",
+   {
+    "p/audit.jsonl": "sha256:df7a3dc8668dd821c8ee2788477a4f58baf8b77555c60d23649ed7904ed1df7f",
+    "p/reviews.json": "sha256:5f0086ad484c1dcac869cd69d1c64c08f76acc2201abd0751e78695473bfc076"
+   }
+  ],
+  [
+   "EVIDENCE_TABLE v1",
+   "override_not_bool",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v1",
+   "cultivar_decision_wrong",
+   "StageError",
+   "품종 결정은 TARGET v3에서만 한다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v1",
+   "meta_field_error",
+   "StageError",
+   "다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v1",
+   "flag_acks_not_list",
+   "StageError",
+   "다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v1",
+   "meta_target_not_string",
+   "StageError",
+   "다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v1",
+   "awe_no_edits",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v1",
+   "awe_no_reason",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v1",
+   "edits_unknown_key_not_list",
+   "StageError",
+   "검수지에 허용되지 않은 수정 항목이 있다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v1",
+   "edits_second_key_no_reason",
+   "StageError",
+   "수정 항목마다 사유가 필요하다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v1",
+   "edits_reason_then_not_list",
+   "StageError",
+   "수정 항목마다 사유가 필요하다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v1",
+   "meta_option_missing",
+   "OK",
+   "APR-000004 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:9ec7c24d02e3fa2c3462b8bd669a24d700a5e1c946547e3f1ed197ba0e90f926",
+    "p/reviews.json": "sha256:0c94e4ed4ef902fd9370c600c913aa2f31f9221fb9b16b9697c4dc31af2d6c43"
+   }
+  ],
+  [
+   "EVIDENCE_TABLE v1",
+   "edits_valid",
+   "StageError",
+   "추출에 없는 실험: None",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v1",
+   "decision_missing+reviewer_blank",
+   "StageError",
+   "decision이 비었거나 잘못되었다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v1",
+   "reviewer_blank+kind_mismatch",
+   "StageError",
+   "reviewer가 비었다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v1",
+   "version_mismatch+artifact_hash_changed",
+   "StageError",
+   "검수지의 종류와 버전이 맞지 않는다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v1",
+   "artifact_hash_changed+edits_not_dict",
+   "StageError",
+   "검수지를 만든 뒤 산출물이 바뀌었다. 검수지를 다시 만든다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v1",
+   "edits_not_dict+rejected_no_reason",
+   "StageError",
+   "edits 형식이 잘못되었다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v1",
+   "edits_unknown_key+override_not_bool",
+   "StageError",
+   "검수지에 허용되지 않은 수정 항목이 있다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v1",
+   "edits_value_string+override_not_bool",
+   "StageError",
+   "수정 항목은 목록으로 쓴다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v1",
+   "edits_row_no_reason+rejected_no_reason",
+   "StageError",
+   "수정 항목마다 사유가 필요하다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v1",
+   "rejected_no_reason+override_not_bool",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v1",
+   "edits_with_approved+cultivar_decision_wrong",
+   "StageError",
+   "수정 내용이 있으면 decision은 APPROVED_WITH_EDITS다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v1",
+   "cultivar_decision_wrong+meta_field_error",
+   "StageError",
+   "품종 결정은 TARGET v3에서만 한다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v1",
+   "artifact_hash_changed+meta_field_error",
+   "StageError",
+   "검수지를 만든 뒤 산출물이 바뀌었다. 검수지를 다시 만든다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v1",
+   "rejected_with_reason+reason_blank",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v1",
+   "edits_with_approved+rejected_no_reason",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v1",
+   "awe_no_edits+override_not_bool",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v1",
+   "override_not_bool+cultivar_decision_wrong",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v1",
+   "edits_row_no_reason+meta_field_error",
+   "StageError",
+   "수정 항목마다 사유가 필요하다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v1",
+   "meta_option_missing+edits_valid",
+   "StageError",
+   "추출에 없는 실험: None",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v1",
+   "edits_valid+reason_blank",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v2",
+   "none",
+   "OK",
+   "APR-000014 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:4253d3da77afc6c90853c411d666d5383e9ee014dedf38cbfcd102b5f9c22bfb",
+    "p/reviews.json": "sha256:b69b88cbd2976baa74d44ce307d46ef925c91fe2f70364c7d8b43dfa887469a0"
+   }
+  ],
+  [
+   "EVIDENCE_TABLE v2",
+   "decision_missing",
+   "StageError",
+   "decision이 비었거나 잘못되었다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v2",
+   "reviewer_blank",
+   "StageError",
+   "reviewer가 비었다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v2",
+   "reason_blank",
+   "OK",
+   "APR-000014 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:4253d3da77afc6c90853c411d666d5383e9ee014dedf38cbfcd102b5f9c22bfb",
+    "p/reviews.json": "sha256:b69b88cbd2976baa74d44ce307d46ef925c91fe2f70364c7d8b43dfa887469a0"
+   }
+  ],
+  [
+   "EVIDENCE_TABLE v2",
+   "kind_mismatch",
+   "StageError",
+   "검수지의 종류와 버전이 맞지 않는다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v2",
+   "version_mismatch",
+   "StageError",
+   "검수지의 종류와 버전이 맞지 않는다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v2",
+   "artifact_hash_changed",
+   "StageError",
+   "검수지를 만든 뒤 산출물이 바뀌었다. 검수지를 다시 만든다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v2",
+   "edits_not_dict",
+   "StageError",
+   "edits 형식이 잘못되었다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v2",
+   "edits_unknown_key",
+   "StageError",
+   "검수지에 허용되지 않은 수정 항목이 있다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v2",
+   "edits_row_no_reason",
+   "StageError",
+   "수정 항목마다 사유가 필요하다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v2",
+   "edits_row_not_dict",
+   "StageError",
+   "수정 항목마다 사유가 필요하다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v2",
+   "edits_value_null",
+   "StageError",
+   "수정 항목은 목록으로 쓴다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v2",
+   "edits_value_empty_string",
+   "StageError",
+   "수정 항목은 목록으로 쓴다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v2",
+   "edits_value_string",
+   "StageError",
+   "수정 항목은 목록으로 쓴다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v2",
+   "edits_value_dict",
+   "StageError",
+   "수정 항목은 목록으로 쓴다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v2",
+   "edits_with_approved",
+   "StageError",
+   "수정 내용이 있으면 decision은 APPROVED_WITH_EDITS다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v2",
+   "rejected_no_reason",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v2",
+   "rejected_with_reason",
+   "OK",
+   "APR-000014 REJECTED",
+   {
+    "p/audit.jsonl": "sha256:72ebf1e0ff5628e896fb15b96f6c086028c519434a8546dfd17a91cd3cd72cb7",
+    "p/reviews.json": "sha256:89656a687b2b82a0e8401d38e582d896875fa1d73071413150e02f2beecaa357"
+   }
+  ],
+  [
+   "EVIDENCE_TABLE v2",
+   "override_not_bool",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v2",
+   "cultivar_decision_wrong",
+   "StageError",
+   "품종 결정은 TARGET v3에서만 한다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v2",
+   "meta_field_error",
+   "StageError",
+   "다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v2",
+   "flag_acks_not_list",
+   "StageError",
+   "다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v2",
+   "meta_target_not_string",
+   "StageError",
+   "다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v2",
+   "awe_no_edits",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v2",
+   "awe_no_reason",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v2",
+   "edits_unknown_key_not_list",
+   "StageError",
+   "검수지에 허용되지 않은 수정 항목이 있다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v2",
+   "edits_second_key_no_reason",
+   "StageError",
+   "수정 항목마다 사유가 필요하다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v2",
+   "edits_reason_then_not_list",
+   "StageError",
+   "수정 항목마다 사유가 필요하다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v2",
+   "meta_option_missing",
+   "OK",
+   "APR-000014 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:4253d3da77afc6c90853c411d666d5383e9ee014dedf38cbfcd102b5f9c22bfb",
+    "p/reviews.json": "sha256:b69b88cbd2976baa74d44ce307d46ef925c91fe2f70364c7d8b43dfa887469a0"
+   }
+  ],
+  [
+   "EVIDENCE_TABLE v2",
+   "edits_valid",
+   "StageError",
+   "EVIDENCE_TABLE에는 수정 항목이 없다. 고칠 것이 있으면 거부하고 사유를 남긴다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v2",
+   "decision_missing+reviewer_blank",
+   "StageError",
+   "decision이 비었거나 잘못되었다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v2",
+   "reviewer_blank+kind_mismatch",
+   "StageError",
+   "reviewer가 비었다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v2",
+   "version_mismatch+artifact_hash_changed",
+   "StageError",
+   "검수지의 종류와 버전이 맞지 않는다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v2",
+   "artifact_hash_changed+edits_not_dict",
+   "StageError",
+   "검수지를 만든 뒤 산출물이 바뀌었다. 검수지를 다시 만든다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v2",
+   "edits_not_dict+rejected_no_reason",
+   "StageError",
+   "edits 형식이 잘못되었다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v2",
+   "edits_unknown_key+override_not_bool",
+   "StageError",
+   "검수지에 허용되지 않은 수정 항목이 있다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v2",
+   "edits_value_string+override_not_bool",
+   "StageError",
+   "수정 항목은 목록으로 쓴다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v2",
+   "edits_row_no_reason+rejected_no_reason",
+   "StageError",
+   "수정 항목마다 사유가 필요하다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v2",
+   "rejected_no_reason+override_not_bool",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v2",
+   "edits_with_approved+cultivar_decision_wrong",
+   "StageError",
+   "수정 내용이 있으면 decision은 APPROVED_WITH_EDITS다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v2",
+   "cultivar_decision_wrong+meta_field_error",
+   "StageError",
+   "품종 결정은 TARGET v3에서만 한다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v2",
+   "artifact_hash_changed+meta_field_error",
+   "StageError",
+   "검수지를 만든 뒤 산출물이 바뀌었다. 검수지를 다시 만든다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v2",
+   "rejected_with_reason+reason_blank",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v2",
+   "edits_with_approved+rejected_no_reason",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v2",
+   "awe_no_edits+override_not_bool",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v2",
+   "override_not_bool+cultivar_decision_wrong",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v2",
+   "edits_row_no_reason+meta_field_error",
+   "StageError",
+   "수정 항목마다 사유가 필요하다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v2",
+   "meta_option_missing+edits_valid",
+   "StageError",
+   "EVIDENCE_TABLE에는 수정 항목이 없다. 고칠 것이 있으면 거부하고 사유를 남긴다",
+   {}
+  ],
+  [
+   "EVIDENCE_TABLE v2",
+   "edits_valid+reason_blank",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "DESIGN v1",
+   "none",
+   "OK",
+   "APR-000006 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:ed82443b55f4b5b1b2970d263dd6f881574c7d6ec292a46fc58659c10279af4d",
+    "p/reviews.json": "sha256:ae62e61037db8de3bb6ef8cf2840a0cf6981f3eb1d365976258399853bb0caf5"
+   }
+  ],
+  [
+   "DESIGN v1",
+   "decision_missing",
+   "StageError",
+   "decision이 비었거나 잘못되었다",
+   {}
+  ],
+  [
+   "DESIGN v1",
+   "reviewer_blank",
+   "StageError",
+   "reviewer가 비었다",
+   {}
+  ],
+  [
+   "DESIGN v1",
+   "reason_blank",
+   "OK",
+   "APR-000006 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:ed82443b55f4b5b1b2970d263dd6f881574c7d6ec292a46fc58659c10279af4d",
+    "p/reviews.json": "sha256:ae62e61037db8de3bb6ef8cf2840a0cf6981f3eb1d365976258399853bb0caf5"
+   }
+  ],
+  [
+   "DESIGN v1",
+   "kind_mismatch",
+   "StageError",
+   "검수지의 종류와 버전이 맞지 않는다",
+   {}
+  ],
+  [
+   "DESIGN v1",
+   "version_mismatch",
+   "StageError",
+   "검수지의 종류와 버전이 맞지 않는다",
+   {}
+  ],
+  [
+   "DESIGN v1",
+   "artifact_hash_changed",
+   "StageError",
+   "검수지를 만든 뒤 산출물이 바뀌었다. 검수지를 다시 만든다",
+   {}
+  ],
+  [
+   "DESIGN v1",
+   "edits_not_dict",
+   "StageError",
+   "edits 형식이 잘못되었다",
+   {}
+  ],
+  [
+   "DESIGN v1",
+   "edits_unknown_key",
+   "StageError",
+   "DESIGN에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "DESIGN v1",
+   "edits_row_no_reason",
+   "StageError",
+   "DESIGN에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "DESIGN v1",
+   "edits_row_not_dict",
+   "StageError",
+   "DESIGN에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "DESIGN v1",
+   "edits_value_null",
+   "OK",
+   "APR-000006 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:ed82443b55f4b5b1b2970d263dd6f881574c7d6ec292a46fc58659c10279af4d",
+    "p/reviews.json": "sha256:ae62e61037db8de3bb6ef8cf2840a0cf6981f3eb1d365976258399853bb0caf5"
+   }
+  ],
+  [
+   "DESIGN v1",
+   "edits_value_empty_string",
+   "OK",
+   "APR-000006 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:ed82443b55f4b5b1b2970d263dd6f881574c7d6ec292a46fc58659c10279af4d",
+    "p/reviews.json": "sha256:ae62e61037db8de3bb6ef8cf2840a0cf6981f3eb1d365976258399853bb0caf5"
+   }
+  ],
+  [
+   "DESIGN v1",
+   "edits_value_string",
+   "StageError",
+   "DESIGN에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "DESIGN v1",
+   "edits_value_dict",
+   "StageError",
+   "DESIGN에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "DESIGN v1",
+   "edits_with_approved",
+   "StageError",
+   "수정 내용이 있으면 decision은 APPROVED_WITH_EDITS다",
+   {}
+  ],
+  [
+   "DESIGN v1",
+   "rejected_no_reason",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "DESIGN v1",
+   "rejected_with_reason",
+   "OK",
+   "APR-000006 REJECTED",
+   {
+    "p/audit.jsonl": "sha256:1de0e5c233ad194196526498d24696d8364948d43800976b8a854af7b25dc00f",
+    "p/reviews.json": "sha256:4ba837a24b4d4f481c713e6ff0f6d2157487127d5955029ef931e423ca9a47f0"
+   }
+  ],
+  [
+   "DESIGN v1",
+   "override_not_bool",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "DESIGN v1",
+   "cultivar_decision_wrong",
+   "StageError",
+   "품종 결정은 TARGET v3에서만 한다",
+   {}
+  ],
+  [
+   "DESIGN v1",
+   "meta_field_error",
+   "StageError",
+   "다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다",
+   {}
+  ],
+  [
+   "DESIGN v1",
+   "flag_acks_not_list",
+   "StageError",
+   "다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다",
+   {}
+  ],
+  [
+   "DESIGN v1",
+   "meta_target_not_string",
+   "StageError",
+   "다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다",
+   {}
+  ],
+  [
+   "DESIGN v1",
+   "awe_no_edits",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "DESIGN v1",
+   "awe_no_reason",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "DESIGN v1",
+   "edits_unknown_key_not_list",
+   "StageError",
+   "DESIGN에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "DESIGN v1",
+   "edits_second_key_no_reason",
+   "StageError",
+   "DESIGN에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "DESIGN v1",
+   "edits_reason_then_not_list",
+   "StageError",
+   "DESIGN에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "DESIGN v1",
+   "meta_option_missing",
+   "OK",
+   "APR-000006 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:ed82443b55f4b5b1b2970d263dd6f881574c7d6ec292a46fc58659c10279af4d",
+    "p/reviews.json": "sha256:ae62e61037db8de3bb6ef8cf2840a0cf6981f3eb1d365976258399853bb0caf5"
+   }
+  ],
+  [
+   "DESIGN v1",
+   "edits_valid",
+   "StageError",
+   "DESIGN에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "DESIGN v1",
+   "decision_missing+reviewer_blank",
+   "StageError",
+   "decision이 비었거나 잘못되었다",
+   {}
+  ],
+  [
+   "DESIGN v1",
+   "reviewer_blank+kind_mismatch",
+   "StageError",
+   "reviewer가 비었다",
+   {}
+  ],
+  [
+   "DESIGN v1",
+   "version_mismatch+artifact_hash_changed",
+   "StageError",
+   "검수지의 종류와 버전이 맞지 않는다",
+   {}
+  ],
+  [
+   "DESIGN v1",
+   "artifact_hash_changed+edits_not_dict",
+   "StageError",
+   "검수지를 만든 뒤 산출물이 바뀌었다. 검수지를 다시 만든다",
+   {}
+  ],
+  [
+   "DESIGN v1",
+   "edits_not_dict+rejected_no_reason",
+   "StageError",
+   "edits 형식이 잘못되었다",
+   {}
+  ],
+  [
+   "DESIGN v1",
+   "edits_unknown_key+override_not_bool",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "DESIGN v1",
+   "edits_value_string+override_not_bool",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "DESIGN v1",
+   "edits_row_no_reason+rejected_no_reason",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "DESIGN v1",
+   "rejected_no_reason+override_not_bool",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "DESIGN v1",
+   "edits_with_approved+cultivar_decision_wrong",
+   "StageError",
+   "수정 내용이 있으면 decision은 APPROVED_WITH_EDITS다",
+   {}
+  ],
+  [
+   "DESIGN v1",
+   "cultivar_decision_wrong+meta_field_error",
+   "StageError",
+   "품종 결정은 TARGET v3에서만 한다",
+   {}
+  ],
+  [
+   "DESIGN v1",
+   "artifact_hash_changed+meta_field_error",
+   "StageError",
+   "검수지를 만든 뒤 산출물이 바뀌었다. 검수지를 다시 만든다",
+   {}
+  ],
+  [
+   "DESIGN v1",
+   "rejected_with_reason+reason_blank",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "DESIGN v1",
+   "edits_with_approved+rejected_no_reason",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "DESIGN v1",
+   "awe_no_edits+override_not_bool",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "DESIGN v1",
+   "override_not_bool+cultivar_decision_wrong",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "DESIGN v1",
+   "edits_row_no_reason+meta_field_error",
+   "StageError",
+   "다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다",
+   {}
+  ],
+  [
+   "DESIGN v1",
+   "meta_option_missing+edits_valid",
+   "StageError",
+   "DESIGN에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "DESIGN v1",
+   "edits_valid+reason_blank",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "DESIGN v2",
+   "none",
+   "OK",
+   "APR-000010 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:a2f77c74a5bc9e4ab6aa93b4357cb21c4ffc8edf79e353eee7888a32a1c04950",
+    "p/reviews.json": "sha256:8eaecef07f23afb17827a2f7200f0b0d8991bd416cdf7d37ffba9077fdf09893"
+   }
+  ],
+  [
+   "DESIGN v2",
+   "decision_missing",
+   "StageError",
+   "decision이 비었거나 잘못되었다",
+   {}
+  ],
+  [
+   "DESIGN v2",
+   "reviewer_blank",
+   "StageError",
+   "reviewer가 비었다",
+   {}
+  ],
+  [
+   "DESIGN v2",
+   "reason_blank",
+   "OK",
+   "APR-000010 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:a2f77c74a5bc9e4ab6aa93b4357cb21c4ffc8edf79e353eee7888a32a1c04950",
+    "p/reviews.json": "sha256:8eaecef07f23afb17827a2f7200f0b0d8991bd416cdf7d37ffba9077fdf09893"
+   }
+  ],
+  [
+   "DESIGN v2",
+   "kind_mismatch",
+   "StageError",
+   "검수지의 종류와 버전이 맞지 않는다",
+   {}
+  ],
+  [
+   "DESIGN v2",
+   "version_mismatch",
+   "StageError",
+   "검수지의 종류와 버전이 맞지 않는다",
+   {}
+  ],
+  [
+   "DESIGN v2",
+   "artifact_hash_changed",
+   "StageError",
+   "검수지를 만든 뒤 산출물이 바뀌었다. 검수지를 다시 만든다",
+   {}
+  ],
+  [
+   "DESIGN v2",
+   "edits_not_dict",
+   "StageError",
+   "edits 형식이 잘못되었다",
+   {}
+  ],
+  [
+   "DESIGN v2",
+   "edits_unknown_key",
+   "StageError",
+   "1차수 설계에서 고칠 수 있는 항목은 accept_modifications뿐이다",
+   {}
+  ],
+  [
+   "DESIGN v2",
+   "edits_row_no_reason",
+   "StageError",
+   "수정안을 고를 때마다 사유가 필요하다",
+   {}
+  ],
+  [
+   "DESIGN v2",
+   "edits_row_not_dict",
+   "StageError",
+   "수정안을 고를 때마다 사유가 필요하다",
+   {}
+  ],
+  [
+   "DESIGN v2",
+   "edits_value_null",
+   "OK",
+   "APR-000010 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:a2f77c74a5bc9e4ab6aa93b4357cb21c4ffc8edf79e353eee7888a32a1c04950",
+    "p/reviews.json": "sha256:8eaecef07f23afb17827a2f7200f0b0d8991bd416cdf7d37ffba9077fdf09893"
+   }
+  ],
+  [
+   "DESIGN v2",
+   "edits_value_empty_string",
+   "OK",
+   "APR-000010 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:a2f77c74a5bc9e4ab6aa93b4357cb21c4ffc8edf79e353eee7888a32a1c04950",
+    "p/reviews.json": "sha256:8eaecef07f23afb17827a2f7200f0b0d8991bd416cdf7d37ffba9077fdf09893"
+   }
+  ],
+  [
+   "DESIGN v2",
+   "edits_value_string",
+   "StageError",
+   "수정안을 고를 때마다 사유가 필요하다",
+   {}
+  ],
+  [
+   "DESIGN v2",
+   "edits_value_dict",
+   "StageError",
+   "수정안을 고를 때마다 사유가 필요하다",
+   {}
+  ],
+  [
+   "DESIGN v2",
+   "edits_with_approved",
+   "StageError",
+   "수정 내용이 있으면 decision은 APPROVED_WITH_EDITS다",
+   {}
+  ],
+  [
+   "DESIGN v2",
+   "rejected_no_reason",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "DESIGN v2",
+   "rejected_with_reason",
+   "OK",
+   "APR-000010 REJECTED",
+   {
+    "p/audit.jsonl": "sha256:06ae6e930d67e04e13a8e19baf5a5156f5daf7ddfa94c62d6fcd3ee04d1b39c9",
+    "p/reviews.json": "sha256:24e7c9f0d11aad69afd8e1da6023b4dc634b553ccadb780e0d4c8a4f11624d24"
+   }
+  ],
+  [
+   "DESIGN v2",
+   "override_not_bool",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "DESIGN v2",
+   "cultivar_decision_wrong",
+   "StageError",
+   "품종 결정은 TARGET v3에서만 한다",
+   {}
+  ],
+  [
+   "DESIGN v2",
+   "meta_field_error",
+   "StageError",
+   "다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다",
+   {}
+  ],
+  [
+   "DESIGN v2",
+   "flag_acks_not_list",
+   "StageError",
+   "다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다",
+   {}
+  ],
+  [
+   "DESIGN v2",
+   "meta_target_not_string",
+   "StageError",
+   "다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다",
+   {}
+  ],
+  [
+   "DESIGN v2",
+   "awe_no_edits",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "DESIGN v2",
+   "awe_no_reason",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "DESIGN v2",
+   "edits_unknown_key_not_list",
+   "StageError",
+   "1차수 설계에서 고칠 수 있는 항목은 accept_modifications뿐이다",
+   {}
+  ],
+  [
+   "DESIGN v2",
+   "edits_second_key_no_reason",
+   "StageError",
+   "1차수 설계에서 고칠 수 있는 항목은 accept_modifications뿐이다",
+   {}
+  ],
+  [
+   "DESIGN v2",
+   "edits_reason_then_not_list",
+   "StageError",
+   "1차수 설계에서 고칠 수 있는 항목은 accept_modifications뿐이다",
+   {}
+  ],
+  [
+   "DESIGN v2",
+   "meta_option_missing",
+   "OK",
+   "APR-000010 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:a2f77c74a5bc9e4ab6aa93b4357cb21c4ffc8edf79e353eee7888a32a1c04950",
+    "p/reviews.json": "sha256:8eaecef07f23afb17827a2f7200f0b0d8991bd416cdf7d37ffba9077fdf09893"
+   }
+  ],
+  [
+   "DESIGN v2",
+   "edits_valid",
+   "StageError",
+   "수정안 선택이 잘못되었다(없는 ID이거나 중복): {'reason': '시험 사유(검수지 변조 행렬)'}",
+   {}
+  ],
+  [
+   "DESIGN v2",
+   "decision_missing+reviewer_blank",
+   "StageError",
+   "decision이 비었거나 잘못되었다",
+   {}
+  ],
+  [
+   "DESIGN v2",
+   "reviewer_blank+kind_mismatch",
+   "StageError",
+   "reviewer가 비었다",
+   {}
+  ],
+  [
+   "DESIGN v2",
+   "version_mismatch+artifact_hash_changed",
+   "StageError",
+   "검수지의 종류와 버전이 맞지 않는다",
+   {}
+  ],
+  [
+   "DESIGN v2",
+   "artifact_hash_changed+edits_not_dict",
+   "StageError",
+   "검수지를 만든 뒤 산출물이 바뀌었다. 검수지를 다시 만든다",
+   {}
+  ],
+  [
+   "DESIGN v2",
+   "edits_not_dict+rejected_no_reason",
+   "StageError",
+   "edits 형식이 잘못되었다",
+   {}
+  ],
+  [
+   "DESIGN v2",
+   "edits_unknown_key+override_not_bool",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "DESIGN v2",
+   "edits_value_string+override_not_bool",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "DESIGN v2",
+   "edits_row_no_reason+rejected_no_reason",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "DESIGN v2",
+   "rejected_no_reason+override_not_bool",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "DESIGN v2",
+   "edits_with_approved+cultivar_decision_wrong",
+   "StageError",
+   "수정 내용이 있으면 decision은 APPROVED_WITH_EDITS다",
+   {}
+  ],
+  [
+   "DESIGN v2",
+   "cultivar_decision_wrong+meta_field_error",
+   "StageError",
+   "품종 결정은 TARGET v3에서만 한다",
+   {}
+  ],
+  [
+   "DESIGN v2",
+   "artifact_hash_changed+meta_field_error",
+   "StageError",
+   "검수지를 만든 뒤 산출물이 바뀌었다. 검수지를 다시 만든다",
+   {}
+  ],
+  [
+   "DESIGN v2",
+   "rejected_with_reason+reason_blank",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "DESIGN v2",
+   "edits_with_approved+rejected_no_reason",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "DESIGN v2",
+   "awe_no_edits+override_not_bool",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "DESIGN v2",
+   "override_not_bool+cultivar_decision_wrong",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "DESIGN v2",
+   "edits_row_no_reason+meta_field_error",
+   "StageError",
+   "다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다",
+   {}
+  ],
+  [
+   "DESIGN v2",
+   "meta_option_missing+edits_valid",
+   "StageError",
+   "수정안 선택이 잘못되었다(없는 ID이거나 중복): {'reason': '시험 사유(검수지 변조 행렬)'}",
+   {}
+  ],
+  [
+   "DESIGN v2",
+   "edits_valid+reason_blank",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "DESIGN v3",
+   "none",
+   "OK",
+   "APR-000016 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:e681f116e330085dc02e012bed5110e2f16b3f21cb709693c2859e38a35fb801",
+    "p/d/ledger.jsonl": "sha256:e4ef10a20eeb88e8293ce2f0c71404e7e08a2279bf0240e4cfff78f4440ab023",
+    "p/reviews.json": "sha256:59e499f7a6ea7ecc8e25064c596c5a26e6a635089b30b83314556525b25cef91"
+   }
+  ],
+  [
+   "DESIGN v3",
+   "decision_missing",
+   "StageError",
+   "decision이 비었거나 잘못되었다",
+   {}
+  ],
+  [
+   "DESIGN v3",
+   "reviewer_blank",
+   "StageError",
+   "reviewer가 비었다",
+   {}
+  ],
+  [
+   "DESIGN v3",
+   "reason_blank",
+   "OK",
+   "APR-000016 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:e681f116e330085dc02e012bed5110e2f16b3f21cb709693c2859e38a35fb801",
+    "p/d/ledger.jsonl": "sha256:e4ef10a20eeb88e8293ce2f0c71404e7e08a2279bf0240e4cfff78f4440ab023",
+    "p/reviews.json": "sha256:59e499f7a6ea7ecc8e25064c596c5a26e6a635089b30b83314556525b25cef91"
+   }
+  ],
+  [
+   "DESIGN v3",
+   "kind_mismatch",
+   "StageError",
+   "검수지의 종류와 버전이 맞지 않는다",
+   {}
+  ],
+  [
+   "DESIGN v3",
+   "version_mismatch",
+   "StageError",
+   "검수지의 종류와 버전이 맞지 않는다",
+   {}
+  ],
+  [
+   "DESIGN v3",
+   "artifact_hash_changed",
+   "StageError",
+   "검수지를 만든 뒤 산출물이 바뀌었다. 검수지를 다시 만든다",
+   {}
+  ],
+  [
+   "DESIGN v3",
+   "edits_not_dict",
+   "StageError",
+   "edits 형식이 잘못되었다",
+   {}
+  ],
+  [
+   "DESIGN v3",
+   "edits_unknown_key",
+   "StageError",
+   "DESIGN에는 수정 항목이 없다. 고칠 것이 있으면 거부하고 NEXT_ROUND를 다시 연다",
+   {}
+  ],
+  [
+   "DESIGN v3",
+   "edits_row_no_reason",
+   "StageError",
+   "DESIGN에는 수정 항목이 없다. 고칠 것이 있으면 거부하고 NEXT_ROUND를 다시 연다",
+   {}
+  ],
+  [
+   "DESIGN v3",
+   "edits_row_not_dict",
+   "StageError",
+   "DESIGN에는 수정 항목이 없다. 고칠 것이 있으면 거부하고 NEXT_ROUND를 다시 연다",
+   {}
+  ],
+  [
+   "DESIGN v3",
+   "edits_value_null",
+   "OK",
+   "APR-000016 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:e681f116e330085dc02e012bed5110e2f16b3f21cb709693c2859e38a35fb801",
+    "p/d/ledger.jsonl": "sha256:e4ef10a20eeb88e8293ce2f0c71404e7e08a2279bf0240e4cfff78f4440ab023",
+    "p/reviews.json": "sha256:59e499f7a6ea7ecc8e25064c596c5a26e6a635089b30b83314556525b25cef91"
+   }
+  ],
+  [
+   "DESIGN v3",
+   "edits_value_empty_string",
+   "OK",
+   "APR-000016 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:e681f116e330085dc02e012bed5110e2f16b3f21cb709693c2859e38a35fb801",
+    "p/d/ledger.jsonl": "sha256:e4ef10a20eeb88e8293ce2f0c71404e7e08a2279bf0240e4cfff78f4440ab023",
+    "p/reviews.json": "sha256:59e499f7a6ea7ecc8e25064c596c5a26e6a635089b30b83314556525b25cef91"
+   }
+  ],
+  [
+   "DESIGN v3",
+   "edits_value_string",
+   "StageError",
+   "DESIGN에는 수정 항목이 없다. 고칠 것이 있으면 거부하고 NEXT_ROUND를 다시 연다",
+   {}
+  ],
+  [
+   "DESIGN v3",
+   "edits_value_dict",
+   "StageError",
+   "DESIGN에는 수정 항목이 없다. 고칠 것이 있으면 거부하고 NEXT_ROUND를 다시 연다",
+   {}
+  ],
+  [
+   "DESIGN v3",
+   "edits_with_approved",
+   "StageError",
+   "수정 내용이 있으면 decision은 APPROVED_WITH_EDITS다",
+   {}
+  ],
+  [
+   "DESIGN v3",
+   "rejected_no_reason",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "DESIGN v3",
+   "rejected_with_reason",
+   "OK",
+   "APR-000016 REJECTED",
+   {
+    "p/audit.jsonl": "sha256:6ad748bdf86573e9a813c592be3236a851888486548189b9da49c53462f536e6",
+    "p/reviews.json": "sha256:85cd381b7e8fe470a70f4bef76a4c8e6681b27337fa7cdeb1ae327245d91e2a4"
+   }
+  ],
+  [
+   "DESIGN v3",
+   "override_not_bool",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "DESIGN v3",
+   "cultivar_decision_wrong",
+   "StageError",
+   "품종 결정은 TARGET v3에서만 한다",
+   {}
+  ],
+  [
+   "DESIGN v3",
+   "meta_field_error",
+   "StageError",
+   "다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다",
+   {}
+  ],
+  [
+   "DESIGN v3",
+   "flag_acks_not_list",
+   "StageError",
+   "다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다",
+   {}
+  ],
+  [
+   "DESIGN v3",
+   "meta_target_not_string",
+   "StageError",
+   "다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다",
+   {}
+  ],
+  [
+   "DESIGN v3",
+   "awe_no_edits",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "DESIGN v3",
+   "awe_no_reason",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "DESIGN v3",
+   "edits_unknown_key_not_list",
+   "StageError",
+   "DESIGN에는 수정 항목이 없다. 고칠 것이 있으면 거부하고 NEXT_ROUND를 다시 연다",
+   {}
+  ],
+  [
+   "DESIGN v3",
+   "edits_second_key_no_reason",
+   "StageError",
+   "DESIGN에는 수정 항목이 없다. 고칠 것이 있으면 거부하고 NEXT_ROUND를 다시 연다",
+   {}
+  ],
+  [
+   "DESIGN v3",
+   "edits_reason_then_not_list",
+   "StageError",
+   "DESIGN에는 수정 항목이 없다. 고칠 것이 있으면 거부하고 NEXT_ROUND를 다시 연다",
+   {}
+  ],
+  [
+   "DESIGN v3",
+   "meta_option_missing",
+   "OK",
+   "APR-000016 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:e681f116e330085dc02e012bed5110e2f16b3f21cb709693c2859e38a35fb801",
+    "p/d/ledger.jsonl": "sha256:e4ef10a20eeb88e8293ce2f0c71404e7e08a2279bf0240e4cfff78f4440ab023",
+    "p/reviews.json": "sha256:59e499f7a6ea7ecc8e25064c596c5a26e6a635089b30b83314556525b25cef91"
+   }
+  ],
+  [
+   "DESIGN v3",
+   "edits_valid",
+   "StageError",
+   "DESIGN에는 수정 항목이 없다. 고칠 것이 있으면 거부하고 NEXT_ROUND를 다시 연다",
+   {}
+  ],
+  [
+   "DESIGN v3",
+   "decision_missing+reviewer_blank",
+   "StageError",
+   "decision이 비었거나 잘못되었다",
+   {}
+  ],
+  [
+   "DESIGN v3",
+   "reviewer_blank+kind_mismatch",
+   "StageError",
+   "reviewer가 비었다",
+   {}
+  ],
+  [
+   "DESIGN v3",
+   "version_mismatch+artifact_hash_changed",
+   "StageError",
+   "검수지의 종류와 버전이 맞지 않는다",
+   {}
+  ],
+  [
+   "DESIGN v3",
+   "artifact_hash_changed+edits_not_dict",
+   "StageError",
+   "검수지를 만든 뒤 산출물이 바뀌었다. 검수지를 다시 만든다",
+   {}
+  ],
+  [
+   "DESIGN v3",
+   "edits_not_dict+rejected_no_reason",
+   "StageError",
+   "edits 형식이 잘못되었다",
+   {}
+  ],
+  [
+   "DESIGN v3",
+   "edits_unknown_key+override_not_bool",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "DESIGN v3",
+   "edits_value_string+override_not_bool",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "DESIGN v3",
+   "edits_row_no_reason+rejected_no_reason",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "DESIGN v3",
+   "rejected_no_reason+override_not_bool",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "DESIGN v3",
+   "edits_with_approved+cultivar_decision_wrong",
+   "StageError",
+   "수정 내용이 있으면 decision은 APPROVED_WITH_EDITS다",
+   {}
+  ],
+  [
+   "DESIGN v3",
+   "cultivar_decision_wrong+meta_field_error",
+   "StageError",
+   "품종 결정은 TARGET v3에서만 한다",
+   {}
+  ],
+  [
+   "DESIGN v3",
+   "artifact_hash_changed+meta_field_error",
+   "StageError",
+   "검수지를 만든 뒤 산출물이 바뀌었다. 검수지를 다시 만든다",
+   {}
+  ],
+  [
+   "DESIGN v3",
+   "rejected_with_reason+reason_blank",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "DESIGN v3",
+   "edits_with_approved+rejected_no_reason",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "DESIGN v3",
+   "awe_no_edits+override_not_bool",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "DESIGN v3",
+   "override_not_bool+cultivar_decision_wrong",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "DESIGN v3",
+   "edits_row_no_reason+meta_field_error",
+   "StageError",
+   "다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다",
+   {}
+  ],
+  [
+   "DESIGN v3",
+   "meta_option_missing+edits_valid",
+   "StageError",
+   "DESIGN에는 수정 항목이 없다. 고칠 것이 있으면 거부하고 NEXT_ROUND를 다시 연다",
+   {}
+  ],
+  [
+   "DESIGN v3",
+   "edits_valid+reason_blank",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v1",
+   "none",
+   "OK",
+   "APR-000007 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:fd1ab802747c8730f936a1b4b02e9ea85f22e15db0b2694f8f3b55afe921ae01",
+    "p/reviews.json": "sha256:829cf3a628cfaacb0afa52b42c0fd7f955311f048e0eac39fd50b7d7df19c328"
+   }
+  ],
+  [
+   "OPERATION_EVENT v1",
+   "decision_missing",
+   "StageError",
+   "decision이 비었거나 잘못되었다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v1",
+   "reviewer_blank",
+   "StageError",
+   "reviewer가 비었다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v1",
+   "reason_blank",
+   "OK",
+   "APR-000007 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:fd1ab802747c8730f936a1b4b02e9ea85f22e15db0b2694f8f3b55afe921ae01",
+    "p/reviews.json": "sha256:829cf3a628cfaacb0afa52b42c0fd7f955311f048e0eac39fd50b7d7df19c328"
+   }
+  ],
+  [
+   "OPERATION_EVENT v1",
+   "kind_mismatch",
+   "StageError",
+   "검수지의 종류와 버전이 맞지 않는다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v1",
+   "version_mismatch",
+   "StageError",
+   "검수지의 종류와 버전이 맞지 않는다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v1",
+   "artifact_hash_changed",
+   "StageError",
+   "검수지를 만든 뒤 산출물이 바뀌었다. 검수지를 다시 만든다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v1",
+   "edits_not_dict",
+   "StageError",
+   "edits 형식이 잘못되었다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v1",
+   "edits_unknown_key",
+   "StageError",
+   "OPERATION_EVENT에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v1",
+   "edits_row_no_reason",
+   "StageError",
+   "OPERATION_EVENT에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v1",
+   "edits_row_not_dict",
+   "StageError",
+   "OPERATION_EVENT에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v1",
+   "edits_value_null",
+   "OK",
+   "APR-000007 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:fd1ab802747c8730f936a1b4b02e9ea85f22e15db0b2694f8f3b55afe921ae01",
+    "p/reviews.json": "sha256:829cf3a628cfaacb0afa52b42c0fd7f955311f048e0eac39fd50b7d7df19c328"
+   }
+  ],
+  [
+   "OPERATION_EVENT v1",
+   "edits_value_empty_string",
+   "OK",
+   "APR-000007 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:fd1ab802747c8730f936a1b4b02e9ea85f22e15db0b2694f8f3b55afe921ae01",
+    "p/reviews.json": "sha256:829cf3a628cfaacb0afa52b42c0fd7f955311f048e0eac39fd50b7d7df19c328"
+   }
+  ],
+  [
+   "OPERATION_EVENT v1",
+   "edits_value_string",
+   "StageError",
+   "OPERATION_EVENT에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v1",
+   "edits_value_dict",
+   "StageError",
+   "OPERATION_EVENT에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v1",
+   "edits_with_approved",
+   "StageError",
+   "수정 내용이 있으면 decision은 APPROVED_WITH_EDITS다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v1",
+   "rejected_no_reason",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v1",
+   "rejected_with_reason",
+   "OK",
+   "APR-000007 REJECTED",
+   {
+    "p/audit.jsonl": "sha256:786c5011c09227f381244370ea757791bd408c85dfdcf28be0eff46eb59bbdd0",
+    "p/reviews.json": "sha256:0e3fec1e4bda1370b22d383f4bc9d0ddd6c231d8ad50c22223e282e8bf91e8ca"
+   }
+  ],
+  [
+   "OPERATION_EVENT v1",
+   "override_not_bool",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v1",
+   "cultivar_decision_wrong",
+   "StageError",
+   "품종 결정은 TARGET v3에서만 한다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v1",
+   "meta_field_error",
+   "StageError",
+   "다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v1",
+   "flag_acks_not_list",
+   "StageError",
+   "다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v1",
+   "meta_target_not_string",
+   "StageError",
+   "다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v1",
+   "awe_no_edits",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v1",
+   "awe_no_reason",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v1",
+   "edits_unknown_key_not_list",
+   "StageError",
+   "OPERATION_EVENT에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v1",
+   "edits_second_key_no_reason",
+   "StageError",
+   "OPERATION_EVENT에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v1",
+   "edits_reason_then_not_list",
+   "StageError",
+   "OPERATION_EVENT에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v1",
+   "meta_option_missing",
+   "OK",
+   "APR-000007 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:fd1ab802747c8730f936a1b4b02e9ea85f22e15db0b2694f8f3b55afe921ae01",
+    "p/reviews.json": "sha256:829cf3a628cfaacb0afa52b42c0fd7f955311f048e0eac39fd50b7d7df19c328"
+   }
+  ],
+  [
+   "OPERATION_EVENT v1",
+   "edits_valid",
+   "StageError",
+   "OPERATION_EVENT에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v1",
+   "decision_missing+reviewer_blank",
+   "StageError",
+   "decision이 비었거나 잘못되었다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v1",
+   "reviewer_blank+kind_mismatch",
+   "StageError",
+   "reviewer가 비었다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v1",
+   "version_mismatch+artifact_hash_changed",
+   "StageError",
+   "검수지의 종류와 버전이 맞지 않는다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v1",
+   "artifact_hash_changed+edits_not_dict",
+   "StageError",
+   "검수지를 만든 뒤 산출물이 바뀌었다. 검수지를 다시 만든다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v1",
+   "edits_not_dict+rejected_no_reason",
+   "StageError",
+   "edits 형식이 잘못되었다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v1",
+   "edits_unknown_key+override_not_bool",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v1",
+   "edits_value_string+override_not_bool",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v1",
+   "edits_row_no_reason+rejected_no_reason",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v1",
+   "rejected_no_reason+override_not_bool",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v1",
+   "edits_with_approved+cultivar_decision_wrong",
+   "StageError",
+   "수정 내용이 있으면 decision은 APPROVED_WITH_EDITS다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v1",
+   "cultivar_decision_wrong+meta_field_error",
+   "StageError",
+   "품종 결정은 TARGET v3에서만 한다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v1",
+   "artifact_hash_changed+meta_field_error",
+   "StageError",
+   "검수지를 만든 뒤 산출물이 바뀌었다. 검수지를 다시 만든다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v1",
+   "rejected_with_reason+reason_blank",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v1",
+   "edits_with_approved+rejected_no_reason",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v1",
+   "awe_no_edits+override_not_bool",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v1",
+   "override_not_bool+cultivar_decision_wrong",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v1",
+   "edits_row_no_reason+meta_field_error",
+   "StageError",
+   "다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v1",
+   "meta_option_missing+edits_valid",
+   "StageError",
+   "OPERATION_EVENT에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v1",
+   "edits_valid+reason_blank",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v301",
+   "none",
+   "OK",
+   "APR-000017 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:49008ac7422656b867eb2ef2aa2a9e3e6d1c219c29606495b5ecbc14c281e8d5",
+    "p/reviews.json": "sha256:d4e0b23b47f60d2cea0e7e33cd6f1f29eaf1c6ac0295beaafd53cd18da3eae49"
+   }
+  ],
+  [
+   "OPERATION_EVENT v301",
+   "decision_missing",
+   "StageError",
+   "decision이 비었거나 잘못되었다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v301",
+   "reviewer_blank",
+   "StageError",
+   "reviewer가 비었다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v301",
+   "reason_blank",
+   "OK",
+   "APR-000017 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:49008ac7422656b867eb2ef2aa2a9e3e6d1c219c29606495b5ecbc14c281e8d5",
+    "p/reviews.json": "sha256:d4e0b23b47f60d2cea0e7e33cd6f1f29eaf1c6ac0295beaafd53cd18da3eae49"
+   }
+  ],
+  [
+   "OPERATION_EVENT v301",
+   "kind_mismatch",
+   "StageError",
+   "검수지의 종류와 버전이 맞지 않는다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v301",
+   "version_mismatch",
+   "StageError",
+   "검수지의 종류와 버전이 맞지 않는다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v301",
+   "artifact_hash_changed",
+   "StageError",
+   "검수지를 만든 뒤 산출물이 바뀌었다. 검수지를 다시 만든다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v301",
+   "edits_not_dict",
+   "StageError",
+   "edits 형식이 잘못되었다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v301",
+   "edits_unknown_key",
+   "StageError",
+   "OPERATION_EVENT에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v301",
+   "edits_row_no_reason",
+   "StageError",
+   "OPERATION_EVENT에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v301",
+   "edits_row_not_dict",
+   "StageError",
+   "OPERATION_EVENT에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v301",
+   "edits_value_null",
+   "OK",
+   "APR-000017 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:49008ac7422656b867eb2ef2aa2a9e3e6d1c219c29606495b5ecbc14c281e8d5",
+    "p/reviews.json": "sha256:d4e0b23b47f60d2cea0e7e33cd6f1f29eaf1c6ac0295beaafd53cd18da3eae49"
+   }
+  ],
+  [
+   "OPERATION_EVENT v301",
+   "edits_value_empty_string",
+   "OK",
+   "APR-000017 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:49008ac7422656b867eb2ef2aa2a9e3e6d1c219c29606495b5ecbc14c281e8d5",
+    "p/reviews.json": "sha256:d4e0b23b47f60d2cea0e7e33cd6f1f29eaf1c6ac0295beaafd53cd18da3eae49"
+   }
+  ],
+  [
+   "OPERATION_EVENT v301",
+   "edits_value_string",
+   "StageError",
+   "OPERATION_EVENT에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v301",
+   "edits_value_dict",
+   "StageError",
+   "OPERATION_EVENT에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v301",
+   "edits_with_approved",
+   "StageError",
+   "수정 내용이 있으면 decision은 APPROVED_WITH_EDITS다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v301",
+   "rejected_no_reason",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v301",
+   "rejected_with_reason",
+   "OK",
+   "APR-000017 REJECTED",
+   {
+    "p/audit.jsonl": "sha256:5b315753288012fdd0e199fbaa55e418a4fd4ea9820590aa4b9b954d95f23a1b",
+    "p/reviews.json": "sha256:46dcf23f403aa58693583ba8fb574fdc1962a5ec50db8e3fc6944777c58da3f4"
+   }
+  ],
+  [
+   "OPERATION_EVENT v301",
+   "override_not_bool",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v301",
+   "cultivar_decision_wrong",
+   "StageError",
+   "품종 결정은 TARGET v3에서만 한다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v301",
+   "meta_field_error",
+   "StageError",
+   "다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v301",
+   "flag_acks_not_list",
+   "StageError",
+   "다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v301",
+   "meta_target_not_string",
+   "StageError",
+   "다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v301",
+   "awe_no_edits",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v301",
+   "awe_no_reason",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v301",
+   "edits_unknown_key_not_list",
+   "StageError",
+   "OPERATION_EVENT에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v301",
+   "edits_second_key_no_reason",
+   "StageError",
+   "OPERATION_EVENT에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v301",
+   "edits_reason_then_not_list",
+   "StageError",
+   "OPERATION_EVENT에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v301",
+   "meta_option_missing",
+   "OK",
+   "APR-000017 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:49008ac7422656b867eb2ef2aa2a9e3e6d1c219c29606495b5ecbc14c281e8d5",
+    "p/reviews.json": "sha256:d4e0b23b47f60d2cea0e7e33cd6f1f29eaf1c6ac0295beaafd53cd18da3eae49"
+   }
+  ],
+  [
+   "OPERATION_EVENT v301",
+   "edits_valid",
+   "StageError",
+   "OPERATION_EVENT에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v301",
+   "decision_missing+reviewer_blank",
+   "StageError",
+   "decision이 비었거나 잘못되었다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v301",
+   "reviewer_blank+kind_mismatch",
+   "StageError",
+   "reviewer가 비었다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v301",
+   "version_mismatch+artifact_hash_changed",
+   "StageError",
+   "검수지의 종류와 버전이 맞지 않는다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v301",
+   "artifact_hash_changed+edits_not_dict",
+   "StageError",
+   "검수지를 만든 뒤 산출물이 바뀌었다. 검수지를 다시 만든다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v301",
+   "edits_not_dict+rejected_no_reason",
+   "StageError",
+   "edits 형식이 잘못되었다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v301",
+   "edits_unknown_key+override_not_bool",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v301",
+   "edits_value_string+override_not_bool",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v301",
+   "edits_row_no_reason+rejected_no_reason",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v301",
+   "rejected_no_reason+override_not_bool",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v301",
+   "edits_with_approved+cultivar_decision_wrong",
+   "StageError",
+   "수정 내용이 있으면 decision은 APPROVED_WITH_EDITS다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v301",
+   "cultivar_decision_wrong+meta_field_error",
+   "StageError",
+   "품종 결정은 TARGET v3에서만 한다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v301",
+   "artifact_hash_changed+meta_field_error",
+   "StageError",
+   "검수지를 만든 뒤 산출물이 바뀌었다. 검수지를 다시 만든다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v301",
+   "rejected_with_reason+reason_blank",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v301",
+   "edits_with_approved+rejected_no_reason",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v301",
+   "awe_no_edits+override_not_bool",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v301",
+   "override_not_bool+cultivar_decision_wrong",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v301",
+   "edits_row_no_reason+meta_field_error",
+   "StageError",
+   "다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v301",
+   "meta_option_missing+edits_valid",
+   "StageError",
+   "OPERATION_EVENT에는 수정 항목이 없다. 내용을 고치려면 양식을 다시 제출한다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v301",
+   "edits_valid+reason_blank",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "DATA_LOCK v1",
+   "none",
+   "OK",
+   "APR-000008 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:202caccea84c9ab3499fffed2679cdc1e4034dcd419e4ebc2df4a74c2e5c7cb7",
+    "p/data/locks/v1.json": "sha256:2a35d80d19279e230e67c28b8d3c07c920881994a6c32a207964aad8796a9f26",
+    "p/reviews.json": "sha256:2ed8c2d325c7a96a1a4aeeed6e205e343a16700cd827112b561a5a2f6fd90d4f"
+   }
+  ],
+  [
+   "DATA_LOCK v1",
+   "decision_missing",
+   "StageError",
+   "decision이 비었거나 잘못되었다",
+   {}
+  ],
+  [
+   "DATA_LOCK v1",
+   "reviewer_blank",
+   "StageError",
+   "reviewer가 비었다",
+   {}
+  ],
+  [
+   "DATA_LOCK v1",
+   "reason_blank",
+   "OK",
+   "APR-000008 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:202caccea84c9ab3499fffed2679cdc1e4034dcd419e4ebc2df4a74c2e5c7cb7",
+    "p/data/locks/v1.json": "sha256:2a35d80d19279e230e67c28b8d3c07c920881994a6c32a207964aad8796a9f26",
+    "p/reviews.json": "sha256:2ed8c2d325c7a96a1a4aeeed6e205e343a16700cd827112b561a5a2f6fd90d4f"
+   }
+  ],
+  [
+   "DATA_LOCK v1",
+   "kind_mismatch",
+   "StageError",
+   "검수지의 종류와 버전이 맞지 않는다",
+   {}
+  ],
+  [
+   "DATA_LOCK v1",
+   "version_mismatch",
+   "StageError",
+   "검수지의 종류와 버전이 맞지 않는다",
+   {}
+  ],
+  [
+   "DATA_LOCK v1",
+   "artifact_hash_changed",
+   "StageError",
+   "검수지를 만든 뒤 산출물이 바뀌었다. 검수지를 다시 만든다",
+   {}
+  ],
+  [
+   "DATA_LOCK v1",
+   "edits_not_dict",
+   "StageError",
+   "edits 형식이 잘못되었다",
+   {}
+  ],
+  [
+   "DATA_LOCK v1",
+   "edits_unknown_key",
+   "StageError",
+   "잠금 수정 항목을 확인한다",
+   {}
+  ],
+  [
+   "DATA_LOCK v1",
+   "edits_row_no_reason",
+   "StageError",
+   "잠금 수정 항목마다 사유가 필요하다",
+   {}
+  ],
+  [
+   "DATA_LOCK v1",
+   "edits_row_not_dict",
+   "StageError",
+   "잠금 수정 항목마다 사유가 필요하다",
+   {}
+  ],
+  [
+   "DATA_LOCK v1",
+   "edits_value_null",
+   "StageError",
+   "잠금 수정 항목은 목록으로 쓴다",
+   {}
+  ],
+  [
+   "DATA_LOCK v1",
+   "edits_value_empty_string",
+   "StageError",
+   "잠금 수정 항목은 목록으로 쓴다",
+   {}
+  ],
+  [
+   "DATA_LOCK v1",
+   "edits_value_string",
+   "StageError",
+   "잠금 수정 항목은 목록으로 쓴다",
+   {}
+  ],
+  [
+   "DATA_LOCK v1",
+   "edits_value_dict",
+   "StageError",
+   "잠금 수정 항목은 목록으로 쓴다",
+   {}
+  ],
+  [
+   "DATA_LOCK v1",
+   "edits_with_approved",
+   "StageError",
+   "수정 내용이 있으면 decision은 APPROVED_WITH_EDITS다",
+   {}
+  ],
+  [
+   "DATA_LOCK v1",
+   "rejected_no_reason",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "DATA_LOCK v1",
+   "rejected_with_reason",
+   "OK",
+   "APR-000008 REJECTED",
+   {
+    "p/audit.jsonl": "sha256:8eb80691399e23883ff558ecc858ffa443d4bd6383b98626cd5e14819d4cf2fd",
+    "p/reviews.json": "sha256:ae7b8fe72623a2e668f1ec9dfc2931c635f03a0faf539317936eb1d1c91d2173"
+   }
+  ],
+  [
+   "DATA_LOCK v1",
+   "override_not_bool",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "DATA_LOCK v1",
+   "cultivar_decision_wrong",
+   "StageError",
+   "품종 결정은 TARGET v3에서만 한다",
+   {}
+  ],
+  [
+   "DATA_LOCK v1",
+   "meta_field_error",
+   "StageError",
+   "다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다",
+   {}
+  ],
+  [
+   "DATA_LOCK v1",
+   "flag_acks_not_list",
+   "StageError",
+   "다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다",
+   {}
+  ],
+  [
+   "DATA_LOCK v1",
+   "meta_target_not_string",
+   "StageError",
+   "다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다",
+   {}
+  ],
+  [
+   "DATA_LOCK v1",
+   "awe_no_edits",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "DATA_LOCK v1",
+   "awe_no_reason",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "DATA_LOCK v1",
+   "edits_unknown_key_not_list",
+   "StageError",
+   "잠금 수정 항목을 확인한다",
+   {}
+  ],
+  [
+   "DATA_LOCK v1",
+   "edits_second_key_no_reason",
+   "StageError",
+   "잠금 수정 항목마다 사유가 필요하다",
+   {}
+  ],
+  [
+   "DATA_LOCK v1",
+   "edits_reason_then_not_list",
+   "StageError",
+   "잠금 수정 항목마다 사유가 필요하다",
+   {}
+  ],
+  [
+   "DATA_LOCK v1",
+   "meta_option_missing",
+   "OK",
+   "APR-000008 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:202caccea84c9ab3499fffed2679cdc1e4034dcd419e4ebc2df4a74c2e5c7cb7",
+    "p/data/locks/v1.json": "sha256:2a35d80d19279e230e67c28b8d3c07c920881994a6c32a207964aad8796a9f26",
+    "p/reviews.json": "sha256:2ed8c2d325c7a96a1a4aeeed6e205e343a16700cd827112b561a5a2f6fd90d4f"
+   }
+  ],
+  [
+   "DATA_LOCK v1",
+   "edits_valid",
+   "StageError",
+   "측정 자료에 없는 제외 대상이다",
+   {}
+  ],
+  [
+   "DATA_LOCK v1",
+   "decision_missing+reviewer_blank",
+   "StageError",
+   "decision이 비었거나 잘못되었다",
+   {}
+  ],
+  [
+   "DATA_LOCK v1",
+   "reviewer_blank+kind_mismatch",
+   "StageError",
+   "reviewer가 비었다",
+   {}
+  ],
+  [
+   "DATA_LOCK v1",
+   "version_mismatch+artifact_hash_changed",
+   "StageError",
+   "검수지의 종류와 버전이 맞지 않는다",
+   {}
+  ],
+  [
+   "DATA_LOCK v1",
+   "artifact_hash_changed+edits_not_dict",
+   "StageError",
+   "검수지를 만든 뒤 산출물이 바뀌었다. 검수지를 다시 만든다",
+   {}
+  ],
+  [
+   "DATA_LOCK v1",
+   "edits_not_dict+rejected_no_reason",
+   "StageError",
+   "edits 형식이 잘못되었다",
+   {}
+  ],
+  [
+   "DATA_LOCK v1",
+   "edits_unknown_key+override_not_bool",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "DATA_LOCK v1",
+   "edits_value_string+override_not_bool",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "DATA_LOCK v1",
+   "edits_row_no_reason+rejected_no_reason",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "DATA_LOCK v1",
+   "rejected_no_reason+override_not_bool",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "DATA_LOCK v1",
+   "edits_with_approved+cultivar_decision_wrong",
+   "StageError",
+   "수정 내용이 있으면 decision은 APPROVED_WITH_EDITS다",
+   {}
+  ],
+  [
+   "DATA_LOCK v1",
+   "cultivar_decision_wrong+meta_field_error",
+   "StageError",
+   "품종 결정은 TARGET v3에서만 한다",
+   {}
+  ],
+  [
+   "DATA_LOCK v1",
+   "artifact_hash_changed+meta_field_error",
+   "StageError",
+   "검수지를 만든 뒤 산출물이 바뀌었다. 검수지를 다시 만든다",
+   {}
+  ],
+  [
+   "DATA_LOCK v1",
+   "rejected_with_reason+reason_blank",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "DATA_LOCK v1",
+   "edits_with_approved+rejected_no_reason",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "DATA_LOCK v1",
+   "awe_no_edits+override_not_bool",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "DATA_LOCK v1",
+   "override_not_bool+cultivar_decision_wrong",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "DATA_LOCK v1",
+   "edits_row_no_reason+meta_field_error",
+   "StageError",
+   "다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다",
+   {}
+  ],
+  [
+   "DATA_LOCK v1",
+   "meta_option_missing+edits_valid",
+   "StageError",
+   "측정 자료에 없는 제외 대상이다",
+   {}
+  ],
+  [
+   "DATA_LOCK v1",
+   "edits_valid+reason_blank",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "DATA_LOCK v2",
+   "none",
+   "OK",
+   "APR-000011 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:33e4dea9e7453b923eb363a6989fde6b10ca792e9ac7fce049f195b720ac0945",
+    "p/c/run1/data/locks/v2.json": "sha256:9d4c575c97189cf444ab4d536da8b79d041a5e51787357302b76fd824234eaad",
+    "p/reviews.json": "sha256:f016acc80f8e014dcae897dda1b2a6caaae88daf59db8e25411b4414b2c1e706"
+   }
+  ],
+  [
+   "DATA_LOCK v2",
+   "decision_missing",
+   "StageError",
+   "decision이 비었거나 잘못되었다",
+   {}
+  ],
+  [
+   "DATA_LOCK v2",
+   "reviewer_blank",
+   "StageError",
+   "reviewer가 비었다",
+   {}
+  ],
+  [
+   "DATA_LOCK v2",
+   "reason_blank",
+   "OK",
+   "APR-000011 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:33e4dea9e7453b923eb363a6989fde6b10ca792e9ac7fce049f195b720ac0945",
+    "p/c/run1/data/locks/v2.json": "sha256:9d4c575c97189cf444ab4d536da8b79d041a5e51787357302b76fd824234eaad",
+    "p/reviews.json": "sha256:f016acc80f8e014dcae897dda1b2a6caaae88daf59db8e25411b4414b2c1e706"
+   }
+  ],
+  [
+   "DATA_LOCK v2",
+   "kind_mismatch",
+   "StageError",
+   "검수지의 종류와 버전이 맞지 않는다",
+   {}
+  ],
+  [
+   "DATA_LOCK v2",
+   "version_mismatch",
+   "StageError",
+   "검수지의 종류와 버전이 맞지 않는다",
+   {}
+  ],
+  [
+   "DATA_LOCK v2",
+   "artifact_hash_changed",
+   "StageError",
+   "검수지를 만든 뒤 산출물이 바뀌었다. 검수지를 다시 만든다",
+   {}
+  ],
+  [
+   "DATA_LOCK v2",
+   "edits_not_dict",
+   "StageError",
+   "edits 형식이 잘못되었다",
+   {}
+  ],
+  [
+   "DATA_LOCK v2",
+   "edits_unknown_key",
+   "StageError",
+   "잠금 수정 항목을 확인한다",
+   {}
+  ],
+  [
+   "DATA_LOCK v2",
+   "edits_row_no_reason",
+   "StageError",
+   "잠금 수정 항목마다 사유가 필요하다",
+   {}
+  ],
+  [
+   "DATA_LOCK v2",
+   "edits_row_not_dict",
+   "StageError",
+   "잠금 수정 항목마다 사유가 필요하다",
+   {}
+  ],
+  [
+   "DATA_LOCK v2",
+   "edits_value_null",
+   "StageError",
+   "잠금 수정 항목은 목록으로 쓴다",
+   {}
+  ],
+  [
+   "DATA_LOCK v2",
+   "edits_value_empty_string",
+   "StageError",
+   "잠금 수정 항목은 목록으로 쓴다",
+   {}
+  ],
+  [
+   "DATA_LOCK v2",
+   "edits_value_string",
+   "StageError",
+   "잠금 수정 항목은 목록으로 쓴다",
+   {}
+  ],
+  [
+   "DATA_LOCK v2",
+   "edits_value_dict",
+   "StageError",
+   "잠금 수정 항목은 목록으로 쓴다",
+   {}
+  ],
+  [
+   "DATA_LOCK v2",
+   "edits_with_approved",
+   "StageError",
+   "수정 내용이 있으면 decision은 APPROVED_WITH_EDITS다",
+   {}
+  ],
+  [
+   "DATA_LOCK v2",
+   "rejected_no_reason",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "DATA_LOCK v2",
+   "rejected_with_reason",
+   "OK",
+   "APR-000011 REJECTED",
+   {
+    "p/audit.jsonl": "sha256:2ea036a4bb6920dcbb5e82a617f311aa8d6256c3ef2a99acee2f6b0558457980",
+    "p/reviews.json": "sha256:e4b34b0e9b27892ded5f3dd8b09eb9392926f7d03aadfe08c59c793949813312"
+   }
+  ],
+  [
+   "DATA_LOCK v2",
+   "override_not_bool",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "DATA_LOCK v2",
+   "cultivar_decision_wrong",
+   "StageError",
+   "품종 결정은 TARGET v3에서만 한다",
+   {}
+  ],
+  [
+   "DATA_LOCK v2",
+   "meta_field_error",
+   "StageError",
+   "다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다",
+   {}
+  ],
+  [
+   "DATA_LOCK v2",
+   "flag_acks_not_list",
+   "StageError",
+   "다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다",
+   {}
+  ],
+  [
+   "DATA_LOCK v2",
+   "meta_target_not_string",
+   "StageError",
+   "다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다",
+   {}
+  ],
+  [
+   "DATA_LOCK v2",
+   "awe_no_edits",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "DATA_LOCK v2",
+   "awe_no_reason",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "DATA_LOCK v2",
+   "edits_unknown_key_not_list",
+   "StageError",
+   "잠금 수정 항목을 확인한다",
+   {}
+  ],
+  [
+   "DATA_LOCK v2",
+   "edits_second_key_no_reason",
+   "StageError",
+   "잠금 수정 항목마다 사유가 필요하다",
+   {}
+  ],
+  [
+   "DATA_LOCK v2",
+   "edits_reason_then_not_list",
+   "StageError",
+   "잠금 수정 항목마다 사유가 필요하다",
+   {}
+  ],
+  [
+   "DATA_LOCK v2",
+   "meta_option_missing",
+   "OK",
+   "APR-000011 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:33e4dea9e7453b923eb363a6989fde6b10ca792e9ac7fce049f195b720ac0945",
+    "p/c/run1/data/locks/v2.json": "sha256:9d4c575c97189cf444ab4d536da8b79d041a5e51787357302b76fd824234eaad",
+    "p/reviews.json": "sha256:f016acc80f8e014dcae897dda1b2a6caaae88daf59db8e25411b4414b2c1e706"
+   }
+  ],
+  [
+   "DATA_LOCK v2",
+   "edits_valid",
+   "StageError",
+   "측정 자료에 없는 제외 대상이다",
+   {}
+  ],
+  [
+   "DATA_LOCK v2",
+   "decision_missing+reviewer_blank",
+   "StageError",
+   "decision이 비었거나 잘못되었다",
+   {}
+  ],
+  [
+   "DATA_LOCK v2",
+   "reviewer_blank+kind_mismatch",
+   "StageError",
+   "reviewer가 비었다",
+   {}
+  ],
+  [
+   "DATA_LOCK v2",
+   "version_mismatch+artifact_hash_changed",
+   "StageError",
+   "검수지의 종류와 버전이 맞지 않는다",
+   {}
+  ],
+  [
+   "DATA_LOCK v2",
+   "artifact_hash_changed+edits_not_dict",
+   "StageError",
+   "검수지를 만든 뒤 산출물이 바뀌었다. 검수지를 다시 만든다",
+   {}
+  ],
+  [
+   "DATA_LOCK v2",
+   "edits_not_dict+rejected_no_reason",
+   "StageError",
+   "edits 형식이 잘못되었다",
+   {}
+  ],
+  [
+   "DATA_LOCK v2",
+   "edits_unknown_key+override_not_bool",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "DATA_LOCK v2",
+   "edits_value_string+override_not_bool",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "DATA_LOCK v2",
+   "edits_row_no_reason+rejected_no_reason",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "DATA_LOCK v2",
+   "rejected_no_reason+override_not_bool",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "DATA_LOCK v2",
+   "edits_with_approved+cultivar_decision_wrong",
+   "StageError",
+   "수정 내용이 있으면 decision은 APPROVED_WITH_EDITS다",
+   {}
+  ],
+  [
+   "DATA_LOCK v2",
+   "cultivar_decision_wrong+meta_field_error",
+   "StageError",
+   "품종 결정은 TARGET v3에서만 한다",
+   {}
+  ],
+  [
+   "DATA_LOCK v2",
+   "artifact_hash_changed+meta_field_error",
+   "StageError",
+   "검수지를 만든 뒤 산출물이 바뀌었다. 검수지를 다시 만든다",
+   {}
+  ],
+  [
+   "DATA_LOCK v2",
+   "rejected_with_reason+reason_blank",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "DATA_LOCK v2",
+   "edits_with_approved+rejected_no_reason",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "DATA_LOCK v2",
+   "awe_no_edits+override_not_bool",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "DATA_LOCK v2",
+   "override_not_bool+cultivar_decision_wrong",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "DATA_LOCK v2",
+   "edits_row_no_reason+meta_field_error",
+   "StageError",
+   "다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다",
+   {}
+  ],
+  [
+   "DATA_LOCK v2",
+   "meta_option_missing+edits_valid",
+   "StageError",
+   "측정 자료에 없는 제외 대상이다",
+   {}
+  ],
+  [
+   "DATA_LOCK v2",
+   "edits_valid+reason_blank",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "INTERPRETATION v1",
+   "none",
+   "OK",
+   "APR-000013 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:eedc8773332fd4dddd5dc96d04908e5d04f26ebf927c982ce2b7d46155b34737",
+    "p/reviews.json": "sha256:d3e090c1db0ae2a22efdece47e3d91fdf69bd805947c486f3ebbe593d73acbdf"
+   }
+  ],
+  [
+   "INTERPRETATION v1",
+   "decision_missing",
+   "StageError",
+   "decision이 비었거나 잘못되었다",
+   {}
+  ],
+  [
+   "INTERPRETATION v1",
+   "reviewer_blank",
+   "StageError",
+   "reviewer가 비었다",
+   {}
+  ],
+  [
+   "INTERPRETATION v1",
+   "reason_blank",
+   "OK",
+   "APR-000013 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:eedc8773332fd4dddd5dc96d04908e5d04f26ebf927c982ce2b7d46155b34737",
+    "p/reviews.json": "sha256:d3e090c1db0ae2a22efdece47e3d91fdf69bd805947c486f3ebbe593d73acbdf"
+   }
+  ],
+  [
+   "INTERPRETATION v1",
+   "kind_mismatch",
+   "StageError",
+   "검수지의 종류와 버전이 맞지 않는다",
+   {}
+  ],
+  [
+   "INTERPRETATION v1",
+   "version_mismatch",
+   "StageError",
+   "검수지의 종류와 버전이 맞지 않는다",
+   {}
+  ],
+  [
+   "INTERPRETATION v1",
+   "artifact_hash_changed",
+   "StageError",
+   "검수지를 만든 뒤 산출물이 바뀌었다. 검수지를 다시 만든다",
+   {}
+  ],
+  [
+   "INTERPRETATION v1",
+   "edits_not_dict",
+   "StageError",
+   "edits 형식이 잘못되었다",
+   {}
+  ],
+  [
+   "INTERPRETATION v1",
+   "edits_unknown_key",
+   "StageError",
+   "INTERPRETATION에는 수정 항목이 없다. 고칠 것이 있으면 거부하고 사유를 남긴다",
+   {}
+  ],
+  [
+   "INTERPRETATION v1",
+   "edits_row_no_reason",
+   "StageError",
+   "INTERPRETATION에는 수정 항목이 없다. 고칠 것이 있으면 거부하고 사유를 남긴다",
+   {}
+  ],
+  [
+   "INTERPRETATION v1",
+   "edits_row_not_dict",
+   "StageError",
+   "INTERPRETATION에는 수정 항목이 없다. 고칠 것이 있으면 거부하고 사유를 남긴다",
+   {}
+  ],
+  [
+   "INTERPRETATION v1",
+   "edits_value_null",
+   "OK",
+   "APR-000013 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:eedc8773332fd4dddd5dc96d04908e5d04f26ebf927c982ce2b7d46155b34737",
+    "p/reviews.json": "sha256:d3e090c1db0ae2a22efdece47e3d91fdf69bd805947c486f3ebbe593d73acbdf"
+   }
+  ],
+  [
+   "INTERPRETATION v1",
+   "edits_value_empty_string",
+   "OK",
+   "APR-000013 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:eedc8773332fd4dddd5dc96d04908e5d04f26ebf927c982ce2b7d46155b34737",
+    "p/reviews.json": "sha256:d3e090c1db0ae2a22efdece47e3d91fdf69bd805947c486f3ebbe593d73acbdf"
+   }
+  ],
+  [
+   "INTERPRETATION v1",
+   "edits_value_string",
+   "StageError",
+   "INTERPRETATION에는 수정 항목이 없다. 고칠 것이 있으면 거부하고 사유를 남긴다",
+   {}
+  ],
+  [
+   "INTERPRETATION v1",
+   "edits_value_dict",
+   "StageError",
+   "INTERPRETATION에는 수정 항목이 없다. 고칠 것이 있으면 거부하고 사유를 남긴다",
+   {}
+  ],
+  [
+   "INTERPRETATION v1",
+   "edits_with_approved",
+   "StageError",
+   "수정 내용이 있으면 decision은 APPROVED_WITH_EDITS다",
+   {}
+  ],
+  [
+   "INTERPRETATION v1",
+   "rejected_no_reason",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "INTERPRETATION v1",
+   "rejected_with_reason",
+   "OK",
+   "APR-000013 REJECTED",
+   {
+    "p/audit.jsonl": "sha256:01c3eb54938d7b12873ad1188300484fdffda058ac85147d001de9d98098cd64",
+    "p/reviews.json": "sha256:821b9e8aea367ed7b67b1702dc5a08ba18eb1d9f006faefc8e4ce70063f9dc77"
+   }
+  ],
+  [
+   "INTERPRETATION v1",
+   "override_not_bool",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "INTERPRETATION v1",
+   "cultivar_decision_wrong",
+   "StageError",
+   "품종 결정은 TARGET v3에서만 한다",
+   {}
+  ],
+  [
+   "INTERPRETATION v1",
+   "meta_field_error",
+   "StageError",
+   "다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다",
+   {}
+  ],
+  [
+   "INTERPRETATION v1",
+   "flag_acks_not_list",
+   "StageError",
+   "다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다",
+   {}
+  ],
+  [
+   "INTERPRETATION v1",
+   "meta_target_not_string",
+   "StageError",
+   "다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다",
+   {}
+  ],
+  [
+   "INTERPRETATION v1",
+   "awe_no_edits",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "INTERPRETATION v1",
+   "awe_no_reason",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "INTERPRETATION v1",
+   "edits_unknown_key_not_list",
+   "StageError",
+   "INTERPRETATION에는 수정 항목이 없다. 고칠 것이 있으면 거부하고 사유를 남긴다",
+   {}
+  ],
+  [
+   "INTERPRETATION v1",
+   "edits_second_key_no_reason",
+   "StageError",
+   "INTERPRETATION에는 수정 항목이 없다. 고칠 것이 있으면 거부하고 사유를 남긴다",
+   {}
+  ],
+  [
+   "INTERPRETATION v1",
+   "edits_reason_then_not_list",
+   "StageError",
+   "INTERPRETATION에는 수정 항목이 없다. 고칠 것이 있으면 거부하고 사유를 남긴다",
+   {}
+  ],
+  [
+   "INTERPRETATION v1",
+   "meta_option_missing",
+   "OK",
+   "APR-000013 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:eedc8773332fd4dddd5dc96d04908e5d04f26ebf927c982ce2b7d46155b34737",
+    "p/reviews.json": "sha256:d3e090c1db0ae2a22efdece47e3d91fdf69bd805947c486f3ebbe593d73acbdf"
+   }
+  ],
+  [
+   "INTERPRETATION v1",
+   "edits_valid",
+   "StageError",
+   "INTERPRETATION에는 수정 항목이 없다. 고칠 것이 있으면 거부하고 사유를 남긴다",
+   {}
+  ],
+  [
+   "INTERPRETATION v1",
+   "decision_missing+reviewer_blank",
+   "StageError",
+   "decision이 비었거나 잘못되었다",
+   {}
+  ],
+  [
+   "INTERPRETATION v1",
+   "reviewer_blank+kind_mismatch",
+   "StageError",
+   "reviewer가 비었다",
+   {}
+  ],
+  [
+   "INTERPRETATION v1",
+   "version_mismatch+artifact_hash_changed",
+   "StageError",
+   "검수지의 종류와 버전이 맞지 않는다",
+   {}
+  ],
+  [
+   "INTERPRETATION v1",
+   "artifact_hash_changed+edits_not_dict",
+   "StageError",
+   "검수지를 만든 뒤 산출물이 바뀌었다. 검수지를 다시 만든다",
+   {}
+  ],
+  [
+   "INTERPRETATION v1",
+   "edits_not_dict+rejected_no_reason",
+   "StageError",
+   "edits 형식이 잘못되었다",
+   {}
+  ],
+  [
+   "INTERPRETATION v1",
+   "edits_unknown_key+override_not_bool",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "INTERPRETATION v1",
+   "edits_value_string+override_not_bool",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "INTERPRETATION v1",
+   "edits_row_no_reason+rejected_no_reason",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "INTERPRETATION v1",
+   "rejected_no_reason+override_not_bool",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "INTERPRETATION v1",
+   "edits_with_approved+cultivar_decision_wrong",
+   "StageError",
+   "수정 내용이 있으면 decision은 APPROVED_WITH_EDITS다",
+   {}
+  ],
+  [
+   "INTERPRETATION v1",
+   "cultivar_decision_wrong+meta_field_error",
+   "StageError",
+   "품종 결정은 TARGET v3에서만 한다",
+   {}
+  ],
+  [
+   "INTERPRETATION v1",
+   "artifact_hash_changed+meta_field_error",
+   "StageError",
+   "검수지를 만든 뒤 산출물이 바뀌었다. 검수지를 다시 만든다",
+   {}
+  ],
+  [
+   "INTERPRETATION v1",
+   "rejected_with_reason+reason_blank",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "INTERPRETATION v1",
+   "edits_with_approved+rejected_no_reason",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "INTERPRETATION v1",
+   "awe_no_edits+override_not_bool",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "INTERPRETATION v1",
+   "override_not_bool+cultivar_decision_wrong",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "INTERPRETATION v1",
+   "edits_row_no_reason+meta_field_error",
+   "StageError",
+   "다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다",
+   {}
+  ],
+  [
+   "INTERPRETATION v1",
+   "meta_option_missing+edits_valid",
+   "StageError",
+   "INTERPRETATION에는 수정 항목이 없다. 고칠 것이 있으면 거부하고 사유를 남긴다",
+   {}
+  ],
+  [
+   "INTERPRETATION v1",
+   "edits_valid+reason_blank",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "INTERPRETATION v2",
+   "none",
+   "OK",
+   "APR-000022 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:e20ee7043cbbe510fe255c68b6d4127d58a653708e08eac46c89ee3a70547560",
+    "p/reviews.json": "sha256:5e30533658cc6202640cfca0062c88a2556a9239b0ac622621b464d8b3c5d62d"
+   }
+  ],
+  [
+   "INTERPRETATION v2",
+   "decision_missing",
+   "StageError",
+   "decision이 비었거나 잘못되었다",
+   {}
+  ],
+  [
+   "INTERPRETATION v2",
+   "reviewer_blank",
+   "StageError",
+   "reviewer가 비었다",
+   {}
+  ],
+  [
+   "INTERPRETATION v2",
+   "reason_blank",
+   "OK",
+   "APR-000022 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:e20ee7043cbbe510fe255c68b6d4127d58a653708e08eac46c89ee3a70547560",
+    "p/reviews.json": "sha256:5e30533658cc6202640cfca0062c88a2556a9239b0ac622621b464d8b3c5d62d"
+   }
+  ],
+  [
+   "INTERPRETATION v2",
+   "kind_mismatch",
+   "StageError",
+   "검수지의 종류와 버전이 맞지 않는다",
+   {}
+  ],
+  [
+   "INTERPRETATION v2",
+   "version_mismatch",
+   "StageError",
+   "검수지의 종류와 버전이 맞지 않는다",
+   {}
+  ],
+  [
+   "INTERPRETATION v2",
+   "artifact_hash_changed",
+   "StageError",
+   "검수지를 만든 뒤 산출물이 바뀌었다. 검수지를 다시 만든다",
+   {}
+  ],
+  [
+   "INTERPRETATION v2",
+   "edits_not_dict",
+   "StageError",
+   "edits 형식이 잘못되었다",
+   {}
+  ],
+  [
+   "INTERPRETATION v2",
+   "edits_unknown_key",
+   "StageError",
+   "INTERPRETATION에는 수정 항목이 없다. 고칠 것이 있으면 거부하고 사유를 남긴다",
+   {}
+  ],
+  [
+   "INTERPRETATION v2",
+   "edits_row_no_reason",
+   "StageError",
+   "INTERPRETATION에는 수정 항목이 없다. 고칠 것이 있으면 거부하고 사유를 남긴다",
+   {}
+  ],
+  [
+   "INTERPRETATION v2",
+   "edits_row_not_dict",
+   "StageError",
+   "INTERPRETATION에는 수정 항목이 없다. 고칠 것이 있으면 거부하고 사유를 남긴다",
+   {}
+  ],
+  [
+   "INTERPRETATION v2",
+   "edits_value_null",
+   "OK",
+   "APR-000022 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:e20ee7043cbbe510fe255c68b6d4127d58a653708e08eac46c89ee3a70547560",
+    "p/reviews.json": "sha256:5e30533658cc6202640cfca0062c88a2556a9239b0ac622621b464d8b3c5d62d"
+   }
+  ],
+  [
+   "INTERPRETATION v2",
+   "edits_value_empty_string",
+   "OK",
+   "APR-000022 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:e20ee7043cbbe510fe255c68b6d4127d58a653708e08eac46c89ee3a70547560",
+    "p/reviews.json": "sha256:5e30533658cc6202640cfca0062c88a2556a9239b0ac622621b464d8b3c5d62d"
+   }
+  ],
+  [
+   "INTERPRETATION v2",
+   "edits_value_string",
+   "StageError",
+   "INTERPRETATION에는 수정 항목이 없다. 고칠 것이 있으면 거부하고 사유를 남긴다",
+   {}
+  ],
+  [
+   "INTERPRETATION v2",
+   "edits_value_dict",
+   "StageError",
+   "INTERPRETATION에는 수정 항목이 없다. 고칠 것이 있으면 거부하고 사유를 남긴다",
+   {}
+  ],
+  [
+   "INTERPRETATION v2",
+   "edits_with_approved",
+   "StageError",
+   "수정 내용이 있으면 decision은 APPROVED_WITH_EDITS다",
+   {}
+  ],
+  [
+   "INTERPRETATION v2",
+   "rejected_no_reason",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "INTERPRETATION v2",
+   "rejected_with_reason",
+   "OK",
+   "APR-000022 REJECTED",
+   {
+    "p/audit.jsonl": "sha256:68ea450af36df73f1392ce2c46302cccb8ce00541173006b6fac8cd49f561092",
+    "p/reviews.json": "sha256:8c9a4e7b483ef1a1150feae9ec2e2063672d379495a43e471b3798ebe7d95aec"
+   }
+  ],
+  [
+   "INTERPRETATION v2",
+   "override_not_bool",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "INTERPRETATION v2",
+   "cultivar_decision_wrong",
+   "StageError",
+   "품종 결정은 TARGET v3에서만 한다",
+   {}
+  ],
+  [
+   "INTERPRETATION v2",
+   "meta_field_error",
+   "StageError",
+   "다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다",
+   {}
+  ],
+  [
+   "INTERPRETATION v2",
+   "flag_acks_not_list",
+   "StageError",
+   "다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다",
+   {}
+  ],
+  [
+   "INTERPRETATION v2",
+   "meta_target_not_string",
+   "StageError",
+   "다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다",
+   {}
+  ],
+  [
+   "INTERPRETATION v2",
+   "awe_no_edits",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "INTERPRETATION v2",
+   "awe_no_reason",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "INTERPRETATION v2",
+   "edits_unknown_key_not_list",
+   "StageError",
+   "INTERPRETATION에는 수정 항목이 없다. 고칠 것이 있으면 거부하고 사유를 남긴다",
+   {}
+  ],
+  [
+   "INTERPRETATION v2",
+   "edits_second_key_no_reason",
+   "StageError",
+   "INTERPRETATION에는 수정 항목이 없다. 고칠 것이 있으면 거부하고 사유를 남긴다",
+   {}
+  ],
+  [
+   "INTERPRETATION v2",
+   "edits_reason_then_not_list",
+   "StageError",
+   "INTERPRETATION에는 수정 항목이 없다. 고칠 것이 있으면 거부하고 사유를 남긴다",
+   {}
+  ],
+  [
+   "INTERPRETATION v2",
+   "meta_option_missing",
+   "OK",
+   "APR-000022 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:e20ee7043cbbe510fe255c68b6d4127d58a653708e08eac46c89ee3a70547560",
+    "p/reviews.json": "sha256:5e30533658cc6202640cfca0062c88a2556a9239b0ac622621b464d8b3c5d62d"
+   }
+  ],
+  [
+   "INTERPRETATION v2",
+   "edits_valid",
+   "StageError",
+   "INTERPRETATION에는 수정 항목이 없다. 고칠 것이 있으면 거부하고 사유를 남긴다",
+   {}
+  ],
+  [
+   "INTERPRETATION v2",
+   "decision_missing+reviewer_blank",
+   "StageError",
+   "decision이 비었거나 잘못되었다",
+   {}
+  ],
+  [
+   "INTERPRETATION v2",
+   "reviewer_blank+kind_mismatch",
+   "StageError",
+   "reviewer가 비었다",
+   {}
+  ],
+  [
+   "INTERPRETATION v2",
+   "version_mismatch+artifact_hash_changed",
+   "StageError",
+   "검수지의 종류와 버전이 맞지 않는다",
+   {}
+  ],
+  [
+   "INTERPRETATION v2",
+   "artifact_hash_changed+edits_not_dict",
+   "StageError",
+   "검수지를 만든 뒤 산출물이 바뀌었다. 검수지를 다시 만든다",
+   {}
+  ],
+  [
+   "INTERPRETATION v2",
+   "edits_not_dict+rejected_no_reason",
+   "StageError",
+   "edits 형식이 잘못되었다",
+   {}
+  ],
+  [
+   "INTERPRETATION v2",
+   "edits_unknown_key+override_not_bool",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "INTERPRETATION v2",
+   "edits_value_string+override_not_bool",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "INTERPRETATION v2",
+   "edits_row_no_reason+rejected_no_reason",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "INTERPRETATION v2",
+   "rejected_no_reason+override_not_bool",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "INTERPRETATION v2",
+   "edits_with_approved+cultivar_decision_wrong",
+   "StageError",
+   "수정 내용이 있으면 decision은 APPROVED_WITH_EDITS다",
+   {}
+  ],
+  [
+   "INTERPRETATION v2",
+   "cultivar_decision_wrong+meta_field_error",
+   "StageError",
+   "품종 결정은 TARGET v3에서만 한다",
+   {}
+  ],
+  [
+   "INTERPRETATION v2",
+   "artifact_hash_changed+meta_field_error",
+   "StageError",
+   "검수지를 만든 뒤 산출물이 바뀌었다. 검수지를 다시 만든다",
+   {}
+  ],
+  [
+   "INTERPRETATION v2",
+   "rejected_with_reason+reason_blank",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "INTERPRETATION v2",
+   "edits_with_approved+rejected_no_reason",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "INTERPRETATION v2",
+   "awe_no_edits+override_not_bool",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "INTERPRETATION v2",
+   "override_not_bool+cultivar_decision_wrong",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "INTERPRETATION v2",
+   "edits_row_no_reason+meta_field_error",
+   "StageError",
+   "다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다",
+   {}
+  ],
+  [
+   "INTERPRETATION v2",
+   "meta_option_missing+edits_valid",
+   "StageError",
+   "INTERPRETATION에는 수정 항목이 없다. 고칠 것이 있으면 거부하고 사유를 남긴다",
+   {}
+  ],
+  [
+   "INTERPRETATION v2",
+   "edits_valid+reason_blank",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v2",
+   "none",
+   "OK",
+   "APR-000015 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:358573c5823beb30b618ce26dd61c4d7ac8fca1f1ae6327310796a38b0bc2715",
+    "p/reviews.json": "sha256:ea2f6baf71232697193de5f5a35c42c20a92e3213fe8930fa70e98ca1eba8b42"
+   }
+  ],
+  [
+   "NEXT_ROUND v2",
+   "decision_missing",
+   "StageError",
+   "decision이 비었거나 잘못되었다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v2",
+   "reviewer_blank",
+   "StageError",
+   "reviewer가 비었다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v2",
+   "reason_blank",
+   "OK",
+   "APR-000015 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:358573c5823beb30b618ce26dd61c4d7ac8fca1f1ae6327310796a38b0bc2715",
+    "p/reviews.json": "sha256:ea2f6baf71232697193de5f5a35c42c20a92e3213fe8930fa70e98ca1eba8b42"
+   }
+  ],
+  [
+   "NEXT_ROUND v2",
+   "kind_mismatch",
+   "StageError",
+   "검수지의 종류와 버전이 맞지 않는다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v2",
+   "version_mismatch",
+   "StageError",
+   "검수지의 종류와 버전이 맞지 않는다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v2",
+   "artifact_hash_changed",
+   "StageError",
+   "검수지를 만든 뒤 산출물이 바뀌었다. 검수지를 다시 만든다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v2",
+   "edits_not_dict",
+   "StageError",
+   "edits 형식이 잘못되었다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v2",
+   "edits_unknown_key",
+   "StageError",
+   "NEXT_ROUND에서 고칠 수 있는 항목은 ('accept_modifications', 'set_candidate_value')뿐이다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v2",
+   "edits_row_no_reason",
+   "StageError",
+   "수정 항목마다 사유가 필요하다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v2",
+   "edits_row_not_dict",
+   "StageError",
+   "수정 항목마다 사유가 필요하다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v2",
+   "edits_value_null",
+   "StageError",
+   "수정 항목은 목록으로 쓴다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v2",
+   "edits_value_empty_string",
+   "StageError",
+   "수정 항목은 목록으로 쓴다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v2",
+   "edits_value_string",
+   "StageError",
+   "수정 항목은 목록으로 쓴다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v2",
+   "edits_value_dict",
+   "StageError",
+   "수정 항목은 목록으로 쓴다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v2",
+   "edits_with_approved",
+   "StageError",
+   "수정 내용이 있으면 decision은 APPROVED_WITH_EDITS다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v2",
+   "rejected_no_reason",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v2",
+   "rejected_with_reason",
+   "OK",
+   "APR-000015 REJECTED",
+   {
+    "p/audit.jsonl": "sha256:f39b30c4b85189b4a661148eb2a6c00d11d4d4a976ddc7d4686afcd6d1f339c6",
+    "p/reviews.json": "sha256:5df6dec2f8b58e922f5dd375309136c2b26a7b893a42945845f063411c8641ef"
+   }
+  ],
+  [
+   "NEXT_ROUND v2",
+   "override_not_bool",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v2",
+   "cultivar_decision_wrong",
+   "StageError",
+   "품종 결정은 TARGET v3에서만 한다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v2",
+   "meta_field_error",
+   "StageError",
+   "meta_option은 FINALIZE / CONTINUE / CONFIRM_ROUND / STOP / ADJUST_TARGET 가운데 하나다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v2",
+   "flag_acks_not_list",
+   "StageError",
+   "flag_acks는 {flag, reason} 항목의 목록으로 쓴다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v2",
+   "meta_target_not_string",
+   "StageError",
+   "meta_target은 처리 ID 문자열로 쓴다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v2",
+   "awe_no_edits",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v2",
+   "awe_no_reason",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v2",
+   "edits_unknown_key_not_list",
+   "StageError",
+   "NEXT_ROUND에서 고칠 수 있는 항목은 ('accept_modifications', 'set_candidate_value')뿐이다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v2",
+   "edits_second_key_no_reason",
+   "StageError",
+   "수정 항목마다 사유가 필요하다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v2",
+   "edits_reason_then_not_list",
+   "StageError",
+   "수정 항목마다 사유가 필요하다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v2",
+   "meta_option_missing",
+   "StageError",
+   "meta_option(다음 행동)이 필요하다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v2",
+   "edits_valid",
+   "StageError",
+   "수정안 선택이 잘못되었다(없는 ID이거나 중복): {'reason': '시험 사유(검수지 변조 행렬)'}",
+   {}
+  ],
+  [
+   "NEXT_ROUND v2",
+   "decision_missing+reviewer_blank",
+   "StageError",
+   "decision이 비었거나 잘못되었다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v2",
+   "reviewer_blank+kind_mismatch",
+   "StageError",
+   "reviewer가 비었다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v2",
+   "version_mismatch+artifact_hash_changed",
+   "StageError",
+   "검수지의 종류와 버전이 맞지 않는다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v2",
+   "artifact_hash_changed+edits_not_dict",
+   "StageError",
+   "검수지를 만든 뒤 산출물이 바뀌었다. 검수지를 다시 만든다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v2",
+   "edits_not_dict+rejected_no_reason",
+   "StageError",
+   "edits 형식이 잘못되었다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v2",
+   "edits_unknown_key+override_not_bool",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v2",
+   "edits_value_string+override_not_bool",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v2",
+   "edits_row_no_reason+rejected_no_reason",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v2",
+   "rejected_no_reason+override_not_bool",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v2",
+   "edits_with_approved+cultivar_decision_wrong",
+   "StageError",
+   "수정 내용이 있으면 decision은 APPROVED_WITH_EDITS다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v2",
+   "cultivar_decision_wrong+meta_field_error",
+   "StageError",
+   "품종 결정은 TARGET v3에서만 한다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v2",
+   "artifact_hash_changed+meta_field_error",
+   "StageError",
+   "검수지를 만든 뒤 산출물이 바뀌었다. 검수지를 다시 만든다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v2",
+   "rejected_with_reason+reason_blank",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v2",
+   "edits_with_approved+rejected_no_reason",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v2",
+   "awe_no_edits+override_not_bool",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v2",
+   "override_not_bool+cultivar_decision_wrong",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v2",
+   "edits_row_no_reason+meta_field_error",
+   "StageError",
+   "meta_option은 FINALIZE / CONTINUE / CONFIRM_ROUND / STOP / ADJUST_TARGET 가운데 하나다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v2",
+   "meta_option_missing+edits_valid",
+   "StageError",
+   "meta_option(다음 행동)이 필요하다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v2",
+   "edits_valid+reason_blank",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v3",
+   "none",
+   "OK",
+   "APR-000023 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:c7c04114d6ee8eb90c8c4f19bf5d99621d8cf1edf2d8ab2d12bc105fd8a15610",
+    "p/reviews.json": "sha256:b3ea2f3ed719b65af7a2f89fe711b9adef71b724aab915de5b5629874d1a5736"
+   }
+  ],
+  [
+   "NEXT_ROUND v3",
+   "decision_missing",
+   "StageError",
+   "decision이 비었거나 잘못되었다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v3",
+   "reviewer_blank",
+   "StageError",
+   "reviewer가 비었다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v3",
+   "reason_blank",
+   "OK",
+   "APR-000023 APPROVED",
+   {
+    "p/audit.jsonl": "sha256:c7c04114d6ee8eb90c8c4f19bf5d99621d8cf1edf2d8ab2d12bc105fd8a15610",
+    "p/reviews.json": "sha256:b3ea2f3ed719b65af7a2f89fe711b9adef71b724aab915de5b5629874d1a5736"
+   }
+  ],
+  [
+   "NEXT_ROUND v3",
+   "kind_mismatch",
+   "StageError",
+   "검수지의 종류와 버전이 맞지 않는다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v3",
+   "version_mismatch",
+   "StageError",
+   "검수지의 종류와 버전이 맞지 않는다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v3",
+   "artifact_hash_changed",
+   "StageError",
+   "검수지를 만든 뒤 산출물이 바뀌었다. 검수지를 다시 만든다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v3",
+   "edits_not_dict",
+   "StageError",
+   "edits 형식이 잘못되었다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v3",
+   "edits_unknown_key",
+   "StageError",
+   "NEXT_ROUND에서 고칠 수 있는 항목은 ('accept_modifications', 'set_candidate_value')뿐이다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v3",
+   "edits_row_no_reason",
+   "StageError",
+   "수정 항목마다 사유가 필요하다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v3",
+   "edits_row_not_dict",
+   "StageError",
+   "수정 항목마다 사유가 필요하다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v3",
+   "edits_value_null",
+   "StageError",
+   "수정 항목은 목록으로 쓴다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v3",
+   "edits_value_empty_string",
+   "StageError",
+   "수정 항목은 목록으로 쓴다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v3",
+   "edits_value_string",
+   "StageError",
+   "수정 항목은 목록으로 쓴다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v3",
+   "edits_value_dict",
+   "StageError",
+   "수정 항목은 목록으로 쓴다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v3",
+   "edits_with_approved",
+   "StageError",
+   "수정 내용이 있으면 decision은 APPROVED_WITH_EDITS다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v3",
+   "rejected_no_reason",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v3",
+   "rejected_with_reason",
+   "OK",
+   "APR-000023 REJECTED",
+   {
+    "p/audit.jsonl": "sha256:2ec3020fa69a4077f164ccd07c48a10f0c6d293302545ba77ffa42f85641193d",
+    "p/reviews.json": "sha256:6624e1c703c57a0d72351ccea68a120aa6103681f88507a0f878c40ee53aee6b"
+   }
+  ],
+  [
+   "NEXT_ROUND v3",
+   "override_not_bool",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v3",
+   "cultivar_decision_wrong",
+   "StageError",
+   "품종 결정은 TARGET v3에서만 한다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v3",
+   "meta_field_error",
+   "StageError",
+   "meta_option은 FINALIZE / CONTINUE / CONFIRM_ROUND / STOP / ADJUST_TARGET 가운데 하나다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v3",
+   "flag_acks_not_list",
+   "StageError",
+   "flag_acks는 {flag, reason} 항목의 목록으로 쓴다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v3",
+   "meta_target_not_string",
+   "StageError",
+   "meta_target은 처리 ID 문자열로 쓴다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v3",
+   "awe_no_edits",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v3",
+   "awe_no_reason",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v3",
+   "edits_unknown_key_not_list",
+   "StageError",
+   "NEXT_ROUND에서 고칠 수 있는 항목은 ('accept_modifications', 'set_candidate_value')뿐이다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v3",
+   "edits_second_key_no_reason",
+   "StageError",
+   "수정 항목마다 사유가 필요하다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v3",
+   "edits_reason_then_not_list",
+   "StageError",
+   "수정 항목마다 사유가 필요하다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v3",
+   "meta_option_missing",
+   "StageError",
+   "meta_option(다음 행동)이 필요하다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v3",
+   "edits_valid",
+   "StageError",
+   "수정안 채택·직접 수정은 meta_option이 CONTINUE일 때만 받는다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v3",
+   "decision_missing+reviewer_blank",
+   "StageError",
+   "decision이 비었거나 잘못되었다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v3",
+   "reviewer_blank+kind_mismatch",
+   "StageError",
+   "reviewer가 비었다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v3",
+   "version_mismatch+artifact_hash_changed",
+   "StageError",
+   "검수지의 종류와 버전이 맞지 않는다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v3",
+   "artifact_hash_changed+edits_not_dict",
+   "StageError",
+   "검수지를 만든 뒤 산출물이 바뀌었다. 검수지를 다시 만든다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v3",
+   "edits_not_dict+rejected_no_reason",
+   "StageError",
+   "edits 형식이 잘못되었다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v3",
+   "edits_unknown_key+override_not_bool",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v3",
+   "edits_value_string+override_not_bool",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v3",
+   "edits_row_no_reason+rejected_no_reason",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v3",
+   "rejected_no_reason+override_not_bool",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v3",
+   "edits_with_approved+cultivar_decision_wrong",
+   "StageError",
+   "수정 내용이 있으면 decision은 APPROVED_WITH_EDITS다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v3",
+   "cultivar_decision_wrong+meta_field_error",
+   "StageError",
+   "품종 결정은 TARGET v3에서만 한다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v3",
+   "artifact_hash_changed+meta_field_error",
+   "StageError",
+   "검수지를 만든 뒤 산출물이 바뀌었다. 검수지를 다시 만든다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v3",
+   "rejected_with_reason+reason_blank",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v3",
+   "edits_with_approved+rejected_no_reason",
+   "StageError",
+   "거부에는 사유가 필요하다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v3",
+   "awe_no_edits+override_not_bool",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v3",
+   "override_not_bool+cultivar_decision_wrong",
+   "StageError",
+   "override_feasibility는 true 또는 false로 쓴다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v3",
+   "edits_row_no_reason+meta_field_error",
+   "StageError",
+   "meta_option은 FINALIZE / CONTINUE / CONFIRM_ROUND / STOP / ADJUST_TARGET 가운데 하나다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v3",
+   "meta_option_missing+edits_valid",
+   "StageError",
+   "meta_option(다음 행동)이 필요하다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v3",
+   "edits_valid+reason_blank",
+   "StageError",
+   "APPROVED_WITH_EDITS에는 수정 내용과 사유가 필요하다",
+   {}
+  ],
+  [
+   "OPERATION_EVENT v9999",
+   "없는 작기의 이상 사건(검수지 없음)",
+   "StageError",
+   "작기 99가 C·D 설계에 없다",
+   {}
+  ],
+  [
+   "DATA_LOCK v99",
+   "검수지 없는 잠금 버전",
+   "StageError",
+   "검수지가 없다: <ROOT>/p/reviews/DATA_LOCK_v99.json",
+   {}
+  ],
+  [
+   "NEXT_ROUND v2",
+   "끝 상태 재반영(2차수 작기 시작 뒤)",
+   "StageError",
+   "2차수 작기를 시작한 뒤에는 NEXT_ROUND v2를 다시 승인할 수 없다",
+   {}
+  ],
+  [
+   "NEXT_ROUND v4",
+   "끝 상태 재반영(D 종료 산출물 뒤)",
+   "StageError",
+   "D 종료 산출물 ['d/handoff_e.json']을 만든 뒤에는 NEXT_ROUND v4를 다시 결정할 수 없다(모순되는 종료 산출물이 함께 남는다)",
+   {}
+  ],
+  [
+   "DESIGN v3",
+   "끝 상태 재반영(2차수 작기 시작 뒤)",
+   "StageError",
+   "2차수 작기를 시작한 뒤에는 DESIGN v3을 다시 승인할 수 없다",
+   {}
+  ]
+ ]
+}

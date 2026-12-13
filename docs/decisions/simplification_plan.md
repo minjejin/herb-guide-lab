@@ -352,7 +352,7 @@ tests/         golden/(장치·동결 입력·기대값), support/(상수·세�
 | `d_stop_example` | 예시 양식, ADJUST_TARGET 권고를 STOP으로(사유 포함), stop_report | 78 / 117 / 1.4초 | 기본 |
 | `edits` | C DESIGN v2 수정안 채택, D NEXT_ROUND 수정안 채택과 연구원 직접 수정(`set_candidate_value`), 확인 플래그 동의 | 117 / 168 / 5.2초 | `--all` |
 
-시간은 `python -m tests.golden check --all`의 시나리오별 실측이다(같은 기계). 계수기는 시나리오 끝의 값(시각 호출 + LLM `structured` 호출)이다. pytest에서는 골든·시각 출처 시험 10개가 약 16초(d_finalize 11.0초, c_only 2.2초, d_stop_example 1.4초, b_only 0.4초, 나머지 1초 미만)를 더한다. 전체 시험은 385개 통과·4개 건너뜀, 약 140초다(새 시험을 뺀 375개는 약 127초). 시간이 문제가 되면 d_finalize만 기본 시험에서 빼는 방안을 사용자에게 묻는다(9장 질문 1).
+시간은 `python -m tests.golden check --all`의 시나리오별 실측이다(같은 기계). 계수기는 시나리오 끝의 값(시각 호출 + LLM `structured` 호출)이다. pytest에서는 골든·시각 출처 시험 10개가 약 16초(d_finalize 11.0초, c_only 2.2초, d_stop_example 1.4초, b_only 0.4초, 나머지 1초 미만)를 더한다. 전체 시험은 385개 통과·4개 건너뜀, 약 140초다(새 시험을 뺀 375개는 약 127초). SP-01a 뒤에는 보조 기록기 시험 1개가 더해져 386개다. 시간이 문제가 되면 d_finalize만 기본 시험에서 빼는 방안을 사용자에게 묻는다(9장 질문 1).
 
 **manifest 내용** (`tests/golden/expected/<시나리오>.json`)
 - `scenario`, `baseline_commit`(58d9997), 환경(`python`, `numpy`, `pydantic`, `pydantic_core`, OpenBLAS 실행 커널 `blas_core`), `clock`
@@ -367,21 +367,24 @@ tests/         golden/(장치·동결 입력·기대값), support/(상수·세�
 **보조 기록기** (SP-01)
 
 1. **변조 행렬**(`tamper`). `d_finalize`와 `c_only` 끝 상태에서 파일마다 사본을 만들어 바꾸고 관찰한다.
-   - 변조 방식: JSON은 문법 손상(끝 5바이트 자르기), 파일 삭제, 첫 최상위 키 삭제, 끝 최상위 키 삭제, dict↔list 형 바꾸기, 원형의 `_tamper` 키 추가. JSONL은 중간 줄 손상, 한 줄의 `event` 키 삭제, 끝 줄 자르기. CSV는 끝에 `x` 줄 덧붙이기와 삭제.
-   - 관찰: 17개 (종류, 버전)의 `approved`와 `review_owner(...).approved(...)`, 작기별 잠금 버전, `verify_terminal`, `status` 문자열, `ledger_verify` 문자열, `_invalid_chain()`, `_later_activity(1)`. 잡히지 않고 올라오는 예외는 형 이름으로 기록한다.
+   - 변조 방식: JSON은 문법 손상(끝 5바이트 자르기), 파일 삭제, 첫 최상위 키 삭제, 끝 최상위 키 삭제, dict↔list 형 바꾸기, 원형의 `_tamper` 키 추가. JSONL은 중간 줄 손상, 한 줄의 `event` 키 삭제, 끝 줄 자르기, 파일 삭제. CSV는 끝에 `x` 줄 덧붙이기와 삭제.
+   - 관찰: 17개 (종류, 버전)과 끝 상태의 작기 단위 승인의 `approved`와 `review_owner(...).approved(...)`, 작기별 잠금 버전, `verify_terminal`, status·`ledger_verify` 문자열의 sha256(차이가 나면 골든 `check --keep`으로 전체 문자열을 본다), `_invalid_chain()`, `_later_activity(1)`, 관찰이 파일을 바꿨는가. 잡히지 않고 올라오는 예외는 형 이름으로 기록한다.
    - `reviews/` 폴더의 검수지는 건너뛴다(검수지 변조 행렬이 맡는다).
-   - 빠른 모드(`--quick`, 문법 손상과 `_tamper` 키 두 방식)는 약 6분, 전체는 약 25분이다(사본마다 독립이라 프로세스 4개로 나눠 돌린다).
+   - 빠른 모드(`--quick`, 파일 형식마다 문법 손상과 원형 방식(JSON 끝 5바이트·`_tamper` 키, JSONL 중간 줄·끝 줄, CSV `x` 줄))는 사례 340개로 프로세스 4개에 약 4분, 전체는 사례 966개로 프로세스 4개에 약 10분이다(SP-01 실측, 4코어. 사본마다 독립이라 `--shard K/N`으로 나눠 돌리고, 전체 기대값은 조각 결과를 `--merge`로 합친다).
 2. **검수지 변조 행렬**(`sheets`). 시나리오 함수가 `apply_review`를 부르기 직전마다 `on_sheet(kind, version, root)` 콜백을 부르게 하고, 그 순간의 프로젝트를 사본으로 잡는다. 대상은 열린 검수지 TARGET v1~v3, SCREENING, EVIDENCE_TABLE v1·v2, DESIGN v1~v3, OPERATION_EVENT, DATA_LOCK, INTERPRETATION v1·v2, NEXT_ROUND v2·v3다.
-   - 변조: decision 누락, reviewer 공백, reason 공백, kind·version 불일치, artifact_hash 변경, edits 비dict, 허용 안 된 키, 사유 없는 행, 목록 아닌 행, 수정 항목 값 null·문자열·dict(E-28), 수정 항목이 있는데 APPROVED, 사유 없는 REJECTED, override 비bool, 엉뚱한 종류의 cultivar_decision, meta 필드 오류, 없는 작기의 OPERATION_EVENT 9999, 검수지 없는 DATA_LOCK 99, 그리고 오류 두 개를 겹친 조합 12개.
+   - 변조: decision 누락, reviewer 공백, reason 공백, kind·version 불일치, artifact_hash 변경, edits 비dict, 허용 안 된 키, 사유 없는 행, 목록 아닌 행, 수정 항목 값 null·문자열·dict(E-28), 수정 항목이 있는데 APPROVED, 사유 없는 REJECTED, override 비bool, 엉뚱한 종류의 cultivar_decision, meta 필드 오류(meta_option, meta_target, flag_acks), APPROVED_WITH_EDITS 요건(수정 내용 없음, 사유 없음), 수정 항목 검사 안의 순서(허용 안 된 키의 값이 목록도 아님, 둘째 수정 키의 사유 없는 행, 앞 키는 사유 없는 행이고 뒤 키는 목록이 아님), D NEXT_ROUND 갈래(meta_option 삭제, 사유 있는 올바른 수정 행. v3(CONFIRM_ROUND)에서는 "CONTINUE일 때만" 거부, v2에서는 선택지 검사를 지나 수정 반영에 닿는다), 없는 작기의 OPERATION_EVENT 9999, 검수지 없는 DATA_LOCK 99, d_finalize 끝 상태에서 같은 검수지의 재반영(NEXT_ROUND v2·DESIGN v3은 작기 시작 뒤, NEXT_ROUND v4는 D 종료 산출물 뒤), 그리고 오류 두 개를 겹친 조합 19개.
+   - 겹친 조합은 부록 B 3~17번에서 두 오류가 함께 있을 수 있는 인접 쌍을 모두 덮는다(함께 있을 수 없는 쌍은 8↔9, 12↔13). 예외를 내지 않는 5번(빈 reason 정리)은 그 값을 읽는 11번·13번과의 순서를 조합으로 덮는다. 17번 안(D `_check_sheet`의 NEXT_ROUND 갈래)에서는 meta_option 없음 ↔ CONTINUE 전용 수정 쌍을 조합으로 덮는다(덮지 않는 갈래 안 쌍은 단계 0 기록 3.4). 쌍마다 그 두 검사를 바꾼 돌연변이가 잡히는지 확인한 표는 단계 0 기록 3.6(3회차에 더한 쌍은 3.8)에 있다. SP-15(`_check_edit_rows`, D `_check_sheet`의 `_pending_choice`·`_pending_acks`를 ctx로)·SP-16(`_read_context`)은 이 행렬로 순서와 D NEXT_ROUND 갈래(meta_option 누락, CONTINUE 밖의 수정 행, 작기 시작·종료 산출물 뒤 재결정)가 그대로인지 본다. 갈래마다 그 검사를 끄거나 넓힌 돌연변이가 잡히는지 확인한 표는 단계 0 기록 3.7에 있다.
    - 기록: (예외 형, 문구, 반영 뒤 바뀐 파일의 해시).
-   - 약 5~10분이다.
-3. **명령줄 행렬**(`cli`). 프로세스 안에서 `main(argv)`를 부르고 `SystemExit`을 잡는다. 행마다 종료 코드, **표준 출력 전체와 표준 오류 전체**(절대 경로는 `<ROOT>`로), 빈 폴더 생성 여부, 트레이스백 예외 형을 기록한다. 프로젝트 상태는 골든 시나리오 끝 상태의 사본을 쓴다. 행 정의:
-   - 모든 명령줄(A·B·C·D, `virtual_farm.run`): `--help`, `--project` 누락(argparse 오류), 잘못된 `--kind` 값.
-   - A: `review-apply`에 `--kind` 없음(지금 동작: `None_v1.json`을 찾는다), 없는 프로젝트의 `status`.
-   - B: D 프로젝트에서 재생성 명령(거부), `submit-round0`에 `--file` 없음, `status`.
-   - C: D 프로젝트에서 `analyze`·`update-evidence` 복구 경로(허용되는 상태와 거부되는 상태 둘 다), 작기 명령에 `--run` 없음, D 프로젝트의 작기 명령, `review-apply`에 `--kind` 없음.
-   - D: 없는 프로젝트 폴더, `d-template`, `lock-data --force-relock`에 `--reason` 없음, `lock-data --force-relock --reason`(표준 오류의 재잠금 미리보기), `review-apply` NEXT_ROUND(표준 오류의 "다음:"), `ledger-verify`(표준 오류의 "주의:"), `status`, `--mode MOCK`의 LLM 명령(표준 출력 "LLM 모드:").
+   - 약 40초다(SP-01 실측, 행 838개).
+3. **명령줄 행렬**(`cli`). 프로세스 안에서 `main(argv)`를 부르고 `SystemExit`을 잡는다. 행마다 종료 코드, **표준 출력 전체와 표준 오류 전체**(절대 경로는 `<ROOT>`로, 저장소 루트는 `<REPO>`로), 빈 폴더 생성 여부, 트레이스백 예외 형과 문구를 기록한다. 프로젝트 상태는 골든 시나리오 끝 상태의 사본을 쓴다. 행 정의:
+   - 모든 명령줄(A·B·C·D, `virtual_farm.run`): `--help`, `--project` 누락(argparse 오류), 잘못된 `--kind` 값(`virtual_farm.run`에는 `--kind`가 없어 알 수 없는 인자 경로).
+   - A·B·C 양식 명령(`form-template`, `round0-template`, `round1-template`): `--crop` 없음, 양식이 없는 작물(`--crop NOPE`, 지금은 FileNotFoundError 트레이스백). D `d-template --crop NOPE`(종료 1).
+   - A: `review-apply`에 `--kind` 없음(지금 동작: `None_v1.json`을 찾는다), 없는 프로젝트의 `status`, `submit-form`에 없는 파일(지금은 트레이스백), 빈 프로젝트의 `chemotype --mode MOCK`(표준 출력 "LLM 모드:", 앞 승인 없음 거부, 프로젝트 폴더 생성).
+   - B: 빈 프로젝트의 `lock-data`(앞 승인 없음 거부)와 `review-apply --kind DESIGN`(검수지 없음. 둘 다 양식 명령이 아닌데 프로젝트 폴더를 만든다), D 프로젝트에서 재생성 명령(거부), `submit-round0`에 `--file` 없음, `status`.
+   - C: D 프로젝트에서 `analyze`·`update-evidence` 복구 경로(허용되는 상태와 거부되는 상태 둘 다. `update-evidence`의 허용은 다시 만든 해석 v1을 승인한 뒤 근거 표를 실제로 다시 만드는 데까지 간다). 복구 판정(`stage_c/cli.py:64-66`)의 조건 넷이 저마다 거부를 결정하는 상태를 둔다: 해석 승인 유효, D 활동만(D 종료 뒤 C 해석 v1 거부 반영), 복구 대상 밖 명령만(D 활동 없는 D 프로젝트의 `propose`). 그 밖에 `propose`에 `--file` 없음, 작기 명령에 `--run` 없음, D 프로젝트의 작기 명령, `review-apply`에 `--kind` 없음.
+   - D: 없는 프로젝트 폴더, `d-template`, `lock-data --force-relock`에 `--reason` 없음, `lock-data --force-relock --reason`(표준 오류의 재잠금 미리보기. 세 꼴을 저마다 돌린다: 하류 승인 목록(C 복구 경로, NEXT_ROUND v2 승인 직전 사본), 목록과 "복구 불가"(D 끝 상태), "없음"(INTERPRETATION v2 승인 직전 사본, 하류 승인 없는 강제 재잠금 성공)), `review-apply` NEXT_ROUND(표준 오류의 "다음:"), `ledger-verify`(표준 오류의 "주의:"), `status`, `--mode MOCK`의 LLM 명령(표준 출력 "LLM 모드:").
    - 가상 시설: 잘못된 고장 인자, 진실 변형 오류(지금은 트레이스백, 7.3).
+   - 묶음 51개, 행 75개, 약 15초다(SP-01 실측).
 4. **LLM 계약·특성 시험**(기록 플러그인은 만들지 않는다).
    - `tests/test_llm_contracts.py`: 작업마다 `SYSTEM_PROMPTS[task]`의 sha256, `prompt_hash(task)`, `PROMPT_VERSION`, `SCHEMAS[task].model_json_schema()`의 정규 JSON 해시를 기대값 표와 비교한다(약 20줄).
    - `tests/golden/llm_cases.json` + `tests/test_llm_characterization.py`: 기준 커밋에서 한 번만 `tests/golden/harvest_llm.py`로 시험을 돌리며 `grounding.py`의 공개 검증 함수(`check_`로 시작) 전부, `register_round_expectations`, `render_input`의 입력(인자를 JSON으로)과 출력을 모은다. 함수마다 입력 해시로 중복을 빼고 출력이 다른 것을 우선해 최대 30건을 남긴다. 특성 시험은 시험을 다시 돌리지 않고, **논리 이름 → 호출 대상 표**(예: `"check_round_agent2": "herb_ai.llm.grounding:check_round_agent2"`, 인자마다 pydantic 모델 이름)로 이 사례를 재생해 출력을 비교한다. 함수를 옮기는 조각은 이 표의 경로 문자열만 고치고 기대값은 그대로 둔다.
@@ -398,7 +401,8 @@ python -m tests.golden write --all --out <폴더>       # 다른 폴더에 쓰�
 python -m tests.golden check                         # 기본 4개(기본 시험에도 포함, 실측 +약 16초. 아래 참고)
 python -m tests.golden check --all                   # edits 포함
 python -m tests.golden check --scenario X --keep <폴더>   # 실패 때 산출물을 남겨 diff -r로 본다(시나리오 폴더가 비어 있지 않으면 종료 코드 2)
-python -m tests.golden tamper --check [--quick]      # 변조 행렬
+python -m tests.golden tamper --check [--quick] [--shard K/N]   # 변조 행렬(셸에서 K = 0..3을 따로 띄워 나눠 돌린다)
+python -m tests.golden tamper --write --shard K/N --out <조각 K>  # 전체 기대값을 나눠 만들고 --merge <조각 0..N-1>로 합친다
 python -m tests.golden sheets --check                # 검수지 변조 행렬
 python -m tests.golden cli --check                   # 명령줄 행렬
 python -m tests.golden resolve --out <파일>          # 해석 지도
@@ -411,7 +415,7 @@ python -m tests.golden resolve --out <파일>          # 해석 지도
 - 조각 확인 절차의 `python -m tests.golden check`는 버전이나 커널이 달라 건너뛰면 종료 코드 3을 내고, 그 조각 확인은 **실패**로 본다. 건너뛴 채로 조각을 올리지 않는다.
 
 **갱신 규칙**
-- 기대값의 기준은 **SP-01 커밋**이다. 이 커밋은 제품 코드가 58d9997과 같고 골든 코드를 포함한다. 기대값을 다시 만들거나 시나리오를 더할 때는 이 커밋을 worktree로 꺼내 `write --update-expected`만 한다. `write`는 `--update-expected`나 `--out` 없이는 쓰지 않고, 제품 코드(herb_ai, virtual_farm, tools)가 `baseline_product.json`과 다르면 거부한다(종료 코드 4, 강행은 `--force`이고 manifest에 `matches_baseline: false`로 남는다). `--update-expected`는 기존 기대값의 환경(버전·커널)이 지금과 달라도 거부한다(종료 코드 4, 강행은 `--force`). 기준 환경이 조용히 바뀌지 않게 하려는 것이다. git 명령은 부르지 않는다(E-23). `test_golden_is_self_contained`가 기대값마다 `product_code.matches_baseline`이 참인지 본다. 조각 작업 중 산출물을 보려면 `check --keep`을 쓴다.
+- 기대값의 기준은 **SP-01 커밋**이다(SP-01은 SP-01a·SP-01b 커밋 둘로 나눈다, 6장 SP-01). 이 커밋은 제품 코드가 58d9997과 같고 골든 코드를 포함한다. 기대값을 다시 만들거나 시나리오를 더할 때는 이 커밋을 worktree로 꺼내 `write --update-expected`만 한다. `write`는 `--update-expected`나 `--out` 없이는 쓰지 않고, 제품 코드(herb_ai, virtual_farm, tools)가 `baseline_product.json`과 다르면 거부한다(종료 코드 4, 강행은 `--force`이고 manifest에 `matches_baseline: false`로 남는다). `--update-expected`는 기존 기대값의 환경(버전·커널)이 지금과 달라도 거부한다(종료 코드 4, 강행은 `--force`). 기준 환경이 조용히 바뀌지 않게 하려는 것이다. git 명령은 부르지 않는다(E-23). `test_golden_is_self_contained`가 기대값마다 `product_code.matches_baseline`이 참인지 본다. 조각 작업 중 산출물을 보려면 `check --keep`을 쓴다.
 - 비교가 실패하면 `--keep`으로 남긴 두 산출물을 `diff -r`과 JSON 비교로 본다. 시각 값만 밀렸다면 시각 호출 횟수나 위치가 바뀐 것이다. 이것도 제품 변화로 보고 되돌린다.
 - 의도한 직렬화 변화는 이번 계획에 없다. 생기면 그 조각을 "직렬화 변화"로 표시하고, `docs/reviews/`에 바뀐 파일·필드와 무효가 되는 승인 (종류, 버전)을 적고, 기준 커밋으로 만든 구판 프로젝트를 새 코드로 열어 `status`와 `approved`를 비교한다.
 - `write`를 경로 길이가 다른 두 폴더에서 돌려 결과가 같아야 한다(`PYTHONHASHSEED`를 1과 2로 바꿔서도).
@@ -422,9 +426,9 @@ python -m tests.golden resolve --out <파일>          # 해석 지도
 |---|---|---|---|
 | 기본 확인 | `python -m pytest -q`(수집 이름 집합이 앞 조각과 같거나 바뀐 이름을 기록) + `python -m tests.golden check` + `python tools/inspect_code.py --strict --out <작업 폴더>/report.md --json <작업 폴더>/report.json` + `python tools/check_concept_terms.py` | 모든 조각 | 3분 |
 | 전체 시나리오 | `python -m tests.golden check --all` | 제품 코드를 바꾸는 모든 조각 | 30초 |
-| 변조 행렬 | 빠른 모드 `tamper --check --quick`, 전체 `tamper --check` | 빠른 모드: 제품 코드 조각. 전체: SP-12~SP-21, SP-37a(선택 단계는 SP-37b, SP-38a) | 6분 / 25분 |
-| 검수지 변조 행렬 | `python -m tests.golden sheets --check` | SP-12~SP-16, SP-18(선택 단계는 SP-34) | 5~10분 |
-| 명령줄 행렬 | `python -m tests.golden cli --check` | SP-07, SP-12, SP-21, SP-37a, 가상 시설·명령줄을 건드리는 조각 | 30초 |
+| 변조 행렬 | 빠른 모드 `tamper --check --quick`, 전체 `tamper --check`(둘 다 `--shard K/N`으로 프로세스 4개에 나눠 돌린다) | 빠른 모드: 제품 코드 조각. 전체: SP-12~SP-21, SP-37a(선택 단계는 SP-37b, SP-38a) | 4분 / 10분(프로세스 4개) |
+| 검수지 변조 행렬 | `python -m tests.golden sheets --check` | SP-12~SP-16, SP-18(선택 단계는 SP-34) | 40초 |
+| 명령줄 행렬 | `python -m tests.golden cli --check` | SP-07, SP-12, SP-21, SP-37a, 가상 시설·명령줄을 건드리는 조각 | 15초 |
 | LLM 계약·특성 | 기본 확인에 포함(`test_llm_contracts.py`, `test_llm_characterization.py`, `test_llm_failure_contract.py`) | llm·agents·slots·도메인 어휘 조각 | 포함 |
 | 예외 동등성 | 앞 커밋 worktree의 옛 함수와 새 함수를 경계 입력(df None·0, 모양 불일치, 특이 공분산, NaN, 빈 입력)으로 불러 예외 형과 `str(e)`가 같은지, 예외가 없으면 **반환값이 같은지**(float는 `repr`까지) 저장소 밖 스크립트로 비교하고 결과를 기록에 붙인다. 술어·대체값을 바꿔 끼우는 조각은 검출 경계 입력(농도가 검출 한계와 같음, 농도 0, 농도 None, 검출 한계 None·0)도 넣는다. 골든 시나리오에는 이런 경계 행이 없다(가상 시설은 검출 한계 미만을 None으로 낸다). 정지 규칙·납기 재검사의 GC-MS 시료 비교(`stop_rule.py:268·270·527`, `stage_d/pipeline.py:1584`)를 옮기거나 바꿔 끼우는 조각은 잔여 시료가 필요량과 같은 경계 입력도 넣는다(골든은 527만 지킨다, 4.1). 같게 만들 수 없으면 옛 함수를 남긴다 | 구현을 바꿔 끼우는 조각(SP-05, SP-06, SP-22, 선택 단계 SP-23~25·33) | 10분 |
 | 해석 지도 | `resolve --out`을 앞 커밋과 이 조각에서 돌려 비교. 옮긴 이름 외 차이 0 | 옮기기 조각(SP-29, 선택 단계 SP-26·37b·38a) | 1분 |
@@ -437,7 +441,7 @@ python -m tests.golden resolve --out <파일>          # 해석 지도
 
 ### 4.3 커밋·되돌리기·이름·기록
 
-- **브랜치**: 이 세션의 작업 브랜치 `claude/stage-a-preparation`에서 한다. 조각마다 커밋 하나로 하고, 단계(0~4)가 끝날 때마다 PR을 만들지 사용자에게 묻는다(PR 생성·승인·병합은 사용자가 정한다). `main`에는 직접 push하지 않는다. 강제 push와 기존 커밋 고쳐 쓰기는 하지 않는다.
+- **브랜치**: 이 세션의 작업 브랜치 `claude/stage-a-preparation`에서 한다. 조각마다 커밋 하나로 하고(SP-01만 SP-01a·SP-01b 커밋 둘, 6장), 단계(0~4)가 끝날 때마다 PR을 만들지 사용자에게 묻는다(PR 생성·승인·병합은 사용자가 정한다). `main`에는 직접 push하지 않는다. 강제 push와 기존 커밋 고쳐 쓰기는 하지 않는다.
 - **되돌리기**: 조각 커밋은 다음 조각이 올라가기 전까지 `git revert` 하나로 되돌릴 수 있어야 한다. 그 뒤에는 뒤 조각부터 차례로 되돌린다. 확인 절차에서 하나라도 실패하면 조각을 고치며 덧대지 말고 되돌린 뒤 더 작게 나눈다. 한 조각이 다음 조각의 이름 바꾸기를 미리 하지 않는다.
 - **이름 규칙**:
   - 새 이름을 만드는 조각은 저장소 안 호출처(제품·도구·시험)를 모두 옮기고 옛 이름을 지운다.
@@ -467,7 +471,7 @@ python -m tests.golden resolve --out <파일>          # 해석 지도
 |---|---|---|---|---|---|---|---|
 | **단계 0: 측정** | | | | | | | |
 | SP-00 | 골든 장치 본체: 계수기 고정 시계, 자립 시나리오, 동결 입력, manifest, 시각 출처 시험(TST-01, SDD-00, BAS-01) | `tests/golden/{__init__,__main__,clock,scenarios,manifest}.py`, `tests/golden/inputs/*.json`, `tests/golden/expected/*.json`, `tests/golden/constraints.txt`, `tests/golden/baseline_product.json`, `tests/test_golden_outputs.py`, `tests/test_clock_sources.py` | 시험만 바뀜 | 시험 +550(실측: 코드 약 1,050줄, docstring·주석 포함 1,500줄(검증 지적 반영 뒤)), 기대·입력 JSON | 경로 길이가 다른 두 폴더와 해시 시드 1·2에서 `write` 결과가 같음. 자립 시험 통과. 기본 확인 | 시각 지점 누락 → 시각 출처 시험 | 없음 |
-| SP-01 | 보조 기록기와 특성 시험: 변조 행렬(확장), 검수지 변조 행렬, 명령줄 행렬, LLM 계약·특성, H10 특성, 이음매, 해석 지도(MCH-01, BAS-02, LLM-00) | `tests/golden/{tamper,sheets,cli_matrix,resolve,harvest_llm}.py`, `tests/golden/expected/{tamper,sheets,cli}.json`, `tests/golden/llm_cases.json`, `tests/test_llm_contracts.py`, `tests/test_llm_characterization.py`, `tests/test_llm_failure_contract.py`, `tests/test_seams.py` | 시험만 바뀜 | 시험 +700 | 각 기록기를 두 번 돌린 결과가 같음. 이 커밋을 기대값 기준으로 기록. 기본 확인 | 프로세스 밖 실행 금지 | SP-00 |
+| SP-01 | 보조 기록기와 특성 시험: 변조 행렬(확장), 검수지 변조 행렬, 명령줄 행렬, LLM 계약·특성, H10 특성, 이음매, 해석 지도(MCH-01, BAS-02, LLM-00). 커밋 둘(SP-01a·SP-01b, 6장) | `tests/golden/{tamper,sheets,cli_matrix,resolve,harvest_llm}.py`, `tests/golden/expected/{tamper,sheets,cli}.json`, `tests/golden/llm_cases.json`, `tests/test_llm_contracts.py`, `tests/test_llm_characterization.py`, `tests/test_llm_failure_contract.py`, `tests/test_seams.py` | 시험만 바뀜 | 시험 +700 | 각 기록기를 두 번 돌린 결과가 같음. 이 커밋을 기대값 기준으로 기록. 기본 확인 | 프로세스 밖 실행 금지 | SP-00 |
 | **단계 1: 바닥 정리** | | | | | | | |
 | SP-02 | 시각 한 곳(BAS-03) | `core/clock.py`(새), `core/audit.py`, `llm/client.py`, `agents/{common,agent1_research,agent3_analysis}.py`, `stage_{a,c,d}/pipeline.py`, `tests/test_stage_d_review_fixes_b.py`(날짜 대역 5곳), `tests/test_clock_sources.py`(기대 목록) | 바이트 동일 | 제품 +10 | 기본 확인, 전체 시나리오, 시각 출처 시험 (a)(b) | 이름 import가 남으면 고정이 샌다 | SP-01 |
 | SP-03 | 죽은 코드(MCH-21의 1·8, SDD-01, SDD-11의 `plan_all`, LLM-07, BAS-14의 `by_id`, BAS-18의 import, TST-03) | `stage_c/pipeline.py`, `stage_d/{acquire,space,stats,analysis,slots}.py`, `llm/{prompts,client}.py`, `agents/*`, `knowledge/criteria.py`, `tools/oc_stage_d.py`, 시험 4개, 12.7 대응표 #8 | 바이트 동일 | 제품 −70, 시험 −35 | 기본 확인(지운 시험 목록 기록), 전체 시나리오 | 12.7 대응 시험(#5는 보류) | SP-01 |
@@ -545,9 +549,10 @@ python -m tests.golden resolve --out <파일>          # 해석 지도
 - **끝 조건**: 경로 길이가 다른 두 폴더(`a`, `bb_longer`)와 해시 시드 1·2에서 `write` 결과가 같다. 기본 확인 통과.
 
 ### SP-01 보조 기록기와 특성 시험
-- `tests/golden/tamper.py`: `run_tamper(root, *, quick) -> dict`. 원형 `mch/tamper.py`에서 출발해 변조 방식과 관찰 항목을 4.1대로 넓힌다. 결과는 `expected/tamper.json`.
-- `tests/golden/sheets.py`: `run_sheet_matrix(tmp) -> list[row]`. 시나리오 hook으로 열린 검수지 순간의 사본을 잡고 4.1의 변조를 적용해 (예외 형, 문구, 바뀐 파일 해시)를 기록한다.
-- `tests/golden/cli_matrix.py`: `run_cli_matrix(tmp) -> list[row]`. 4.1의 행 정의. 원형 `BAS/cli_matrix.py`에서 출발해 표준 출력·표준 오류 전체를 기록한다.
+- **커밋 둘로 나눈다**: SP-01a는 보조 기록기 1~3(변조 행렬, 검수지 변조 행렬, 명령줄 행렬, 4.1-1~3), SP-01b는 4.1-4~7(LLM 계약·특성, H10 특성, 이음매, 해석 지도)이다. 기대값 기준은 두 커밋 모두 제품 코드 = 58d9997이다(4.1 갱신 규칙의 "SP-01 커밋"은 둘 다를 가리킨다. 기대값을 다시 만들 때는 SP-01b를 올리기 전에는 SP-01a 커밋을, 그 뒤에는 기록기 모두를 담은 SP-01b 커밋을 꺼낸다).
+- `tests/golden/tamper.py`: `run_tamper(root, *, quick, shard, progress) -> dict`(머리, 출발 상태 해시, 시나리오별 기준 관찰과 사례별로 달라진 관찰). 원형 `mch/tamper.py`에서 출발해 변조 방식과 관찰 항목을 4.1대로 넓힌다. 결과는 `expected/tamper.json`(전체 모드, 조각은 `merge_shards`로 합친다).
+- `tests/golden/sheets.py`: `run_sheet_matrix(tmp, progress) -> dict`(머리, 사본 해시, 행 이름, 행 목록 [대상, 변조, 결과, 문구, 바뀐 파일]). 시나리오 hook으로 열린 검수지 순간의 사본을 잡고 4.1의 변조를 적용해 (예외 형, 문구, 바뀐 파일 해시)를 기록한다.
+- `tests/golden/cli_matrix.py`: `run_cli_matrix(tmp, progress) -> dict`(머리, 상태 해시, 행 목록). 4.1의 행 정의. 원형 `BAS/cli_matrix.py`에서 출발해 표준 출력·표준 오류 전체를 기록한다.
 - `tests/golden/resolve.py`: 해석 지도 출력.
 - `tests/golden/harvest_llm.py`(기준 커밋에서 한 번만 실행) → `tests/golden/llm_cases.json`. `tests/test_llm_characterization.py`는 논리 이름 → 호출 대상 표로 재생한다.
 - `tests/test_llm_contracts.py`(프롬프트·스키마 해시), `tests/test_llm_failure_contract.py`(H10, 4.1-5), `tests/test_seams.py`(부록 C).
@@ -643,6 +648,7 @@ python -m tests.golden resolve --out <파일>          # 해석 지도
 - D `_check_sheet`는 `self._pending_choice = …` 대신 `ctx.choice = …`, `self._pending_acks = …` 대신 `ctx.acks = …`를 둔다. `_review_extra`는 `ctx.choice`를 읽는다. `_apply_edits`는 `ctx.version`과 `ctx.acks`를 쓴다.
 - **지운다**: `self._cur_version`(C·D), `self._pending_choice`, `self._pending_acks`, D `apply_review`의 초기화(1805-1806), `getattr`로 읽던 곳.
 - **시험**: `tests/test_stage_d_review_fixes_b.py:451-457`은 `st._pending_acks = …` 대신 `st._apply_next_round_edits(2, edits, "sim", acks)`로 인자를 넘긴다. `tests/test_stage_c.py:395`는 `st.run_scope(1)._check_sheet(ReviewContext(kind="OPERATION_EVENT", version=201, sheet={}))`로 바꾼다.
+- **확인**: 검수지 변조 행렬이 D `_check_sheet` NEXT_ROUND 갈래를 돌린다(`meta_option_missing`, `edits_valid`, 조합 `meta_option_missing+edits_valid`, 끝 상태 재반영 세 행. 4.1-2). 이 갈래의 검사를 끄거나 넓힌 돌연변이 다섯 개가 저마다 잡히는 것을 단계 0 기록 3.7에서, meta_option 없음과 CONTINUE 전용 수정의 순서를 바꾼 돌연변이가 잡히는 것을 3.8에서 확인했다. 이 갈래 안에서 조합으로 덮지 않는 쌍은 3.4에 있다.
 
 ### SP-16 apply_review에서 세 가지 꺼내기
 - **위임은 그대로 맨 앞이다.** C `apply_review`(`stage_c:351-354`)의 `review_owner` 위임은 검수지를 읽기 전에 한다. 이 순서를 바꾸지 않는다. 바꾸면 작기 단위 검수가 0차수 파일로 계산되어 거부된다.
@@ -691,6 +697,7 @@ python -m tests.golden resolve --out <파일>          # 해석 지도
 - `_save_anchored(name, event, body, *, audit_fields: tuple[tuple[str, object], ...] = ()) -> Path`: `self._write(name, body)` 뒤 감사 줄을 `{**dict(audit_fields), "hash": content_hash(body)}` 순서로 쓴다. 해시식은 지금 호출처 그대로 `content_hash(body)`다(`_dump`를 더하지 않는다). D_HANDOFF_SAVED는 `audit_fields=(("finalist_id", fid),)`, D_STOP_SAVED는 `(("decision", nr.meta_option),)`.
 - `_load_anchored(name, event, *, match=None) -> tuple[dict | None, dict | None]`: 마지막 감사 줄(`match`로 decision 등을 거름)과 파일을 돌려준다. `_approved_db`, `approved_db_v2`, `_terminal_current`가 쓴다. 각 호출처의 추가 비교(승인 사본, supersedes 해시, decision)는 호출처에 남긴다.
 - 근거 DB v1의 건너뛰기 조건(D 표시, 옛 파일 해시, saved_at 제외 비교에서 한쪽만 `_dump`, `stage_a:419-427`)은 호출처에 그대로 둔다. `saved_at`용 시각 호출은 건너뛰기 판정 **전에** 계속 부른다(`stage_a:412`).
+- **확인(직접 탐침)**: 변조 행렬은 `verify_terminal`(`_terminal_current`)의 해시 조건만 지킨다. 변조가 문법·구조 손상이라 해시 대조가 먼저 거짓을 내므로 보조 조건 넷(승인 ID 대조, meta_option 대조, FINALIZE의 finalist·meta_target 대조, D_STOP_SAVED의 decision 거름)은 가려진다(단계 0 기록 3.4). 그래서 이 조각은 앞 커밋 worktree의 옛 `_terminal_current`와 새 함수를 저장소 밖 스크립트로 같은 경계 입력에 불러 반환값을 비교하고 결과를 기록에 붙인다. 입력: 결정이 다른 D_STOP_SAVED 두 줄(마지막 줄만 결정이 다름, 앞 줄만 결정이 맞음), 해시를 다시 맞춘 다른 `next_round_review_id`, 해시를 다시 맞춘 다른 `finalist_id`, meta_option이 다른 유효 승인, 감사 줄이 없는 종료 산출물, 승인 기록이 없는 review_id(None 포함). d_finalize·d_stop_example 끝 상태 사본에서 파일과 감사를 고친 뒤 `verify_terminal()`과 `status()["D"]["terminal"]`을 비교한다.
 
 ### SP-21 명령줄이 부르는 보호 공개 메서드(최소)
 - **보호 표와 Guard 자료형은 만들지 않는다.** 진입점 사이 차이는 결함 단계에서 없앤다.
@@ -698,7 +705,7 @@ python -m tests.golden resolve --out <파일>          # 해석 지도
 - `StageD.relock_preview(run_no) -> tuple[list[str], str | None]`: D 명령줄 105-106행(`_relock_downstream`, 있으면 `_relock_blocked`). 표준 오류 문구 조립(107-108행)은 명령줄에 그대로 둔다.
 - B 명령줄과 C 작기 명령의 D 판정은 `is_d_project_dir(pdir)`(SP-12)만 본다. StageD 객체를 새로 만들지 않는다.
 - 파이프라인 `_guard_upstream`(시험 1곳)은 그대로 둔다.
-- **끝 조건**: 명령줄 행렬(C 복구 경로 허용·거부, D 재잠금 미리보기 표준 오류 전체)이 같다. 명령줄 코드에 `st._` 호출이 없다.
+- **끝 조건**: 명령줄 행렬(C 복구 경로 허용·거부, D 재잠금 미리보기 표준 오류 전체. 미리보기의 세 꼴(하류 승인 목록, "복구 불가", "없음")은 `C:recovery`, `D:relock_end`, `D:relock_no_downstream`이 저마다 돌린다)이 같다. 명령줄 코드에 `st._` 호출이 없다.
 
 ### SP-37a 작기 시작 훅 분리, 설정 파일 한 번 쓰기
 - `DRunScope._mark_started(origin, write)`(`stage_d:215-249`)를 둘로 나눈다. 상속 구조는 그대로다.
@@ -830,6 +837,7 @@ python -m tests.golden resolve --out <파일>          # 해석 지도
 - `criteria.build_cells`의 미사용 `pub`.
 - D `_draw`는 df=0에서 numpy의 ValueError 문구를, `stats.draw_mvt`는 자체 문구를 낸다. 같은 계산의 두 구현이 실패 문구만 다르다.
 - `DRunScope.export_config`의 시작 기록이 실패하면 B 형식 설정 파일이 남는다(SP-37a 뒤에는 D 형식).
+- D가 FINALIZE로 끝난 프로젝트에서도 C 명령줄 `review-apply --kind INTERPRETATION --version 1`의 REJECTED 반영을 받아들인다. 그러면 C 해석 v1·근거 표 v2와 D 승인 사슬 전체(INTERPRETATION v1부터 NEXT_ROUND v4까지 9건, `_invalid_chain()`)와 인계 파일(`d/handoff_e.json`의 `verify_terminal`)이 무효가 된다. 재생성(`analyze`·`update-evidence`)은 막혀 있지만 재검수 거부는 막혀 있지 않다. 의도한 동작인지 사용자에게 확인한다(SP-01a 검증에서 발견. 명령줄 행렬 `C:recovery_rejected_after_d`가 지금 동작을 고정해 두므로 결함을 고치면 그 행이 바뀐다).
 
 ### 7.4 간결화 중 저절로 해소되는 것 (동작 변화 없는 것만)
 

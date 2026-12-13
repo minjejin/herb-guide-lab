@@ -102,6 +102,7 @@ NOT_STARTED(구현 전). 설계 초안 `docs/decisions/stage_e_design.md`(2026-1
 [코드 재분석과 간결화 계획 기록](reviews/2026-12-13-simplification-plan.md), [간결화 계획](decisions/simplification_plan.md): 결함 수정보다 먼저 동작을 바꾸지 않는 간결화를 한다. 핵심 25조각(제품 약 −500줄, 같은 규칙이 여러 곳에 있던 약 55곳을 한 곳으로)과 선택 15조각으로 나눴다. 첫 조각은 시계를 고정한 A→D 흐름의 산출 파일을 바이트로 비교하는 골든 장치다. 이 기록을 남길 때 코드는 바꾸지 않았다.
 
 - 간결화 조각 SP-00(골든 장치 본체, `tests/golden/`): MOCK_TESTED, 시험만 바뀜(제품 코드 그대로, 골든 기대값 = 기준 제품 코드의 바이트). 기준 제품 코드로 기대값 5개를 만들었고, 경로 길이가 다른 두 폴더와 해시 시드 1·2에서 바이트가 같다. 전체 385개 통과, 4개 건너뜀(실제 API 시험). 실제 Claude API는 부르지 않았다. 기대값은 OpenBLAS 실행 커널 SkylakeX에서 만들었고 커널이 다르면 골든 비교를 건너뛴다. [간결화 단계 0 기록](reviews/2026-12-13-simplification-stage0.md)
+- 간결화 조각 SP-01a(보조 기록기: 변조 행렬, 검수지 변조 행렬, 명령줄 행렬, `tests/golden/{tamper,sheets,cli_matrix}.py`): MOCK_TESTED, 시험만 바뀜(제품 코드 그대로). 기록기 기대값 셋(변조 사례 966개, 검수지 행 838개, 명령줄 행 75개)은 기준 제품 코드로 만들었고, 해시 시드와 작업 경로를 바꿔 두 번 돌린 결과가 바이트 같다. 골든 기대값 5개는 그대로 같다. 전체 386개 통과, 4개 건너뜀(실제 API 시험). 기록기 실행은 기본 시험 밖이다(`python -m tests.golden tamper|sheets|cli --check`). 실제 Claude API는 부르지 않았다. 남은 한계는 [간결화 단계 0 기록](reviews/2026-12-13-simplification-stage0.md) 3.4절
 
 ## D 재검수 병합과 미검출 대체 규칙 통일 (2026-12-13)
 

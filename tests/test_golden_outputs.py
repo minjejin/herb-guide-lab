@@ -108,7 +108,8 @@ def test_golden_is_self_contained():
     이름을 문자열로 찾는 것(`getattr(os, "system")`, 조합한 모듈 이름), 다른 모듈의 속성을 거쳐 닿는 os
     (`shutil.os.system`)."""
     files = sorted(GOLDEN_DIR.rglob("*.py"))
-    assert {p.name for p in files} >= {"__init__.py", "__main__.py", "clock.py", "scenarios.py", "manifest.py"}
+    assert {p.name for p in files} >= {"__init__.py", "__main__.py", "clock.py", "scenarios.py", "manifest.py",
+                                       "tamper.py", "sheets.py", "cli_matrix.py"}
     bad = []
     for path in files:
         rel = path.relative_to(GOLDEN_DIR.parent.parent).as_posix()
@@ -130,3 +131,80 @@ def test_golden_is_self_contained():
     assert inputs >= {"forms.json", "mock_registry.json", "sources.json", "round0_input.json", "round1_input.json",
                       "stage_d_input.json", "faults.json", "edits.json", "chem_below_lod.json", "d_budget.json"}
     assert (GOLDEN_DIR / "baseline_product.json").exists()
+
+
+def test_golden_recorders_import(tmp_path):
+    """보조 기록기(SP-01: 변조 행렬, 검수지 변조 행렬, 명령줄 행렬)가 import되고 기대값이 기준 제품 코드의 전체 모드
+    결과인지 본다. 기록기 자체는 느려서(변조 행렬 약 10분(프로세스 4개)·한 프로세스 약 40분, 검수지 약 40초, 명령줄
+    약 15초) 기본 시험에서 돌리지 않는다
+    (`python -m tests.golden tamper|sheets|cli --check`). 여기서는 시나리오를 돌리지 않는 가벼운 부분만 본다:
+    변조 방식이 임시 파일에 적용되는가, 빠른 모드·조각의 부분집합 고르기, 검수지 변조 행 조합, 명령줄 행 정의."""
+    import json
+
+    from tests.golden import cli_matrix, sheets, tamper
+
+    for name in ("tamper", "sheets", "cli"):
+        m = load_expected(name)
+        assert m["recorder"] == name
+        assert m["product_code"]["matches_baseline"] is True, (name, m["product_code"])
+    assert load_expected("tamper")["mode"] == "full" and load_expected("tamper")["shard"] is None
+    # 변조 방식: 확장자별 방식 목록, 해당 없음, 빠른 모드 부분집합
+    sample = {"a.json": {"x": 1, "y": [1]}, "b.jsonl": None, "c.csv": None}
+    (tmp_path / "b.jsonl").write_text('{"event": "E1"}\n{"event": "E2"}\n', encoding="utf-8")
+    (tmp_path / "c.csv").write_bytes("\ufeffa,b\n1,2\n".encode("utf-8"))
+    for rel in sample:
+        if rel.endswith(".json"):
+            (tmp_path / rel).write_text(json.dumps(sample[rel]), encoding="utf-8")
+        for method in tamper.methods_for(rel, quick=False):
+            path = tmp_path / f"{method}_{rel}"
+            path.write_bytes((tmp_path / rel).read_bytes())
+            tamper.METHODS[method].apply(path)
+            assert not path.exists() or path.read_bytes() != (tmp_path / rel).read_bytes(), (rel, method)
+    empty = tmp_path / "empty.json"
+    empty.write_text("{}", encoding="utf-8")
+    with pytest.raises(tamper.NotApplicable):
+        tamper.METHODS["drop_first_key"].apply(empty)
+    files = {"d_finalize": ["p/a.json", "p/b.jsonl"], "c_only": ["p/c.csv"]}
+    full = tamper.case_list(files, quick=False)
+    quick = tamper.case_list(files, quick=True)
+    assert set(quick) < set(full) and {m for _, _, m in quick} <= tamper.QUICK_METHODS
+    shards = [tamper.case_list(files, quick=False, shard=(k, 3)) for k in range(3)]
+    assert sorted(c for s in shards for c in s) == sorted(full)
+    # 조각 합치기: 조각 결과를 합치면 한 번에 돈 결과와 같은 꼴(사례 순서 포함)이고, 빠진 조각은 거부한다
+    whole = {"recorder": "tamper", "mode": "full", "shard": None, "scenarios": {
+        name: {"files": len(rels), "baseline": {}, "cases": {}} for name, rels in files.items()}}
+    for name, rel, method in full:
+        whole["scenarios"][name]["cases"].setdefault(rel, {})[method] = {"case": f"{rel} {method}"}
+    parts = [tamper.subset(whole, quick=False, shard=(k, 3)) for k in range(3)]
+    assert json.dumps(tamper.merge_shards(parts)) == json.dumps(whole)
+    with pytest.raises(ValueError):
+        tamper.merge_shards(parts[:2])
+    # 검수지 변조: 행 이름이 겹치지 않고 조합의 각 부분이 정의되어 있다
+    names = sheets.row_names()
+    assert len(names) == len(set(names)) and len(sheets.COMBOS) == len(set(sheets.COMBOS)) == 19
+    assert all(part in sheets.ROWS for combo in sheets.COMBOS for part in combo)
+    for kv in sheets.TARGETS:      # 수정 키 자리표시(<KEY>, <KEY2>)가 대상마다 서로 다른 키로 풀린다
+        s = {"decision": "APPROVED", "reason": None}
+        sheets.ROWS["edits_reason_then_not_list"](s, kv)
+        assert len(s["edits"]) == 2 and s["decision"] == "APPROVED_WITH_EDITS", (kv, s)
+    # D NEXT_ROUND 갈래(meta_option 누락, 올바른 수정 행)와 끝 상태 재반영 행이 있다(SP-01a 검증 2회차 지적)
+    assert {"meta_option_missing", "edits_valid"} <= set(sheets.ROWS)
+    assert {kv for src, kv, _ in sheets.SPECIAL if src == sheets.END} == {("NEXT_ROUND", 2), ("NEXT_ROUND", 4),
+                                                                          ("DESIGN", 3)}
+    # D NEXT_ROUND 갈래 안의 meta_option 없음 ↔ CONTINUE 전용 수정 쌍과 5→13(빈 reason 정리 → APPROVED_WITH_EDITS 요건)
+    # 조합이 있다(SP-01a 검증 3회차 지적)
+    assert {("meta_option_missing", "edits_valid"), ("edits_valid", "reason_blank")} <= set(sheets.COMBOS)
+    s = {"decision": "APPROVED", "reason": "원래 사유", "meta_option": "CONTINUE"}
+    for part in ("edits_valid", "reason_blank"):
+        sheets.ROWS[part](s, ("DESIGN", 2))
+    assert s["decision"] == "APPROVED_WITH_EDITS" and s["reason"] == "  " and s["edits"], s
+    # 명령줄 행: 다섯 명령줄 모두 도움말·--project 누락·잘못된 --kind 행이 있고, 상태 이름이 정의되어 있다
+    groups = cli_matrix.groups()
+    assert {g.state for g in groups} <= set(cli_matrix.STATES)
+    for cli in cli_matrix.MAIN:
+        assert {f"{cli}:help", f"{cli}:no_project", f"{cli}:bad_kind"} <= {g.name for g in groups}, cli
+    # C 명령줄 복구 판정의 조건마다 그 조건이 거부를 결정하는 행이 있다(SP-01a 검증 지적)
+    assert {"C:recovery", "C:recovery_rejected_after_d", "C:propose_on_d"} <= {g.name for g in groups}
+    # D 재잠금 미리보기 표준 오류의 세 꼴(목록, 복구 불가, 없음)을 저마다 돌리는 묶음이 있다(SP-01a 검증 2회차 지적)
+    assert {"C:recovery", "D:relock_end", "D:relock_no_downstream"} <= {g.name for g in groups}
+    assert len({g.name for g in groups}) == len(groups)

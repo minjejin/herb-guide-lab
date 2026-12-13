@@ -7,7 +7,12 @@
 - `scenarios.py`: 자립 시나리오(b_only, c_only, d_finalize, d_stop_example, edits). 입력은 `inputs/*.json`
 - `manifest.py`: 끝 상태 기록(`run_scenario`, `snapshot`)과 비교(`compare`), 환경 버전 비교, 제품 코드 확인
   (`product_state`)
-- `__main__.py`: `python -m tests.golden write (--update-expected | --out 폴더)|check [--all] [--scenario X] [--keep 폴더]`
+- `__main__.py`: `python -m tests.golden write (--update-expected | --out 폴더)|check [--all] [--scenario X] [--keep 폴더]`,
+  보조 기록기 `python -m tests.golden tamper|sheets|cli (--check | --write) [...]`
+- 보조 기록기(SP-01, 기본 pytest에 넣지 않는다. 느리다): `tamper.py` 변조 행렬(d_finalize·c_only 끝 상태의 파일을 하나씩
+  바꾼 사본에서 승인 유효성·잠금·status 관찰), `sheets.py` 검수지 변조 행렬(검수 반영 직전 사본의 검수지를 바꿔
+  `apply_review`의 예외 형·문구·바뀐 파일), `cli_matrix.py` 명령줄 행렬(단계 명령줄과 가상 시설 명령을 이 프로세스 안에서
+  불러 종료 코드·표준 출력·표준 오류). 기대값은 `expected/{tamper,sheets,cli}.json`
 - `expected/<시나리오>.json`: 기대 manifest. `constraints.txt`: 간결화 기간의 환경 버전 고정.
   `baseline_product.json`: 기준 커밋 제품 코드의 파일별 sha256(`write`가 제품 코드가 기준과 같은지 본다)
 
