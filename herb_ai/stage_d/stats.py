@@ -206,15 +206,27 @@ def unit_summaries(plant_rows: list[dict], outcomes: list[str], lod_sub_rel: flo
        "fw": float | None,            # 주당 생체중(g). None·0 이하는 생체중 결과에서 뺀다
        "rel": dict[str, float],       # GC-MS 식물의 성분 상대 조성(%)(C `_plant_rows`와 같은 정의: 매핑된 성분
                                       #   전체 합 대비). GC-MS 결과가 없는 식물은 {}
+       "measured": list[str],         # 잠금에서 측정한 목표 성분(미검출 포함). 구형 요약 입력은 생략 가능
        "abs_total": float | None}     # GC-MS 식물의 목표 성분 절대 함량 합(잠금 단위 그대로, 미검출은
                                       #   검출 한계 × 대체 계수. `StageC._plant_conc`로 계산). 없으면 None
     결과: FRESH_WEIGHT = log 생체중, INTENSITY = log(abs_total), 그 밖 이름 = 그 성분의 log 상대 조성
-    (미검출·없음은 `lod_sub_rel`(%)로 대체, C `analyze_condition`과 같음).
+    (잠금 자료에서 농도 대체가 끝난 값은 그대로 쓴다. 구형 요약 행에는 상대 조성 하한을 유지한다).
+    잠금에서 목표 성분을 측정하지 않았거나 대체 후에도 양수 조성이 없으면 GC-MS에서만 제외한다.
     planned: {(run_no, shelf_id): 계획한 GC-MS 시료 수}(계획서 기준, 제외 전). 행이 없는 단위는 만들지 않는다.
     단위 안의 처리 ID·차수가 서로 다르면 ValueError.
     """
     if not lod_sub_rel > 0:
         raise ValueError("미검출 대체값은 0보다 커야 한다")
+    targets = set(outcomes) - {FRESH_WEIGHT, INTENSITY}
+
+    def complete_profile(row: dict) -> bool:
+        rel = row.get("rel")
+        if not rel:
+            return False
+        if "measured" not in row and "detected" not in row:
+            return True  # 기존 요약 입력은 미측정과 미검출을 구별할 수 없다.
+        return targets.issubset(row.get("measured", rel)) and all(rel.get(k, 0) > 0 for k in targets)
+
     groups: dict[tuple[int, str], list[dict]] = {}
     for r in plant_rows:
         groups.setdefault((int(r["run_no"]), str(r["shelf_id"])), []).append(r)
@@ -225,7 +237,7 @@ def unit_summaries(plant_rows: list[dict], outcomes: list[str], lod_sub_rel: flo
         if len(tids) != 1 or len(rounds) != 1:
             raise ValueError(f"작기 {run_no} 선반 {shelf}: 한 단위에 처리나 차수가 둘 이상이다")
         fw = [math.log(r["fw"]) for r in rows if r.get("fw") is not None and r["fw"] > 0]
-        gc = [r for r in rows if r.get("rel")]
+        gc = [r for r in rows if complete_profile(r)]
         y, within, n_obs = {}, {}, {}
         for o in outcomes:
             if o == FRESH_WEIGHT:
@@ -233,7 +245,8 @@ def unit_summaries(plant_rows: list[dict], outcomes: list[str], lod_sub_rel: flo
             elif o == INTENSITY:
                 vals = [math.log(r["abs_total"]) for r in gc if r.get("abs_total") is not None and r["abs_total"] > 0]
             else:
-                vals = [math.log(max(r["rel"].get(o, 0.0), lod_sub_rel)) for r in gc]
+                vals = [math.log(r["rel"][o] if "measured" in r or "detected" in r
+                                 else max(r["rel"].get(o, 0.0), lod_sub_rel)) for r in gc]
             n_obs[o] = len(vals)
             y[o] = float(np.mean(vals)) if vals else None
             within[o] = float(np.var(vals, ddof=1)) if len(vals) >= 2 else None
