@@ -266,7 +266,7 @@ class StageA:
                     out[k] = "등록함(원문 이미 있음)"
                     continue
                 r = self._fetch_oa_one(k, pub)
-                out[k] = "등록함, 원문 받음" if r == "받음" else f"등록함, {r} → add-source --key {k} --pdf <파일>"
+                out[k] = "등록함, 원문 받음" if r.startswith("받음") else f"등록함, {r} → add-source --key {k} --pdf <파일>"
             mode = "KEYS"
         else:
             if not top or top < 1:
@@ -278,7 +278,7 @@ class StageA:
                 k = r["publication_key"]
                 pub = Publication.model_validate(r["publication"])
                 res = "받음" if self.corpus.get(k) is not None else self._fetch_oa_one(k, pub)
-                if res == "받음":
+                if res.startswith("받음"):
                     self.add_publication(pub, role="CHEMOTYPE")
                     out[k] = "등록함, 원문 받음"
                     got += 1
@@ -390,21 +390,45 @@ class StageA:
         return out
 
     def _fetch_oa_one(self, key: str, pub: Publication) -> str:
-        """공개 원문 PDF 한 편을 받아 원문으로 등록한다. 결과 문구를 돌려준다("받음"이면 성공)."""
+        """공개 원문 PDF 한 편을 여러 공개 위치에서 받아 원문으로 등록한다. 결과 문구를 돌려준다("받음"으로
+        시작하면 성공). 실패하면 원인을 나눠 적는다: 공개 원문 없음(유료로 보임) / 공개 위치는 있으나 자동으로 받지 못함 /
+        공개 여부를 알 수 없음. 시도한 주소와 결과는 감사 기록(SOURCE_FETCH)에 남는다."""
         from herb_ai.knowledge import search as S
-        if not pub.oa_pdf_url:
-            return "오픈 액세스 PDF 링크 없음 → 연구원이 add-source로 넣는다"
         d = self.corpus.dir_for(key); d.mkdir(parents=True, exist_ok=True)
+        tmp = d / "download.pdf"
         try:
-            S.download(pub.oa_pdf_url, d / "download.pdf")
-            self.add_source_pdf(key, d / "download.pdf")
-            return "받음"
-        except S.SearchUnavailable as e:
-            return f"받지 못함: {e}"
-        except Exception as e:   # 깨진 PDF 등: 원문 등록만 실패로 남기고 흐름은 계속
-            return f"받지 못함: PDF를 읽지 못함({type(e).__name__})"
+            r = S.fetch_open_pdf(pub, tmp)
+            if r["ok"]:
+                try:
+                    self.add_source_pdf(key, tmp)
+                    msg = f"받음({r['source']})"
+                except Exception as e:   # 깨진 PDF 등: 원문 등록만 실패로 남기고 흐름은 계속
+                    msg = f"받지 못함: PDF를 읽지 못함({type(e).__name__}, {r['source']}) → 연구원이 add-source로 넣는다"
+            else:
+                msg = self._fetch_failure_message(r)
         finally:
-            (d / "download.pdf").unlink(missing_ok=True)
+            tmp.unlink(missing_ok=True)
+        self.audit.append("SOURCE_FETCH", "DETERMINISTIC", publication_key=key, result=msg,
+                          tried=r["tried"],
+                          is_oa=r["is_oa"], lookup_errors=r["lookup_errors"])
+        return msg
+
+    @staticmethod
+    def _fetch_failure_message(r: dict) -> str:
+        tried = r["tried"]
+        detail = "; ".join(f"{t['source']}: {t['result']}" for t in tried[:4])
+        more = f" 외 {len(tried) - 4}곳" if len(tried) > 4 else ""
+        n_pdf = sum(t.get("kind") == "pdf" for t in tried)
+        lookup = (f" (공개 원문 조회 실패: {', '.join(r['lookup_errors'])}. 네트워크를 확인하고 다시 실행해 볼 수 있다)"
+                  if r["lookup_errors"] else "")
+        if r["is_oa"] is False:
+            return ("공개 원문 없음(공개 원문 색인 기준 유료로 보임) → 구독 등으로 구해 add-source로 넣거나 "
+                    "선별에서 제외한다")
+        if r["is_oa"] is True or n_pdf:
+            return (f"받지 못함: 공개 PDF 주소 {n_pdf}곳을 시도했으나 자동으로 받지 못함[{detail}{more}]{lookup}"
+                    " → 브라우저로 받아 add-source로 넣는다")
+        return (f"받지 못함: 공개 원문 위치를 찾지 못함(유료일 수 있음)[{detail}{more}]{lookup}"
+                " → 구해서 add-source로 넣거나 선별에서 제외한다")
 
     def check_retractions(self) -> dict:
         from herb_ai.knowledge import search as S

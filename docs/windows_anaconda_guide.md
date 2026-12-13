@@ -261,8 +261,24 @@ python -m herb_ai.stage_a.cli fetch-oa --project MY_BASIL
 ```
 
 - `retractions`는 Crossref에서 철회·정정 여부를 확인한다.
-- `fetch-oa`는 공개 원문 PDF를 내려받는다. 받지 못한 논문은 직접 구한 PDF를 `add-source --key <키> --pdf <파일>`로 넣는다.
-  키는 `projects\MY_BASIL\reviews\SCREENING_v1.json` 또는 `status`에서 확인한다.
+- `fetch-oa`는 포함 논문 가운데 원문이 없는 것의 공개 원문 PDF를 내려받는다. 공개(오픈 액세스) 원문만 받는다.
+  - 검색 DB가 준 링크가 실패하거나 비어 있으면 다른 공개 위치를 차례로 시도한다:
+    DOI로 찾은 OpenAlex 공개 위치 전체 → Europe PMC·PubMed Central → (설정했으면) Unpaywall → 논문 소개 페이지의 PDF 링크(`citation_pdf_url`).
+  - 시간 초과나 서버 오류(5xx) 같은 일시 오류는 같은 주소를 한 번 더 시도한다(예시값: 2회, 2초 간격). 논문 한 편에 PDF 주소는 8곳까지 시도한다.
+  - 출력 문구의 뜻:
+
+    | 문구 | 뜻과 할 일 |
+    |---|---|
+    | `받음(출처)` | 받았다. 괄호는 받은 곳 |
+    | `공개 원문 없음(…유료로 보임)` | 공개 원문 색인에 공개본이 없다. 구독 등으로 구해 `add-source`로 넣거나 선별에서 제외한다 |
+    | `받지 못함: 공개 PDF 주소 N곳을 시도했으나 자동으로 받지 못함[…]` | 공개본은 있지만 사이트가 자동 내려받기를 막았을 수 있다. 브라우저로 받아 `add-source`로 넣는다 |
+    | `받지 못함: 공개 원문 위치를 찾지 못함(유료일 수 있음)[…]` | 어디서도 공개 위치를 찾지 못했다. 구하거나 제외한다 |
+
+  - 시도한 주소와 결과는 `projects\MY_BASIL\audit.jsonl`의 `SOURCE_FETCH` 기록에 남는다.
+  - Unpaywall(공개 원문 색인)은 연락용 이메일을 요구해서 기본으로는 쓰지 않는다. 쓰려면 그 창에서 `set HERB_UNPAYWALL_EMAIL=연구실_이메일`을 한다. 이 값은 Unpaywall 요청에만 쓰이고 출력하지 않는다.
+  - 받지 못한 논문은 직접 구한 PDF를 `add-source --key <키> --pdf <파일>`로 넣는다.
+    키는 `fetch-oa` 출력, `projects\MY_BASIL\reviews\SCREENING_v1.json` 또는 `status`에서 확인한다.
+  - 원문을 끝내 구할 수 없는 논문은 `SCREENING_v1.json`을 `APPROVED_WITH_EDITS`로 고쳐 `edits.decision_overrides`에 `EXCLUDE`와 사유를 적고 다시 `review-apply --kind SCREENING --version 1`을 한다. `extract`는 포함 논문 가운데 원문이 없는 것이 하나라도 있으면 멈춘다.
 
 ```bat
 python -m herb_ai.stage_a.cli extract --project MY_BASIL

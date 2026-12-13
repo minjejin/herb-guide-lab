@@ -7,9 +7,13 @@
 """
 from __future__ import annotations
 
+import html
 import json
+import os
 import re
+import time
 import unicodedata
+import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -22,16 +26,36 @@ TIMEOUT = 30
 
 
 class SearchUnavailable(Exception):
-    pass
+    """네트워크 차단·시간 초과·HTTP 오류. transient는 다시 시도할 만한 일시 오류인지(시간 초과, 연결 오류, 429, 5xx)."""
+
+    def __init__(self, msg: str, transient: bool = False):
+        super().__init__(msg)
+        self.transient = transient
+
+
+class NotPdf(SearchUnavailable):
+    """PDF가 아닌 응답(논문 소개 페이지, 로그인 페이지 등). 본문과 최종 주소를 남겨 PDF 링크를 찾는 데 쓴다."""
+
+    def __init__(self, msg: str, body: bytes = b"", final_url: str = ""):
+        super().__init__(msg)
+        self.body, self.final_url = body, final_url
+
+
+def _fetch(url: str, accept: str = "application/json") -> tuple[bytes, str]:
+    """응답 본문과 (넘겨받기를 따라간 뒤의) 최종 주소."""
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": accept})
+    host = urllib.parse.urlparse(url).netloc
+    try:
+        with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
+            return r.read(), r.geturl()
+    except urllib.error.HTTPError as e:
+        raise SearchUnavailable(f"{host}: HTTPError {e.code}", transient=e.code == 429 or e.code >= 500) from None
+    except Exception as e:  # 네트워크 차단·시간 초과·연결 오류
+        raise SearchUnavailable(f"{host}: {type(e).__name__}", transient=True) from None
 
 
 def _get(url: str) -> bytes:
-    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
-    try:
-        with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
-            return r.read()
-    except Exception as e:  # 네트워크 차단·시간 초과·HTTP 오류
-        raise SearchUnavailable(f"{urllib.parse.urlparse(url).netloc}: {type(e).__name__}") from None
+    return _fetch(url)[0]
 
 
 def normalize_doi(doi: str | None) -> str | None:
@@ -252,8 +276,170 @@ def crossref_status(doi: str) -> str:
 
 
 def download(url: str, dest) -> None:
-    data = _get(url)
-    if not data.startswith(b"%PDF"):
-        raise SearchUnavailable("PDF가 아닌 응답(로그인·안내 페이지일 수 있음)")
+    data, final = _fetch(url, accept="application/pdf,*/*;q=0.8")
+    if not data.lstrip()[:5].startswith(b"%PDF"):
+        raise NotPdf("PDF가 아닌 응답(로그인·안내 페이지일 수 있음)", body=data[:2_000_000], final_url=final)
     with open(dest, "wb") as f:
         f.write(data)
+
+
+# ---------------------------------------------------------------- 공개 원문 찾기(대체 경로)
+# 검색 DB가 준 공개 PDF 링크 하나가 실패하거나 비어 있을 때 다른 공개 위치를 차례로 시도한다.
+# 공개(오픈 액세스) 원문만 찾는다. 유료 원문을 우회해서 받지 않는다. 아래 수치는 예시값이다.
+DOWNLOAD_ATTEMPTS = 2      # 같은 주소에서 일시 오류(시간 초과, 연결 오류, 429, 5xx)일 때 시도 횟수
+RETRY_DELAY = 2.0          # 다시 시도하기 전 기다리는 초
+MAX_PDF_URLS = 8           # 논문 한 편에 시도할 PDF 주소 수 상한(소개 페이지에서 찾은 주소 포함)
+UNPAYWALL_EMAIL_ENV = "HERB_UNPAYWALL_EMAIL"   # Unpaywall은 연락용 이메일을 요구한다. 설정한 경우에만 조회한다
+
+_META_PDF = re.compile(r"<meta\b[^>]*>", re.I)
+
+
+def pdf_url_from_html(body: bytes, base_url: str) -> str | None:
+    """논문 소개 페이지의 citation_pdf_url 메타 태그(학술지 공통 서지 태그)에서 PDF 주소를 찾는다."""
+    text = body.decode("utf-8", errors="replace")
+    for tag in _META_PDF.findall(text):
+        if re.search(r"""name\s*=\s*["']citation_pdf_url["']""", tag, re.I):
+            m = re.search(r"""content\s*=\s*["']([^"']+)["']""", tag, re.I)
+            if m:
+                return urllib.parse.urljoin(base_url, html.unescape(m.group(1).strip()))
+    return None
+
+
+def _openalex_locations(doi: str) -> tuple[list[tuple[str, str]], list[tuple[str, str]], bool | None]:
+    w = json.loads(_get("https://api.openalex.org/works/doi:" + urllib.parse.quote(doi)))
+    pdfs, pages = [], []
+    locs = [w.get("best_oa_location") or {}] + list(w.get("locations") or [])
+    for loc in locs:
+        if not loc.get("is_oa"):
+            continue
+        if loc.get("pdf_url"):
+            pdfs.append(("OpenAlex", loc["pdf_url"]))
+        if loc.get("landing_page_url"):
+            pages.append(("OpenAlex", loc["landing_page_url"]))
+    return pdfs, pages, (w.get("open_access") or {}).get("is_oa")
+
+
+def _europepmc_locations(doi: str) -> tuple[list[tuple[str, str]], list[tuple[str, str]], bool | None]:
+    url = "https://www.ebi.ac.uk/europepmc/webservices/rest/search?" + urllib.parse.urlencode(
+        {"query": f'DOI:"{doi}"', "format": "json", "resultType": "core", "pageSize": 1})
+    res = (json.loads(_get(url)).get("resultList") or {}).get("result") or []
+    pdfs, is_oa = [], None
+    for r in res:
+        for u in ((r.get("fullTextUrlList") or {}).get("fullTextUrl") or []):
+            if u.get("documentStyle") == "pdf" and u.get("availabilityCode") == "OA" and u.get("url"):
+                pdfs.append(("Europe PMC", u["url"]))
+        pmcid = r.get("pmcid")
+        if pmcid and r.get("isOpenAccess") == "Y":
+            is_oa = True
+            pdfs.append(("PubMed Central", f"https://www.ncbi.nlm.nih.gov/pmc/articles/{pmcid}/pdf/"))
+            pdfs.append(("Europe PMC", f"https://europepmc.org/articles/{pmcid}?pdf=render"))
+    return pdfs, [], is_oa
+
+
+def _unpaywall_locations(doi: str) -> tuple[list[tuple[str, str]], list[tuple[str, str]], bool | None]:
+    email = os.environ.get(UNPAYWALL_EMAIL_ENV, "").strip()
+    if not email:
+        return [], [], None
+    d = json.loads(_get(f"https://api.unpaywall.org/v2/{urllib.parse.quote(doi)}?"
+                        + urllib.parse.urlencode({"email": email})))
+    pdfs, pages = [], []
+    for loc in [d.get("best_oa_location") or {}] + list(d.get("oa_locations") or []):
+        if loc.get("url_for_pdf"):
+            pdfs.append(("Unpaywall", loc["url_for_pdf"]))
+        if loc.get("url_for_landing_page"):
+            pages.append(("Unpaywall", loc["url_for_landing_page"]))
+    return pdfs, pages, d.get("is_oa")
+
+
+def lookup_pdf_locations(doi: str | None) -> dict:
+    """DOI로 공개 원문 위치를 모은다: OpenAlex 위치 전체, Europe PMC·PubMed Central, Unpaywall(이메일 설정 때),
+    DOI 소개 페이지. 조회 실패는 errors에 남기고 나머지로 진행한다.
+    is_oa: 어느 한 곳이라도 공개라고 하면 True, 조회된 곳이 모두 아니라고 하면 False, 알 수 없으면 None."""
+    out = {"pdf_urls": [], "landing_urls": [], "is_oa": None, "errors": {}}
+    if not doi:
+        return out
+    flags = []
+    for name, fn in (("OpenAlex", _openalex_locations), ("Europe PMC", _europepmc_locations),
+                     ("Unpaywall", _unpaywall_locations)):
+        try:
+            pdfs, pages, oa = fn(doi)
+        except (SearchUnavailable, ValueError, KeyError, TypeError, AttributeError) as e:
+            out["errors"][name] = str(e) or type(e).__name__
+            continue
+        out["pdf_urls"] += pdfs
+        out["landing_urls"] += pages
+        if oa is not None:
+            flags.append(bool(oa))
+    out["landing_urls"].append(("DOI", f"https://doi.org/{doi}"))
+    out["is_oa"] = True if any(flags) else (False if flags else None)
+    return out
+
+
+def _try_pdf(url: str, dest) -> tuple[bool, str, NotPdf | None]:
+    """한 주소에서 PDF를 받는다. 일시 오류면 DOWNLOAD_ATTEMPTS번까지 다시 시도한다."""
+    last = ""
+    for i in range(max(1, DOWNLOAD_ATTEMPTS)):
+        try:
+            download(url, dest)
+            return True, "받음", None
+        except NotPdf as e:
+            return False, str(e), e
+        except SearchUnavailable as e:
+            last = str(e)
+            if not getattr(e, "transient", False) or i + 1 >= DOWNLOAD_ATTEMPTS:
+                break
+            time.sleep(RETRY_DELAY)
+    return False, last, None
+
+
+def fetch_open_pdf(pub: Publication, dest) -> dict:
+    """공개 원문 PDF를 여러 공개 위치에서 차례로 받아 본다. 결과: ok, source, url, tried, is_oa, lookup_errors.
+    순서: 검색 DB가 준 링크 → DOI로 조회한 PDF 위치 → 소개 페이지의 citation_pdf_url. 같은 주소는 한 번만 시도한다."""
+    tried: list[dict] = []
+    seen: set[str] = set()
+    res = {"ok": False, "source": None, "url": None, "tried": tried, "is_oa": None, "lookup_errors": {}}
+
+    def attempt(source: str, url: str) -> bool:
+        if not url or url in seen or len(seen) >= MAX_PDF_URLS:
+            return False
+        seen.add(url)
+        ok, msg, notpdf = _try_pdf(url, dest)
+        tried.append({"source": source, "url": url, "result": msg, "kind": "pdf"})
+        if ok:
+            res.update(ok=True, source=source, url=url)
+            return True
+        if notpdf is not None and notpdf.body:      # PDF 대신 소개 페이지가 왔으면 그 페이지의 PDF 링크를 따라간다
+            inner = pdf_url_from_html(notpdf.body, notpdf.final_url or url)
+            if inner and attempt(f"{source} 소개 페이지", inner):
+                return True
+        return False
+
+    if pub.oa_pdf_url and attempt("검색 DB 링크", pub.oa_pdf_url):
+        return res
+    loc = lookup_pdf_locations(pub.doi)
+    res.update(is_oa=loc["is_oa"], lookup_errors=loc["errors"])
+    for source, url in loc["pdf_urls"]:
+        if attempt(source, url):
+            return res
+    for source, page in loc["landing_urls"]:
+        if len(seen) >= MAX_PDF_URLS:
+            break
+        try:
+            body, final = _fetch(page, accept="text/html,application/xhtml+xml,*/*;q=0.8")
+        except SearchUnavailable as e:
+            tried.append({"source": f"{source} 소개 페이지", "url": page, "result": str(e), "kind": "page"})
+            continue
+        if body.lstrip()[:5].startswith(b"%PDF"):        # 소개 페이지 주소가 곧바로 PDF를 준 경우
+            seen.add(page)
+            with open(dest, "wb") as f:
+                f.write(body)
+            tried.append({"source": source, "url": page, "result": "받음", "kind": "pdf"})
+            res.update(ok=True, source=source, url=page)
+            return res
+        inner = pdf_url_from_html(body, final or page)
+        if not inner:
+            tried.append({"source": f"{source} 소개 페이지", "url": page, "result": "PDF 링크 표시 없음",
+                          "kind": "page"})
+        elif attempt(f"{source} 소개 페이지", inner):
+            return res
+    return res

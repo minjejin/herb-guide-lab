@@ -81,6 +81,10 @@ def net(monkeypatch):
     monkeypatch.setattr(S, "search_europepmc", europepmc)
     monkeypatch.setattr(S, "search_pubmed", lambda q, n: [])
     monkeypatch.setattr(S, "download", download)
+    # 대체 경로 조회(DOI로 공개 위치 찾기)는 네트워크에 나가지 않게 빈 결과로 바꾼다. 대체 경로 시험은 test_oa_fetch.py
+    monkeypatch.setattr(S, "lookup_pdf_locations",
+                        lambda doi: {"pdf_urls": [], "landing_urls": [], "is_oa": None, "errors": {}})
+    monkeypatch.setattr(S, "RETRY_DELAY", 0)
     return calls
 
 

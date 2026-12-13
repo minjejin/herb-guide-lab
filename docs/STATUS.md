@@ -20,7 +20,7 @@
 | 2 에이전트1 화학형 답 → 품종 기준 향 → 1차 판정(R-F1, 잠정) | `agents/agent1_research.py`, `feasibility/assess.py` | REAL_TESTED(가짜 논문) | |
 | 3 검색(OpenAlex·Europe PMC·PubMed)·병합 | `knowledge/search.py` | MOCK_TESTED | 요청·응답 표본과 기존 서지 386건으로 병합을 확인했다. 이번 점검에서 실제 검색은 실행하지 않았다 |
 | 3 에이전트1 선별 답(S1~S9) → 규칙표 포함·제외 | `agents/`, `knowledge/criteria.py` | REAL_TESTED(가짜 논문) | |
-| 4 오픈 액세스 원문 받기, Crossref 철회 조회 | `knowledge/search.py`, `stage_a/pipeline.py` | IMPLEMENTED | 네트워크 차단으로 실행 못 함. 조회 실패는 `NOT_CHECKED` |
+| 4 오픈 액세스 원문 받기, Crossref 철회 조회 | `knowledge/search.py`, `stage_a/pipeline.py` | IMPLEMENTED | 사용자 Windows PC에서 실제 실행(2026-12-13): 철회 조회 정상, 원문 9편 중 1편만 받음. 그 뒤 대체 경로(다른 공개 위치, 일시 오류 재시도, 소개 페이지 PDF 링크, 실패 원인 구분)를 더했다. 대체 경로는 바꿔 끼운 시험만(MOCK_TESTED), 실제 효과는 사용자 PC에서 확인 전. 조회 실패는 `NOT_CHECKED`. [기록](reviews/2026-12-13-oa-fetch-fallback.md) |
 | 4 PDF → 쪽별 글자 | `knowledge/corpus.py` | MOCK_TESTED | 모의 논문 5편을 PDF 12쪽으로 만들어 등록·쪽별 추출·인용 대조·삭제를 확인했다 |
 | 4 에이전트1 원문 추출(E·V·O·R·Y 답) → 인용 대조 → 1회 다시 추출 | `agents/`, `llm/grounding.py`, `knowledge/citation.py` | REAL_TESTED(가짜 논문) | |
 | 4 연구 그룹·실험 위험·화학형(V3)·데이터 층·효과(lnRR)·묶음·확실성·근거 거리·표시 3종 | `knowledge/criteria.py`, `knowledge/groups.py` | MOCK_TESTED | 결정론. 실제 API 실행에서도 같은 결과(아래) |
