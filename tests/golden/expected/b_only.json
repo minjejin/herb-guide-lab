@@ -1,0 +1,175 @@
+{
+ "scenario": "b_only",
+ "baseline_commit": "58d9997",
+ "product_code": {
+  "head": "3ab07a586c06ea146541d8a56d62d29cf81a3232",
+  "matches_baseline": true,
+  "changed": []
+ },
+ "environment": {
+  "python": "3.13.18",
+  "numpy": "2.5.3",
+  "pydantic": "2.13.5",
+  "pydantic_core": "2.46.5",
+  "blas_core": "SkylakeX",
+  "blas": "scipy-openblas 0.3.34.106.0",
+  "blas_config": "OpenBLAS 0.3.34.106.0  USE64BITINT DYNAMIC_ARCH NO_AFFINITY Haswell MAX_THREADS=64",
+  "machine": "x86_64",
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz"
+ },
+ "clock": {
+  "base_time": "2026-01-01T00:00:00+00:00",
+  "step_seconds": 1,
+  "max_ticks": 86400,
+  "today": "2026-01-01",
+  "ticks_after_scenario": 75,
+  "ticks_after_observe": 75
+ },
+ "files": {
+  "c/key=456ae68f36a9380d3f611699d8108537a7afdc642a5941c95fef77d14c7eecb3/pages.json": "sha256:20e1b1fd734be630e14111592cb53dd987dc319951ddd2e71fcd4b6be9e8e691",
+  "c/key=4acf0c16e50730d53a51713530d091ac2f6a4ad2ac94ff36a108b2206ce1690f/pages.json": "sha256:917510056f2cb4dc773e539680467d767bc945de8b7ff05c971ab088bd252a26",
+  "c/key=61a770273307dd82ded47f9668e7beb6b1db6b5fedf06281388c490579768415/pages.json": "sha256:62bb7995e83fd20bb936add0f128f5db72e0ded93e93e02855236101bb7b28cc",
+  "c/key=6e5b4b652547be8c6e903854c820e2872b203cc3ee19aa32d98ba05539e8be8a/pages.json": "sha256:80c829359f5f5bc214399cb032e1745602d24c7fce10a2c3eada8b99b890c2f2",
+  "c/key=d2452747472b763b5257465ba913841a362ad2f9c21341d98bf8cf007c8ae0ad/pages.json": "sha256:02f536518281897f5f9fb7c8e14f4fbfb9c49dc98553e0c50d3289448249ea69",
+  "p/audit.jsonl": "sha256:62deafd64eb03ad7446c3616d7668ebb2d47cd7b62c7750281df99150bcddd3b",
+  "p/baseline_report.json": "sha256:812100ab01f4b00313af189a21b47a9113423a3d63c86a1d56398d9034fc3f57",
+  "p/chemotype.json": "sha256:98a5487dbdb493c0dc502b2ac0902648b4b64934e695721bc506f285ab07dc08",
+  "p/controller_config.json": "sha256:c36a8be4bc459764c371c55ebd7e8a34357a54410607a994d9c6b919405810ce",
+  "p/cultivation.json": "sha256:081118a71862d3d56a8a99e2aaea189448d17985f235950b51a897f3a5e5bd3c",
+  "p/data/gcms.csv": "sha256:0b2e815775d7349321fd842192a3b5f3da99a39a976b77059847c039a97a1b7b",
+  "p/data/harvest.csv": "sha256:116fb8d55d7f6588fdadeeff2b3c29e6ea021c31c6596993d77245fe77bf4ed8",
+  "p/data/lock_bundle.json": "sha256:8ec87e40a54e83141cdaee60d5f0dacc978c1e3f2262fd020706418dcc46567d",
+  "p/data/lock_edits.json": "sha256:5cd54ec7d9bba2e2d68df15014278937c4e075dd72c55bdb2caf262999f27f9c",
+  "p/data/locks/v1.json": "sha256:ab8d957870edc621661917815452218f1c6ffdce977989bac2ac809582b17692",
+  "p/evidence_db.json": "sha256:bdac545ebc08c9f29caf30f700763a6c4209c03b218311f11ea3bc9d7d18c3d9",
+  "p/evidence_table.json": "sha256:f84a289d314ab7db5ba25c1601aa4ca46bde76b56fdea66fe9803d45d93b943d",
+  "p/extraction.json": "sha256:9cb946742a2bab4cfc0951494d8a0995604f6bab0c7dc807e6261ddb89d28903",
+  "p/feasibility_1.json": "sha256:c713d709beed9c3d0ef5126b93fa4d183d7bfc3edf3a112d898d9a867e0ebbee",
+  "p/feasibility_2.json": "sha256:866cd25663eec6cbe003942a761be5e9b6e62bd737f8df77479cb68a845fcf90",
+  "p/feasibility_3.json": "sha256:2b5daedca45e7af0de278772197799ad4e7ece3323e7ec68bfbdcd273de06cb4",
+  "p/interpretation.json": "sha256:d89a798a198a0af0bbdb80e16f335df0119f8a791ed0b3e6c551b60629b8a034",
+  "p/provenance.jsonl": "sha256:f79f519ca07c8bc104f18125ad84cc6dec74dab4f1cdcd248068d8982cb71ecf",
+  "p/publications.json": "sha256:8bcefbceb43aca1517cd5b1bb8f02a48978f57b8a46cb196662db28b75654141",
+  "p/purpose_form.json": "sha256:ff18641a14c09bf644e2455702806b30a5a1b3347a9337273a36854d2c6f238a",
+  "p/readings.jsonl": "sha256:139dc4e33a9ddc782460804b9ef1cf34aa2d3c11c8f79a20d79adf2d4a42186b",
+  "p/reviews.json": "sha256:c516f10086a89c3c9fdfe32935b0bb1d136a71f6ad87fb69c656038d12c9654f",
+  "p/reviews/DATA_LOCK_v1.json": "sha256:4a4463eb2e0d7dbdf7ab4cdb04010bcfc79911e162d9ad5b4b77ca6c7c895507",
+  "p/reviews/DESIGN_v1.json": "sha256:9821f2dc6843f4fda307606bfd974e6bd7eda1109b0e06e40d587cfacf8bd0ce",
+  "p/reviews/EVIDENCE_TABLE_v1.json": "sha256:e7697a40d561b85fbe677a9761d24d3fd38f0f05d438209e446d05529406bd7e",
+  "p/reviews/OPERATION_EVENT_v1.json": "sha256:33aeef8a5b13734e411c3ced730504cf85f3fcb8868166ca05c11fbbc53a3db3",
+  "p/reviews/REQUIREMENTS_v1.json": "sha256:d0a1fc753ba3c69a16ccd2c2319bf1a6d18d1332c54ec920474912ec1a7224c5",
+  "p/reviews/SCREENING_list.csv": "sha256:cc771108e499db26ea8e2bd01f7a2c648a50e15baa8fe6ac04826a9d08714dee",
+  "p/reviews/SCREENING_v1.json": "sha256:58029627b989223c68b7ae01ba5ac0634475b73f6c1a6298134c6df4c3285176",
+  "p/reviews/TARGET_v1.json": "sha256:1d0647e807cf5a3169ecb361a192bd4c017a82e195b5202f588197d214b2a7c2",
+  "p/reviews/TARGET_v2.json": "sha256:96b4cf385ee5ba0003f09953cb0e6babcd33aac23e43365cdc4bd79504f5ea31",
+  "p/reviews/TARGET_v3.json": "sha256:042217d42f2084d741e853be968c57a5bfdc59dd26759f48c550374cec0ab5d4",
+  "p/roles.json": "sha256:00966da467bd10c7469f08ba0d00af1ce122ba8cd1bbfa90895797ccc4934a2e",
+  "p/round0_plan.json": "sha256:a9c312f996c1a356734d445317e377663af344f45271086f391daf00cdc8ca12",
+  "p/screening.json": "sha256:d74d77779af7b6f18bac45bed84e58145e3f80294334bd26a2fc154b87a7584c",
+  "p/sources.json": "sha256:1b31d3e353ef789a9af24ccece230916888c0a0269bd4ae77b93dcf8372f98e3",
+  "p/vf.json": "sha256:41ad3521ebdc59639eba8f41ee51c3cbaa00663ea04c511ef4afe13d6697b042"
+ },
+ "dirs": [],
+ "approvals": [
+  [
+   "APR-000001",
+   "REQUIREMENTS",
+   1,
+   "APPROVED",
+   "sha256:0ad96d6b3315745f901f2cb70f1810f60eff6fdc4cd42c012de337532b007136",
+   true
+  ],
+  [
+   "APR-000002",
+   "TARGET",
+   1,
+   "APPROVED",
+   "sha256:4307f4c2d9770a65abb9cac851f8f56d85be1ac51f307c330c0921b3dc4c94ad",
+   true
+  ],
+  [
+   "APR-000003",
+   "SCREENING",
+   1,
+   "APPROVED",
+   "sha256:c5605f2c7ec0fd5930425792779e2bb40eb229e7fae18af5c07e60f30c257f71",
+   true
+  ],
+  [
+   "APR-000004",
+   "EVIDENCE_TABLE",
+   1,
+   "APPROVED",
+   "sha256:62bdcdadb9c1764c9e079388e7c72d44cde7498cdcaebcd8b19284a12b469c39",
+   true
+  ],
+  [
+   "APR-000005",
+   "TARGET",
+   2,
+   "APPROVED",
+   "sha256:52b6ed5259046cc9bf983f3f25642a6d954a358db00dc2afbf94e23a32bf59c9",
+   true
+  ],
+  [
+   "APR-000006",
+   "DESIGN",
+   1,
+   "APPROVED",
+   "sha256:158c9a41d26e33dceb3a990246c5d40b2690d6bb75a4b421dae480d9c2f3e864",
+   true
+  ],
+  [
+   "APR-000007",
+   "OPERATION_EVENT",
+   1,
+   "APPROVED",
+   "sha256:6bd5813bd59453b2315c5df723696874e24f01fed0933ca3803616f6f3bdce5a",
+   true
+  ],
+  [
+   "APR-000008",
+   "DATA_LOCK",
+   1,
+   "APPROVED_WITH_EDITS",
+   "sha256:b6773ab8b6ba710fdc8bdbedf473f2b4b2038d58f389aba22ce90704f64acdff",
+   true
+  ],
+  [
+   "APR-000009",
+   "TARGET",
+   3,
+   "APPROVED",
+   "sha256:1737b976bf9287c9cfe164bb714468d346e94370361323c9a8445eaa209de0c0",
+   true
+  ]
+ ],
+ "status": "{\n \"1_purpose_form\": true,\n \"REQUIREMENTS\": true,\n \"2_feasibility_1\": true,\n \"TARGET_v1\": true,\n \"3_screening\": true,\n \"SCREENING\": true,\n \"4_evidence_table\": true,\n \"EVIDENCE_TABLE\": true,\n \"evidence_db\": true,\n \"feasibility_2\": true,\n \"TARGET_v2\": true,\n \"5_round0_plan\": true,\n \"DESIGN\": true,\n \"6_day\": 36,\n \"6_pending_event\": false,\n \"7_data\": true,\n \"DATA_LOCK\": true,\n \"8_baseline_report\": true,\n \"TARGET_v3\": true\n}",
+ "checks": {},
+ "refusals": [
+  [
+   "StageError",
+   "판정이 어려움·근거 부족인 품종 ['Genovese']: 진행하려면 override_feasibility와 사유가 필요하다"
+  ],
+  [
+   "StageError",
+   "DESIGN v1 승인이 없거나 검수 뒤 내용이 바뀌었다. 앞 단계 검수를 먼저 마친다"
+  ],
+  [
+   "StageError",
+   "작기가 끝나지 않았거나 처리하지 않은 이상이 있다"
+  ],
+  [
+   "StageError",
+   "DATA_LOCK 승인이 없다"
+  ],
+  [
+   "StageError",
+   "cultivar_decision(CONFIRM / ADJUST_TARGET / STOP)이 필요하다"
+  ],
+  [
+   "StageError",
+   "판정이 어려움·근거 부족인 품종 ['Genovese']: 진행하려면 override_feasibility와 사유가 필요하다"
+  ]
+ ]
+}

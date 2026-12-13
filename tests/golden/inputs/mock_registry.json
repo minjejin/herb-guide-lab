@@ -1,0 +1,1497 @@
+[
+ {
+  "key": [
+   "screen",
+   "fx:p1"
+  ],
+  "draft": {
+   "answers": [
+    {
+     "question_id": "S1",
+     "answer": "YES",
+     "quote": "Ocimum basilicum cv.",
+     "location": null
+    },
+    {
+     "question_id": "S2",
+     "answer": "YES",
+     "quote": "Linalool content and fresh weight were measured.",
+     "location": null
+    },
+    {
+     "question_id": "S4",
+     "answer": null,
+     "quote": "Ocimum basilicum cv.",
+     "location": null,
+     "value": "Ocimum basilicum cv."
+    },
+    {
+     "question_id": "S3",
+     "answer": "NO",
+     "quote": "Ocimum basilicum cv.",
+     "location": null
+    },
+    {
+     "question_id": "S5",
+     "answer": "TREATMENT",
+     "quote": "Ocimum basilicum cv.",
+     "location": null
+    }
+   ]
+  }
+ },
+ {
+  "key": [
+   "screen",
+   "fx:p2"
+  ],
+  "draft": {
+   "answers": [
+    {
+     "question_id": "S1",
+     "answer": "YES",
+     "quote": "We tested the effect of supplemental far-red light on Ocimum basilicum 'Genovese' in growth chambers.",
+     "location": null
+    },
+    {
+     "question_id": "S2",
+     "answer": "YES",
+     "quote": "Essential oil compounds and biomass were measured.",
+     "location": null
+    },
+    {
+     "question_id": "S4",
+     "answer": null,
+     "quote": "We tested the effect of supplemental far-red light on Ocimum basilicum 'Genovese' in growth chambers.",
+     "location": null,
+     "value": "We tested the effect of supplemental far-red light on Ocimum basilicum 'Genovese' in growth chambers."
+    },
+    {
+     "question_id": "S3",
+     "answer": "NO",
+     "quote": "We tested the effect of supplemental far-red light on Ocimum basilicum 'Genovese' in growth chambers.",
+     "location": null
+    },
+    {
+     "question_id": "S5",
+     "answer": "TREATMENT",
+     "quote": "We tested the effect of supplemental far-red light on Ocimum basilicum 'Genovese' in growth chambers.",
+     "location": null
+    }
+   ]
+  }
+ },
+ {
+  "key": [
+   "screen",
+   "fx:p3"
+  ],
+  "draft": {
+   "answers": [
+    {
+     "question_id": "S1",
+     "answer": "YES",
+     "quote": "Ocimum basilicum cv.",
+     "location": null
+    },
+    {
+     "question_id": "S2",
+     "answer": "YES",
+     "quote": "Eugenol increased while fresh weight decreased.",
+     "location": null
+    },
+    {
+     "question_id": "S4",
+     "answer": null,
+     "quote": "Ocimum basilicum cv.",
+     "location": null,
+     "value": "Ocimum basilicum cv."
+    },
+    {
+     "question_id": "S3",
+     "answer": "NO",
+     "quote": "Ocimum basilicum cv.",
+     "location": null
+    },
+    {
+     "question_id": "S5",
+     "answer": "TREATMENT",
+     "quote": "Ocimum basilicum cv.",
+     "location": null
+    }
+   ]
+  }
+ },
+ {
+  "key": [
+   "screen",
+   "fx:p4"
+  ],
+  "draft": {
+   "answers": [
+    {
+     "question_id": "S1",
+     "answer": "YES",
+     "quote": "Harvested Ocimum basilicum leaves were dried at 40 or 60 °C.",
+     "location": null
+    },
+    {
+     "question_id": "S2",
+     "answer": "YES",
+     "quote": "Only post-harvest drying was manipulated and volatile retention was measured.",
+     "location": null
+    },
+    {
+     "question_id": "S4",
+     "answer": null,
+     "quote": "Harvested Ocimum basilicum leaves were dried at 40 or 60 °C.",
+     "location": null,
+     "value": "Harvested Ocimum basilicum leaves were dried at 40 or 60 °C."
+    },
+    {
+     "question_id": "S3",
+     "answer": "YES",
+     "quote": "Only post-harvest drying was manipulated and volatile retention was measured.",
+     "location": null
+    },
+    {
+     "question_id": "S5",
+     "answer": "TREATMENT",
+     "quote": "Harvested Ocimum basilicum leaves were dried at 40 or 60 °C.",
+     "location": null
+    }
+   ]
+  }
+ },
+ {
+  "key": [
+   "extract",
+   "fx:chem"
+  ],
+  "draft": {
+   "publication_answers": [
+    {
+     "question_id": "S4",
+     "answer": null,
+     "quote": "Plants of Ocimum basilicum cv. Genovese were grown in a greenhouse under standard practice.",
+     "location": "p.1",
+     "value": "Ocimum basilicum cv. Genovese"
+    }
+   ],
+   "experiments": [
+    {
+     "label": "Genovese",
+     "answers": [
+      {
+       "question_id": "V1",
+       "answer": null,
+       "quote": "Plants of Ocimum basilicum cv. Genovese were grown",
+       "location": "p.1",
+       "value": "Genovese"
+      },
+      {
+       "question_id": "V2",
+       "answer": null,
+       "quote": "Linalool 52.3",
+       "location": "p.2",
+       "value": 52.3,
+       "unit": "%",
+       "item": {
+        "outcome": "linalool"
+       }
+      },
+      {
+       "question_id": "V2",
+       "answer": null,
+       "quote": "Eugenol 12.1",
+       "location": "p.2",
+       "value": 12.1,
+       "unit": "%",
+       "item": {
+        "outcome": "eugenol"
+       }
+      },
+      {
+       "question_id": "V2",
+       "answer": null,
+       "quote": "1,8-Cineole 7.4",
+       "location": "p.2",
+       "value": 7.4,
+       "unit": "%",
+       "item": {
+        "outcome": "1,8-cineole"
+       }
+      },
+      {
+       "question_id": "V2N",
+       "answer": "estragole",
+       "quote": "Estragole nd.",
+       "location": "p.2"
+      },
+      {
+       "question_id": "O2",
+       "answer": "STEAM_DISTILLATION",
+       "quote": "The oil was obtained by hydrodistillation",
+       "location": "p.2"
+      },
+      {
+       "question_id": "O3",
+       "answer": "RELATIVE",
+       "quote": "quantified as relative peak area",
+       "location": "p.2"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "key": [
+   "extract",
+   "fx:p1"
+  ],
+  "draft": {
+   "publication_answers": [
+    {
+     "question_id": "E1",
+     "answer": "UNCLEAR",
+     "quote": null,
+     "location": null,
+     "unclear_kind": "NOT_STATED"
+    },
+    {
+     "question_id": "E3",
+     "answer": "NO",
+     "quote": "Ocimum basilicum cv. Genovese was grown in a plant factory",
+     "location": "p.1"
+    },
+    {
+     "question_id": "S4",
+     "answer": null,
+     "quote": "Ocimum basilicum cv. Genovese was grown in a plant factory",
+     "location": "p.1",
+     "value": "Ocimum basilicum cv. Genovese was grown in a plant factory"
+    }
+   ],
+   "experiments": [
+    {
+     "label": "Exp 1",
+     "answers": [
+      {
+       "question_id": "S7",
+       "answer": "VEGETATIVE",
+       "quote": "Plants were harvested at the vegetative stage 35 days after transplanting.",
+       "location": "p.2"
+      },
+      {
+       "question_id": "S8",
+       "answer": "HYDRO_DFT",
+       "quote": "Ocimum basilicum cv. Genovese was grown in a plant factory using deep flow technique hydroponics.",
+       "location": "p.1"
+      },
+      {
+       "question_id": "S9",
+       "answer": "PLANT_FACTORY_CHAMBER",
+       "quote": "Ocimum basilicum cv. Genovese was grown in a plant factory using deep flow technique hydroponics.",
+       "location": "p.1"
+      },
+      {
+       "question_id": "E2",
+       "answer": "REPEAT",
+       "quote": "The experiment was repeated twice with treatments swapped between chambers.",
+       "location": "p.2"
+      },
+      {
+       "question_id": "E5",
+       "answer": "YES",
+       "quote": "Linalool (mg/g DW) FR0 0.80 ± 0.04 FR30 1.04 ± 0.05 (mean ± SD, n = 4)",
+       "location": "p.3"
+      },
+      {
+       "question_id": "E6",
+       "answer": "YES",
+       "quote": "Linalool (mg/g DW) FR0 0.80 ± 0.04 FR30 1.04 ± 0.05 (mean ± SD, n = 4)",
+       "location": "p.3"
+      },
+      {
+       "question_id": "E7",
+       "answer": "NO",
+       "quote": "Linalool (mg/g DW) FR0 0.80 ± 0.04 FR30 1.04 ± 0.05 (mean ± SD, n = 4)",
+       "location": "p.3"
+      },
+      {
+       "question_id": "E8",
+       "answer": "NO",
+       "quote": "Linalool (mg/g DW) FR0 0.80 ± 0.04 FR30 1.04 ± 0.05 (mean ± SD, n = 4)",
+       "location": "p.3"
+      },
+      {
+       "question_id": "V1",
+       "answer": null,
+       "quote": "Ocimum basilicum cv. Genovese was grown in a plant factory using deep flow technique hydroponics.",
+       "location": "p.1",
+       "value": "Genovese"
+      },
+      {
+       "question_id": "V2",
+       "answer": null,
+       "quote": "linalool 50.1%",
+       "location": "p.3",
+       "value": 50.1,
+       "unit": "%",
+       "item": {
+        "outcome": "linalool"
+       }
+      },
+      {
+       "question_id": "V2",
+       "answer": null,
+       "quote": "eugenol 14.2%",
+       "location": "p.3",
+       "value": 14.2,
+       "unit": "%",
+       "item": {
+        "outcome": "eugenol"
+       }
+      },
+      {
+       "question_id": "V13",
+       "answer": "VEGETATIVE",
+       "quote": "Plants were harvested at the vegetative stage 35 days after transplanting.",
+       "location": "p.2"
+      },
+      {
+       "question_id": "O1",
+       "answer": "MULTIPLE",
+       "quote": "Linalool (mg/g DW) FR0 0.80 ± 0.04 FR30 1.04 ± 0.05 (mean ± SD, n = 4)",
+       "location": "p.3"
+      },
+      {
+       "question_id": "O2",
+       "answer": "STEAM_DISTILLATION",
+       "quote": "Essential oil was obtained by steam distillation",
+       "location": "p.2"
+      },
+      {
+       "question_id": "O3",
+       "answer": "ABSOLUTE",
+       "quote": "expressed on a dry weight basis",
+       "location": "p.2"
+      },
+      {
+       "question_id": "O4",
+       "answer": "DW",
+       "quote": "expressed on a dry weight basis",
+       "location": "p.2"
+      },
+      {
+       "question_id": "O6",
+       "answer": "WHOLE_SHOOT",
+       "quote": "Linalool (mg/g DW) FR0 0.80 ± 0.04 FR30 1.04 ± 0.05 (mean ± SD, n = 4)",
+       "location": "p.3"
+      },
+      {
+       "question_id": "O8",
+       "answer": "BOTH",
+       "quote": "Linalool (mg/g DW) FR0 0.80 ± 0.04 FR30 1.04 ± 0.05 (mean ± SD, n = 4)",
+       "location": "p.3"
+      },
+      {
+       "question_id": "R1",
+       "answer": "MISMATCH",
+       "quote": "Each treatment occupied one chamber and plants were the statistical replicates (n = 4 plants).",
+       "location": "p.2"
+      },
+      {
+       "question_id": "R2",
+       "answer": "SAME_OR_EXPLAINED",
+       "quote": "All plants grown were analysed.",
+       "location": "p.2"
+      },
+      {
+       "question_id": "R3",
+       "answer": "STANDARD_OR_RI",
+       "quote": "Compounds were identified with authentic standards",
+       "location": "p.2"
+      },
+      {
+       "question_id": "R4",
+       "answer": "YES",
+       "quote": "quantified with an internal standard",
+       "location": "p.2"
+      },
+      {
+       "question_id": "R5",
+       "answer": "ALL",
+       "quote": "All detected compounds are reported.",
+       "location": "p.2"
+      },
+      {
+       "question_id": "R6",
+       "answer": "YES",
+       "quote": "The experiment was repeated twice with treatments swapped between chambers.",
+       "location": "p.2"
+      },
+      {
+       "question_id": "R6b",
+       "answer": "YES",
+       "quote": "The experiment was repeated twice with treatments swapped between chambers.",
+       "location": "p.2"
+      },
+      {
+       "question_id": "R7",
+       "answer": "MATCHED_MEASURED",
+       "quote": "Air temperature and leaf temperature were measured and did not differ between treatments.",
+       "location": "p.2"
+      },
+      {
+       "question_id": "V9",
+       "answer": null,
+       "quote": "white LED (FR0)",
+       "location": "p.1",
+       "value": 0,
+       "unit": "umol m-2 s-1",
+       "item": {
+        "factor": "LIGHT_QUALITY",
+        "level": "0",
+        "role": "CONTROL"
+       }
+      },
+      {
+       "question_id": "V9",
+       "answer": null,
+       "quote": "far-red at 30 umol m-2 s-1 (FR30)",
+       "location": "p.1",
+       "value": 30,
+       "unit": "umol m-2 s-1",
+       "item": {
+        "factor": "LIGHT_QUALITY",
+        "level": "30",
+        "role": "TREATMENT"
+       }
+      },
+      {
+       "question_id": "V10",
+       "answer": null,
+       "quote": "white LED (FR0)",
+       "location": "p.1",
+       "value": "white LED without far-red"
+      },
+      {
+       "question_id": "V11",
+       "answer": "WHOLE_PERIOD",
+       "quote": "Two light treatments were compared",
+       "location": "p.1"
+      },
+      {
+       "question_id": "Y1",
+       "answer": null,
+       "quote": "Linalool (mg/g DW) FR0 0.80 ± 0.04 FR30 1.04 ± 0.05 (mean ± SD, n = 4)",
+       "location": "p.3",
+       "value": 0.8,
+       "unit": "mean",
+       "item": {
+        "factor": "LIGHT_QUALITY",
+        "level": "0",
+        "role": "CONTROL",
+        "outcome": "linalool",
+        "basis": "DW"
+       }
+      },
+      {
+       "question_id": "Y2",
+       "answer": null,
+       "quote": "Linalool (mg/g DW) FR0 0.80 ± 0.04 FR30 1.04 ± 0.05 (mean ± SD, n = 4)",
+       "location": "p.3",
+       "value": 0.04,
+       "unit": "SD",
+       "item": {
+        "factor": "LIGHT_QUALITY",
+        "level": "0",
+        "role": "CONTROL",
+        "outcome": "linalool",
+        "basis": "DW"
+       }
+      },
+      {
+       "question_id": "Y3",
+       "answer": null,
+       "quote": "Linalool (mg/g DW) FR0 0.80 ± 0.04 FR30 1.04 ± 0.05 (mean ± SD, n = 4)",
+       "location": "p.3",
+       "value": 4,
+       "unit": "n",
+       "item": {
+        "factor": "LIGHT_QUALITY",
+        "level": "0",
+        "role": "CONTROL",
+        "outcome": "linalool",
+        "basis": "DW"
+       }
+      },
+      {
+       "question_id": "Y1",
+       "answer": null,
+       "quote": "Linalool (mg/g DW) FR0 0.80 ± 0.04 FR30 1.04 ± 0.05 (mean ± SD, n = 4)",
+       "location": "p.3",
+       "value": 1.04,
+       "unit": "mean",
+       "item": {
+        "factor": "LIGHT_QUALITY",
+        "level": "30",
+        "role": "TREATMENT",
+        "outcome": "linalool",
+        "basis": "DW"
+       }
+      },
+      {
+       "question_id": "Y2",
+       "answer": null,
+       "quote": "Linalool (mg/g DW) FR0 0.80 ± 0.04 FR30 1.04 ± 0.05 (mean ± SD, n = 4)",
+       "location": "p.3",
+       "value": 0.05,
+       "unit": "SD",
+       "item": {
+        "factor": "LIGHT_QUALITY",
+        "level": "30",
+        "role": "TREATMENT",
+        "outcome": "linalool",
+        "basis": "DW"
+       }
+      },
+      {
+       "question_id": "Y3",
+       "answer": null,
+       "quote": "Linalool (mg/g DW) FR0 0.80 ± 0.04 FR30 1.04 ± 0.05 (mean ± SD, n = 4)",
+       "location": "p.3",
+       "value": 4,
+       "unit": "n",
+       "item": {
+        "factor": "LIGHT_QUALITY",
+        "level": "30",
+        "role": "TREATMENT",
+        "outcome": "linalool",
+        "basis": "DW"
+       }
+      },
+      {
+       "question_id": "Y1",
+       "answer": null,
+       "quote": "Shoot fresh weight (g/plant) FR0 50.0 ± 2.0 FR30 56.0 ± 2.5 (mean ± SD, n = 4)",
+       "location": "p.3",
+       "value": 50.0,
+       "unit": "mean",
+       "item": {
+        "factor": "LIGHT_QUALITY",
+        "level": "0",
+        "role": "CONTROL",
+        "outcome": "FRESH_WEIGHT",
+        "basis": null
+       }
+      },
+      {
+       "question_id": "Y2",
+       "answer": null,
+       "quote": "Shoot fresh weight (g/plant) FR0 50.0 ± 2.0 FR30 56.0 ± 2.5 (mean ± SD, n = 4)",
+       "location": "p.3",
+       "value": 2.0,
+       "unit": "SD",
+       "item": {
+        "factor": "LIGHT_QUALITY",
+        "level": "0",
+        "role": "CONTROL",
+        "outcome": "FRESH_WEIGHT",
+        "basis": null
+       }
+      },
+      {
+       "question_id": "Y3",
+       "answer": null,
+       "quote": "Shoot fresh weight (g/plant) FR0 50.0 ± 2.0 FR30 56.0 ± 2.5 (mean ± SD, n = 4)",
+       "location": "p.3",
+       "value": 4,
+       "unit": "n",
+       "item": {
+        "factor": "LIGHT_QUALITY",
+        "level": "0",
+        "role": "CONTROL",
+        "outcome": "FRESH_WEIGHT",
+        "basis": null
+       }
+      },
+      {
+       "question_id": "Y1",
+       "answer": null,
+       "quote": "Shoot fresh weight (g/plant) FR0 50.0 ± 2.0 FR30 56.0 ± 2.5 (mean ± SD, n = 4)",
+       "location": "p.3",
+       "value": 56.0,
+       "unit": "mean",
+       "item": {
+        "factor": "LIGHT_QUALITY",
+        "level": "30",
+        "role": "TREATMENT",
+        "outcome": "FRESH_WEIGHT",
+        "basis": null
+       }
+      },
+      {
+       "question_id": "Y2",
+       "answer": null,
+       "quote": "Shoot fresh weight (g/plant) FR0 50.0 ± 2.0 FR30 56.0 ± 2.5 (mean ± SD, n = 4)",
+       "location": "p.3",
+       "value": 2.5,
+       "unit": "SD",
+       "item": {
+        "factor": "LIGHT_QUALITY",
+        "level": "30",
+        "role": "TREATMENT",
+        "outcome": "FRESH_WEIGHT",
+        "basis": null
+       }
+      },
+      {
+       "question_id": "Y3",
+       "answer": null,
+       "quote": "Shoot fresh weight (g/plant) FR0 50.0 ± 2.0 FR30 56.0 ± 2.5 (mean ± SD, n = 4)",
+       "location": "p.3",
+       "value": 4,
+       "unit": "n",
+       "item": {
+        "factor": "LIGHT_QUALITY",
+        "level": "30",
+        "role": "TREATMENT",
+        "outcome": "FRESH_WEIGHT",
+        "basis": null
+       }
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "key": [
+   "extract",
+   "fx:p2"
+  ],
+  "draft": {
+   "publication_answers": [
+    {
+     "question_id": "E1",
+     "answer": "UNCLEAR",
+     "quote": null,
+     "location": null,
+     "unclear_kind": "NOT_STATED"
+    },
+    {
+     "question_id": "E3",
+     "answer": "NO",
+     "quote": "Plants of Ocimum basilicum 'Genovese'",
+     "location": "p.1"
+    },
+    {
+     "question_id": "S4",
+     "answer": null,
+     "quote": "Plants of Ocimum basilicum 'Genovese'",
+     "location": "p.1",
+     "value": "Plants of Ocimum basilicum 'Genovese'"
+    }
+   ],
+   "experiments": [
+    {
+     "label": "Exp 1",
+     "answers": [
+      {
+       "question_id": "S7",
+       "answer": "VEGETATIVE",
+       "quote": "Harvest was before flowering at 30 days.",
+       "location": "p.2"
+      },
+      {
+       "question_id": "S8",
+       "answer": "HYDRO_NFT",
+       "quote": "Plants of Ocimum basilicum 'Genovese' were grown in growth chambers on nutrient film technique.",
+       "location": "p.1"
+      },
+      {
+       "question_id": "S9",
+       "answer": "PLANT_FACTORY_CHAMBER",
+       "quote": "Plants of Ocimum basilicum 'Genovese' were grown in growth chambers on nutrient film technique.",
+       "location": "p.1"
+      },
+      {
+       "question_id": "E2",
+       "answer": "SINGLE",
+       "quote": "Chambers were the experimental units (n = 3 chambers).",
+       "location": "p.2"
+      },
+      {
+       "question_id": "E5",
+       "answer": "YES",
+       "quote": "Linalool (mg/g DW) 0 FR 0.90 ± 0.05 40 FR 1.12 ± 0.06 (mean ± SD, n = 3)",
+       "location": "p.3"
+      },
+      {
+       "question_id": "E6",
+       "answer": "YES",
+       "quote": "Linalool (mg/g DW) 0 FR 0.90 ± 0.05 40 FR 1.12 ± 0.06 (mean ± SD, n = 3)",
+       "location": "p.3"
+      },
+      {
+       "question_id": "E7",
+       "answer": "NO",
+       "quote": "Linalool (mg/g DW) 0 FR 0.90 ± 0.05 40 FR 1.12 ± 0.06 (mean ± SD, n = 3)",
+       "location": "p.3"
+      },
+      {
+       "question_id": "E8",
+       "answer": "NO",
+       "quote": "Linalool (mg/g DW) 0 FR 0.90 ± 0.05 40 FR 1.12 ± 0.06 (mean ± SD, n = 3)",
+       "location": "p.3"
+      },
+      {
+       "question_id": "V1",
+       "answer": null,
+       "quote": "Plants of Ocimum basilicum 'Genovese' were grown in growth chambers on nutrient film technique.",
+       "location": "p.1",
+       "value": "Genovese"
+      },
+      {
+       "question_id": "V2",
+       "answer": null,
+       "quote": "dominated by linalool (48.5%)",
+       "location": "p.3",
+       "value": 48.5,
+       "unit": "%",
+       "item": {
+        "outcome": "linalool"
+       }
+      },
+      {
+       "question_id": "V2",
+       "answer": null,
+       "quote": "followed by eugenol (15.0%)",
+       "location": "p.3",
+       "value": 15.0,
+       "unit": "%",
+       "item": {
+        "outcome": "eugenol"
+       }
+      },
+      {
+       "question_id": "V13",
+       "answer": "VEGETATIVE",
+       "quote": "Harvest was before flowering at 30 days.",
+       "location": "p.2"
+      },
+      {
+       "question_id": "O1",
+       "answer": "MULTIPLE",
+       "quote": "Linalool (mg/g DW) 0 FR 0.90 ± 0.05 40 FR 1.12 ± 0.06 (mean ± SD, n = 3)",
+       "location": "p.3"
+      },
+      {
+       "question_id": "O2",
+       "answer": "STEAM_DISTILLATION",
+       "quote": "Volatiles were extracted by steam distillation",
+       "location": "p.2"
+      },
+      {
+       "question_id": "O3",
+       "answer": "ABSOLUTE",
+       "quote": "expressed per dry weight",
+       "location": "p.2"
+      },
+      {
+       "question_id": "O4",
+       "answer": "DW",
+       "quote": "expressed per dry weight",
+       "location": "p.2"
+      },
+      {
+       "question_id": "O6",
+       "answer": "WHOLE_SHOOT",
+       "quote": "Linalool (mg/g DW) 0 FR 0.90 ± 0.05 40 FR 1.12 ± 0.06 (mean ± SD, n = 3)",
+       "location": "p.3"
+      },
+      {
+       "question_id": "O8",
+       "answer": "BOTH",
+       "quote": "Linalool (mg/g DW) 0 FR 0.90 ± 0.05 40 FR 1.12 ± 0.06 (mean ± SD, n = 3)",
+       "location": "p.3"
+      },
+      {
+       "question_id": "R1",
+       "answer": "MATCH",
+       "quote": "Chambers were the experimental units (n = 3 chambers).",
+       "location": "p.2"
+      },
+      {
+       "question_id": "R2",
+       "answer": "SAME_OR_EXPLAINED",
+       "quote": "The number of plants analysed equalled the number grown.",
+       "location": "p.2"
+      },
+      {
+       "question_id": "R3",
+       "answer": "STANDARD_OR_RI",
+       "quote": "Identification used retention indices and reference standards",
+       "location": "p.2"
+      },
+      {
+       "question_id": "R4",
+       "answer": "YES",
+       "quote": "an internal standard was used",
+       "location": "p.2"
+      },
+      {
+       "question_id": "R5",
+       "answer": "ALL",
+       "quote": "All detected volatiles are listed.",
+       "location": "p.2"
+      },
+      {
+       "question_id": "R6",
+       "answer": "NO",
+       "quote": "Chambers were the experimental units (n = 3 chambers).",
+       "location": "p.2"
+      },
+      {
+       "question_id": "R6b",
+       "answer": "NOT_APPLICABLE",
+       "quote": "Chambers were the experimental units (n = 3 chambers).",
+       "location": "p.2"
+      },
+      {
+       "question_id": "R7",
+       "answer": "MATCHED_MEASURED",
+       "quote": "Temperature and PPFD were logged and matched between chambers.",
+       "location": "p.2"
+      },
+      {
+       "question_id": "V9",
+       "answer": null,
+       "quote": "Treatments were 0 and 40 umol m-2 s-1 far-red",
+       "location": "p.1",
+       "value": 0,
+       "unit": "umol m-2 s-1",
+       "item": {
+        "factor": "LIGHT_QUALITY",
+        "level": "0",
+        "role": "CONTROL"
+       }
+      },
+      {
+       "question_id": "V9",
+       "answer": null,
+       "quote": "Treatments were 0 and 40 umol m-2 s-1 far-red",
+       "location": "p.1",
+       "value": 40,
+       "unit": "umol m-2 s-1",
+       "item": {
+        "factor": "LIGHT_QUALITY",
+        "level": "40",
+        "role": "TREATMENT"
+       }
+      },
+      {
+       "question_id": "Y1",
+       "answer": null,
+       "quote": "Linalool (mg/g DW) 0 FR 0.90 ± 0.05 40 FR 1.12 ± 0.06 (mean ± SD, n = 3)",
+       "location": "p.3",
+       "value": 0.9,
+       "unit": "mean",
+       "item": {
+        "factor": "LIGHT_QUALITY",
+        "level": "0",
+        "role": "CONTROL",
+        "outcome": "linalool",
+        "basis": "DW"
+       }
+      },
+      {
+       "question_id": "Y2",
+       "answer": null,
+       "quote": "Linalool (mg/g DW) 0 FR 0.90 ± 0.05 40 FR 1.12 ± 0.06 (mean ± SD, n = 3)",
+       "location": "p.3",
+       "value": 0.05,
+       "unit": "SD",
+       "item": {
+        "factor": "LIGHT_QUALITY",
+        "level": "0",
+        "role": "CONTROL",
+        "outcome": "linalool",
+        "basis": "DW"
+       }
+      },
+      {
+       "question_id": "Y3",
+       "answer": null,
+       "quote": "Linalool (mg/g DW) 0 FR 0.90 ± 0.05 40 FR 1.12 ± 0.06 (mean ± SD, n = 3)",
+       "location": "p.3",
+       "value": 3,
+       "unit": "n",
+       "item": {
+        "factor": "LIGHT_QUALITY",
+        "level": "0",
+        "role": "CONTROL",
+        "outcome": "linalool",
+        "basis": "DW"
+       }
+      },
+      {
+       "question_id": "Y1",
+       "answer": null,
+       "quote": "Linalool (mg/g DW) 0 FR 0.90 ± 0.05 40 FR 1.12 ± 0.06 (mean ± SD, n = 3)",
+       "location": "p.3",
+       "value": 1.12,
+       "unit": "mean",
+       "item": {
+        "factor": "LIGHT_QUALITY",
+        "level": "40",
+        "role": "TREATMENT",
+        "outcome": "linalool",
+        "basis": "DW"
+       }
+      },
+      {
+       "question_id": "Y2",
+       "answer": null,
+       "quote": "Linalool (mg/g DW) 0 FR 0.90 ± 0.05 40 FR 1.12 ± 0.06 (mean ± SD, n = 3)",
+       "location": "p.3",
+       "value": 0.06,
+       "unit": "SD",
+       "item": {
+        "factor": "LIGHT_QUALITY",
+        "level": "40",
+        "role": "TREATMENT",
+        "outcome": "linalool",
+        "basis": "DW"
+       }
+      },
+      {
+       "question_id": "Y3",
+       "answer": null,
+       "quote": "Linalool (mg/g DW) 0 FR 0.90 ± 0.05 40 FR 1.12 ± 0.06 (mean ± SD, n = 3)",
+       "location": "p.3",
+       "value": 3,
+       "unit": "n",
+       "item": {
+        "factor": "LIGHT_QUALITY",
+        "level": "40",
+        "role": "TREATMENT",
+        "outcome": "linalool",
+        "basis": "DW"
+       }
+      },
+      {
+       "question_id": "Y1",
+       "answer": null,
+       "quote": "Shoot fresh weight (g/plant) 0 FR 48.0 ± 3.0 40 FR 52.0 ± 3.0 (mean ± SD, n = 3)",
+       "location": "p.3",
+       "value": 48.0,
+       "unit": "mean",
+       "item": {
+        "factor": "LIGHT_QUALITY",
+        "level": "0",
+        "role": "CONTROL",
+        "outcome": "FRESH_WEIGHT",
+        "basis": null
+       }
+      },
+      {
+       "question_id": "Y2",
+       "answer": null,
+       "quote": "Shoot fresh weight (g/plant) 0 FR 48.0 ± 3.0 40 FR 52.0 ± 3.0 (mean ± SD, n = 3)",
+       "location": "p.3",
+       "value": 3.0,
+       "unit": "SD",
+       "item": {
+        "factor": "LIGHT_QUALITY",
+        "level": "0",
+        "role": "CONTROL",
+        "outcome": "FRESH_WEIGHT",
+        "basis": null
+       }
+      },
+      {
+       "question_id": "Y3",
+       "answer": null,
+       "quote": "Shoot fresh weight (g/plant) 0 FR 48.0 ± 3.0 40 FR 52.0 ± 3.0 (mean ± SD, n = 3)",
+       "location": "p.3",
+       "value": 3,
+       "unit": "n",
+       "item": {
+        "factor": "LIGHT_QUALITY",
+        "level": "0",
+        "role": "CONTROL",
+        "outcome": "FRESH_WEIGHT",
+        "basis": null
+       }
+      },
+      {
+       "question_id": "Y1",
+       "answer": null,
+       "quote": "Shoot fresh weight (g/plant) 0 FR 48.0 ± 3.0 40 FR 52.0 ± 3.0 (mean ± SD, n = 3)",
+       "location": "p.3",
+       "value": 52.0,
+       "unit": "mean",
+       "item": {
+        "factor": "LIGHT_QUALITY",
+        "level": "40",
+        "role": "TREATMENT",
+        "outcome": "FRESH_WEIGHT",
+        "basis": null
+       }
+      },
+      {
+       "question_id": "Y2",
+       "answer": null,
+       "quote": "Shoot fresh weight (g/plant) 0 FR 48.0 ± 3.0 40 FR 52.0 ± 3.0 (mean ± SD, n = 3)",
+       "location": "p.3",
+       "value": 3.0,
+       "unit": "SD",
+       "item": {
+        "factor": "LIGHT_QUALITY",
+        "level": "40",
+        "role": "TREATMENT",
+        "outcome": "FRESH_WEIGHT",
+        "basis": null
+       }
+      },
+      {
+       "question_id": "Y3",
+       "answer": null,
+       "quote": "Shoot fresh weight (g/plant) 0 FR 48.0 ± 3.0 40 FR 52.0 ± 3.0 (mean ± SD, n = 3)",
+       "location": "p.3",
+       "value": 3,
+       "unit": "n",
+       "item": {
+        "factor": "LIGHT_QUALITY",
+        "level": "40",
+        "role": "TREATMENT",
+        "outcome": "FRESH_WEIGHT",
+        "basis": null
+       }
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "key": [
+   "extract",
+   "fx:p3"
+  ],
+  "draft": {
+   "publication_answers": [
+    {
+     "question_id": "E1",
+     "answer": "UNCLEAR",
+     "quote": null,
+     "location": null,
+     "unclear_kind": "NOT_STATED"
+    },
+    {
+     "question_id": "E3",
+     "answer": "NO",
+     "quote": "Ocimum basilicum cv. Genovese was",
+     "location": "p.1"
+    },
+    {
+     "question_id": "S4",
+     "answer": null,
+     "quote": "Ocimum basilicum cv. Genovese was",
+     "location": "p.1",
+     "value": "Ocimum basilicum cv. Genovese was"
+    }
+   ],
+   "experiments": [
+    {
+     "label": "Exp 1",
+     "answers": [
+      {
+       "question_id": "S7",
+       "answer": "VEGETATIVE",
+       "quote": "Harvest was at the vegetative stage.",
+       "location": "p.2"
+      },
+      {
+       "question_id": "S8",
+       "answer": "HYDRO_DFT",
+       "quote": "Ocimum basilicum cv. Genovese was grown in a plant factory on deep flow technique hydroponics.",
+       "location": "p.1"
+      },
+      {
+       "question_id": "S9",
+       "answer": "PLANT_FACTORY_CHAMBER",
+       "quote": "Ocimum basilicum cv. Genovese was grown in a plant factory on deep flow technique hydroponics.",
+       "location": "p.1"
+      },
+      {
+       "question_id": "E2",
+       "answer": "SINGLE",
+       "quote": "the experiment was not repeated",
+       "location": "p.2"
+      },
+      {
+       "question_id": "E5",
+       "answer": "YES",
+       "quote": "Eugenol (mg/g DW) UV0 0.20 ± 0.02 UV1.5 0.30 ± 0.03 (mean ± SD, n = 5)",
+       "location": "p.3"
+      },
+      {
+       "question_id": "E6",
+       "answer": "YES",
+       "quote": "Eugenol (mg/g DW) UV0 0.20 ± 0.02 UV1.5 0.30 ± 0.03 (mean ± SD, n = 5)",
+       "location": "p.3"
+      },
+      {
+       "question_id": "E7",
+       "answer": "NO",
+       "quote": "Eugenol (mg/g DW) UV0 0.20 ± 0.02 UV1.5 0.30 ± 0.03 (mean ± SD, n = 5)",
+       "location": "p.3"
+      },
+      {
+       "question_id": "E8",
+       "answer": "NO",
+       "quote": "Eugenol (mg/g DW) UV0 0.20 ± 0.02 UV1.5 0.30 ± 0.03 (mean ± SD, n = 5)",
+       "location": "p.3"
+      },
+      {
+       "question_id": "V1",
+       "answer": null,
+       "quote": "Ocimum basilicum cv. Genovese was grown in a plant factory on deep flow technique hydroponics.",
+       "location": "p.1",
+       "value": "Genovese"
+      },
+      {
+       "question_id": "V2",
+       "answer": null,
+       "quote": "linalool 49.0%",
+       "location": "p.3",
+       "value": 49.0,
+       "unit": "%",
+       "item": {
+        "outcome": "linalool"
+       }
+      },
+      {
+       "question_id": "V2",
+       "answer": null,
+       "quote": "eugenol 16.0%",
+       "location": "p.3",
+       "value": 16.0,
+       "unit": "%",
+       "item": {
+        "outcome": "eugenol"
+       }
+      },
+      {
+       "question_id": "V13",
+       "answer": "VEGETATIVE",
+       "quote": "Harvest was at the vegetative stage.",
+       "location": "p.2"
+      },
+      {
+       "question_id": "O1",
+       "answer": "MULTIPLE",
+       "quote": "Eugenol (mg/g DW) UV0 0.20 ± 0.02 UV1.5 0.30 ± 0.03 (mean ± SD, n = 5)",
+       "location": "p.3"
+      },
+      {
+       "question_id": "O2",
+       "answer": "STEAM_DISTILLATION",
+       "quote": "Essential oil was obtained by steam distillation",
+       "location": "p.2"
+      },
+      {
+       "question_id": "O3",
+       "answer": "ABSOLUTE",
+       "quote": "expressed on a dry weight basis",
+       "location": "p.2"
+      },
+      {
+       "question_id": "O4",
+       "answer": "DW",
+       "quote": "expressed on a dry weight basis",
+       "location": "p.2"
+      },
+      {
+       "question_id": "O6",
+       "answer": "WHOLE_SHOOT",
+       "quote": "Eugenol (mg/g DW) UV0 0.20 ± 0.02 UV1.5 0.30 ± 0.03 (mean ± SD, n = 5)",
+       "location": "p.3"
+      },
+      {
+       "question_id": "O8",
+       "answer": "BOTH",
+       "quote": "Eugenol (mg/g DW) UV0 0.20 ± 0.02 UV1.5 0.30 ± 0.03 (mean ± SD, n = 5)",
+       "location": "p.3"
+      },
+      {
+       "question_id": "R1",
+       "answer": "MISMATCH",
+       "quote": "Plants within one chamber were used as replicates (n = 5 plants)",
+       "location": "p.2"
+      },
+      {
+       "question_id": "R2",
+       "answer": "SAME_OR_EXPLAINED",
+       "quote": "All plants grown were analysed.",
+       "location": "p.2"
+      },
+      {
+       "question_id": "R3",
+       "answer": "LIBRARY_ONLY",
+       "quote": "Compounds were identified by library match only.",
+       "location": "p.2"
+      },
+      {
+       "question_id": "R4",
+       "answer": "NO",
+       "quote": "No internal standard was used.",
+       "location": "p.2"
+      },
+      {
+       "question_id": "R5",
+       "answer": "ALL",
+       "quote": "All detected compounds are reported.",
+       "location": "p.2"
+      },
+      {
+       "question_id": "R6",
+       "answer": "NO",
+       "quote": "the experiment was not repeated",
+       "location": "p.2"
+      },
+      {
+       "question_id": "R6b",
+       "answer": "NOT_APPLICABLE",
+       "quote": "the experiment was not repeated",
+       "location": "p.2"
+      },
+      {
+       "question_id": "R7",
+       "answer": "DIFFERENT_OR_NOT_REPORTED",
+       "quote": "Leaf temperature was not reported.",
+       "location": "p.2"
+      },
+      {
+       "question_id": "V9",
+       "answer": null,
+       "quote": "UV-B at 0 or 1.5 kJ m-2 d-1",
+       "location": "p.1",
+       "value": 0,
+       "unit": "kJ m-2 d-1",
+       "item": {
+        "factor": "UV",
+        "level": "0",
+        "role": "CONTROL"
+       }
+      },
+      {
+       "question_id": "V9",
+       "answer": null,
+       "quote": "UV-B at 0 or 1.5 kJ m-2 d-1",
+       "location": "p.1",
+       "value": 1.5,
+       "unit": "kJ m-2 d-1",
+       "item": {
+        "factor": "UV",
+        "level": "1.5",
+        "role": "TREATMENT"
+       }
+      },
+      {
+       "question_id": "V11",
+       "answer": "PRE_HARVEST_SHORT",
+       "quote": "was applied for the last 5 days before harvest",
+       "location": "p.1"
+      },
+      {
+       "question_id": "Y1",
+       "answer": null,
+       "quote": "Eugenol (mg/g DW) UV0 0.20 ± 0.02 UV1.5 0.30 ± 0.03 (mean ± SD, n = 5)",
+       "location": "p.3",
+       "value": 0.2,
+       "unit": "mean",
+       "item": {
+        "factor": "UV",
+        "level": "0",
+        "role": "CONTROL",
+        "outcome": "eugenol",
+        "basis": "DW"
+       }
+      },
+      {
+       "question_id": "Y2",
+       "answer": null,
+       "quote": "Eugenol (mg/g DW) UV0 0.20 ± 0.02 UV1.5 0.30 ± 0.03 (mean ± SD, n = 5)",
+       "location": "p.3",
+       "value": 0.02,
+       "unit": "SD",
+       "item": {
+        "factor": "UV",
+        "level": "0",
+        "role": "CONTROL",
+        "outcome": "eugenol",
+        "basis": "DW"
+       }
+      },
+      {
+       "question_id": "Y3",
+       "answer": null,
+       "quote": "Eugenol (mg/g DW) UV0 0.20 ± 0.02 UV1.5 0.30 ± 0.03 (mean ± SD, n = 5)",
+       "location": "p.3",
+       "value": 5,
+       "unit": "n",
+       "item": {
+        "factor": "UV",
+        "level": "0",
+        "role": "CONTROL",
+        "outcome": "eugenol",
+        "basis": "DW"
+       }
+      },
+      {
+       "question_id": "Y1",
+       "answer": null,
+       "quote": "Eugenol (mg/g DW) UV0 0.20 ± 0.02 UV1.5 0.30 ± 0.03 (mean ± SD, n = 5)",
+       "location": "p.3",
+       "value": 0.3,
+       "unit": "mean",
+       "item": {
+        "factor": "UV",
+        "level": "1.5",
+        "role": "TREATMENT",
+        "outcome": "eugenol",
+        "basis": "DW"
+       }
+      },
+      {
+       "question_id": "Y2",
+       "answer": null,
+       "quote": "Eugenol (mg/g DW) UV0 0.20 ± 0.02 UV1.5 0.30 ± 0.03 (mean ± SD, n = 5)",
+       "location": "p.3",
+       "value": 0.03,
+       "unit": "SD",
+       "item": {
+        "factor": "UV",
+        "level": "1.5",
+        "role": "TREATMENT",
+        "outcome": "eugenol",
+        "basis": "DW"
+       }
+      },
+      {
+       "question_id": "Y3",
+       "answer": null,
+       "quote": "Eugenol (mg/g DW) UV0 0.20 ± 0.02 UV1.5 0.30 ± 0.03 (mean ± SD, n = 5)",
+       "location": "p.3",
+       "value": 5,
+       "unit": "n",
+       "item": {
+        "factor": "UV",
+        "level": "1.5",
+        "role": "TREATMENT",
+        "outcome": "eugenol",
+        "basis": "DW"
+       }
+      },
+      {
+       "question_id": "Y1",
+       "answer": null,
+       "quote": "Shoot fresh weight (g/plant) UV0 52.0 ± 2.0 UV1.5 45.0 ± 2.0 (mean ± SD, n = 5)",
+       "location": "p.3",
+       "value": 52.0,
+       "unit": "mean",
+       "item": {
+        "factor": "UV",
+        "level": "0",
+        "role": "CONTROL",
+        "outcome": "FRESH_WEIGHT",
+        "basis": null
+       }
+      },
+      {
+       "question_id": "Y2",
+       "answer": null,
+       "quote": "Shoot fresh weight (g/plant) UV0 52.0 ± 2.0 UV1.5 45.0 ± 2.0 (mean ± SD, n = 5)",
+       "location": "p.3",
+       "value": 2.0,
+       "unit": "SD",
+       "item": {
+        "factor": "UV",
+        "level": "0",
+        "role": "CONTROL",
+        "outcome": "FRESH_WEIGHT",
+        "basis": null
+       }
+      },
+      {
+       "question_id": "Y3",
+       "answer": null,
+       "quote": "Shoot fresh weight (g/plant) UV0 52.0 ± 2.0 UV1.5 45.0 ± 2.0 (mean ± SD, n = 5)",
+       "location": "p.3",
+       "value": 5,
+       "unit": "n",
+       "item": {
+        "factor": "UV",
+        "level": "0",
+        "role": "CONTROL",
+        "outcome": "FRESH_WEIGHT",
+        "basis": null
+       }
+      },
+      {
+       "question_id": "Y1",
+       "answer": null,
+       "quote": "Shoot fresh weight (g/plant) UV0 52.0 ± 2.0 UV1.5 45.0 ± 2.0 (mean ± SD, n = 5)",
+       "location": "p.3",
+       "value": 45.0,
+       "unit": "mean",
+       "item": {
+        "factor": "UV",
+        "level": "1.5",
+        "role": "TREATMENT",
+        "outcome": "FRESH_WEIGHT",
+        "basis": null
+       }
+      },
+      {
+       "question_id": "Y2",
+       "answer": null,
+       "quote": "Shoot fresh weight (g/plant) UV0 52.0 ± 2.0 UV1.5 45.0 ± 2.0 (mean ± SD, n = 5)",
+       "location": "p.3",
+       "value": 2.0,
+       "unit": "SD",
+       "item": {
+        "factor": "UV",
+        "level": "1.5",
+        "role": "TREATMENT",
+        "outcome": "FRESH_WEIGHT",
+        "basis": null
+       }
+      },
+      {
+       "question_id": "Y3",
+       "answer": null,
+       "quote": "Shoot fresh weight (g/plant) UV0 52.0 ± 2.0 UV1.5 45.0 ± 2.0 (mean ± SD, n = 5)",
+       "location": "p.3",
+       "value": 5,
+       "unit": "n",
+       "item": {
+        "factor": "UV",
+        "level": "1.5",
+        "role": "TREATMENT",
+        "outcome": "FRESH_WEIGHT",
+        "basis": null
+       }
+      }
+     ]
+    }
+   ]
+  }
+ }
+]

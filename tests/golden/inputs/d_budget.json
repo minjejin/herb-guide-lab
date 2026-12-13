@@ -1,0 +1,7 @@
+{
+ "note": "d_finalize 시나리오만 쓰는 D 입력 덧씌우기(시험용 가정값, 예시값). 기본 D 입력(stage_d_input.json)은 deadline과 gcms_samples_max가 null이라 정지 평가의 오늘 날짜(stage_d/pipeline.py:941)와 납기·시료 재검사(_deadline_problem, 1567-1592행), status의 remaining.gcms_samples가 골든에서 돌지 않았다(SP-00 검증 지적). 그래서 흐름과 거부 문구를 바꾸지 않는 값을 경계에 맞춰 넣는다. 납기 2026-12-08: 고정 시계 날짜 2026-01-01에 탐색 차수 종료 예정일(오늘 + 3작기 × 57일 + 14 + 7 = 2026-07-12)이 상한(납기 − 135 − 14 = 2026-07-12)과 같은 날이라 CONTINUE가 딱 허용된다. 오늘 날짜를 하루만 늦게 계산해도 NEXT_ROUND v2의 CONTINUE가 막혀 시나리오가 실패한다. GC-MS 시료 상한 96: 작기당 시료 12(선반 2 × 선반당 6)에서 4차수 제안 때(D 작기 5개 시작) 잔여 36이 탐색 필요량 36과 같다. 그래서 NEXT_ROUND v4의 CONTINUE 거부는 시료 예산이 아니라 원래의 작기·차수 상한 문구로 남고, 시료 비교가 하나라도 엄격해지면 그 문구가 바뀐다. 기본 입력의 null 갈래는 d_stop_example과 edits가 지킨다.",
+ "overlay": {
+  "deadline": "2026-12-08",
+  "gcms_samples_max": 96
+ }
+}

@@ -1,0 +1,110 @@
+{
+ "note": "b_only 시나리오만 쓰는 화학형 문헌 변형(시험용 가정값). 같은 문헌에 개화기 수확 실험을 하나 더 두어 에스트라골을 문헌 검출 한계(below_lod_relative_pct 0.1%, 예시값) 미만인 0.03%로 보고한다. 그래서 build_cultivar_baseline의 '0.1% 미만 문헌값 → 검출 한계 × lod_replacement_factor 대체' 갈래(feasibility/assess.py:61-63)가 골든에서 돈다. 다른 시나리오는 원래 초안(에스트라골 nd만)을 써서 '문헌값 없이 미검출만 있는 목표 성분' 갈래(assess.py:227-229)를 지킨다",
+ "publication_key": "fx:chem",
+ "extra_page": "Table 2. Relative composition (% of total peak area) of the essential oil of Ocimum basilicum cv. Genovese harvested at flowering. Estragole 0.03 (trace, below 0.1%). This oil was also quantified as relative peak area.",
+ "extract_draft": {
+  "publication_answers": [
+   {
+    "question_id": "S4",
+    "answer": null,
+    "quote": "Plants of Ocimum basilicum cv. Genovese were grown in a greenhouse under standard practice.",
+    "location": "p.1",
+    "value": "Ocimum basilicum cv. Genovese"
+   }
+  ],
+  "experiments": [
+   {
+    "label": "Genovese",
+    "answers": [
+     {
+      "question_id": "V1",
+      "answer": null,
+      "quote": "Plants of Ocimum basilicum cv. Genovese were grown",
+      "location": "p.1",
+      "value": "Genovese"
+     },
+     {
+      "question_id": "V2",
+      "answer": null,
+      "quote": "Linalool 52.3",
+      "location": "p.2",
+      "value": 52.3,
+      "unit": "%",
+      "item": {
+       "outcome": "linalool"
+      }
+     },
+     {
+      "question_id": "V2",
+      "answer": null,
+      "quote": "Eugenol 12.1",
+      "location": "p.2",
+      "value": 12.1,
+      "unit": "%",
+      "item": {
+       "outcome": "eugenol"
+      }
+     },
+     {
+      "question_id": "V2",
+      "answer": null,
+      "quote": "1,8-Cineole 7.4",
+      "location": "p.2",
+      "value": 7.4,
+      "unit": "%",
+      "item": {
+       "outcome": "1,8-cineole"
+      }
+     },
+     {
+      "question_id": "V2N",
+      "answer": "estragole",
+      "quote": "Estragole nd.",
+      "location": "p.2"
+     },
+     {
+      "question_id": "O2",
+      "answer": "STEAM_DISTILLATION",
+      "quote": "The oil was obtained by hydrodistillation",
+      "location": "p.2"
+     },
+     {
+      "question_id": "O3",
+      "answer": "RELATIVE",
+      "quote": "quantified as relative peak area",
+      "location": "p.2"
+     }
+    ]
+   },
+   {
+    "label": "Genovese at flowering",
+    "answers": [
+     {
+      "question_id": "V1",
+      "answer": null,
+      "quote": "Ocimum basilicum cv. Genovese harvested at flowering",
+      "location": "p.3",
+      "value": "Genovese"
+     },
+     {
+      "question_id": "V2",
+      "answer": null,
+      "quote": "Estragole 0.03",
+      "location": "p.3",
+      "value": 0.03,
+      "unit": "%",
+      "item": {
+       "outcome": "estragole"
+      }
+     },
+     {
+      "question_id": "O3",
+      "answer": "RELATIVE",
+      "quote": "quantified as relative peak area",
+      "location": "p.3"
+     }
+    ]
+   }
+  ]
+ }
+}

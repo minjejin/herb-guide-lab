@@ -1,0 +1,136 @@
+{
+ "publications": {
+  "fx:chem": {
+   "publication_key": "fx:chem",
+   "title": "Essential oil composition of sweet basil cultivars grown under standard conditions",
+   "abstract": "Leaves of Ocimum basilicum cv. Genovese were hydrodistilled and analysed by GC-MS.",
+   "doi": null,
+   "year": 2024,
+   "venue": "Fixture Journal",
+   "authors": [
+    "Lena Ortiz",
+    "Hana Seo"
+   ],
+   "affiliations": [
+    "Fixture University of Agriculture"
+   ],
+   "url": "https://example.org/fx:chem",
+   "source_db": [
+    "MANUAL"
+   ],
+   "fixture": true
+  },
+  "fx:p1": {
+   "publication_key": "fx:p1",
+   "title": "Far-red light increases linalool in hydroponic basil",
+   "abstract": "Ocimum basilicum cv. Genovese plants were grown under LED with or without far-red light in a plant factory. Linalool content and fresh weight were measured.",
+   "doi": null,
+   "year": 2024,
+   "venue": "Fixture Journal",
+   "authors": [
+    "Ji-woo Lee",
+    "Min Kim",
+    "Soo-jin Park"
+   ],
+   "affiliations": [
+    "Fixture National University"
+   ],
+   "url": "https://example.org/fx:p1",
+   "source_db": [
+    "MANUAL"
+   ],
+   "fixture": true
+  },
+  "fx:p2": {
+   "publication_key": "fx:p2",
+   "title": "Supplemental far-red lighting and volatile terpenes of sweet basil",
+   "abstract": "We tested the effect of supplemental far-red light on Ocimum basilicum 'Genovese' in growth chambers. Essential oil compounds and biomass were measured.",
+   "doi": null,
+   "year": 2024,
+   "venue": "Fixture Journal",
+   "authors": [
+    "Ana Silva",
+    "Rui Costa"
+   ],
+   "affiliations": [
+    "Instituto Ficticio de Horticultura"
+   ],
+   "url": "https://example.org/fx:p2",
+   "source_db": [
+    "MANUAL"
+   ],
+   "fixture": true
+  },
+  "fx:p3": {
+   "publication_key": "fx:p3",
+   "title": "UV-B pre-harvest treatment raises eugenol but reduces growth of basil",
+   "abstract": "Ocimum basilicum cv. Genovese was exposed to UV-B before harvest in a plant factory. Eugenol increased while fresh weight decreased.",
+   "doi": null,
+   "year": 2024,
+   "venue": "Fixture Journal",
+   "authors": [
+    "Dae-ho Choi",
+    "Min Kim",
+    "Soo-jin Park"
+   ],
+   "affiliations": [
+    "Fixture National University"
+   ],
+   "url": "https://example.org/fx:p3",
+   "source_db": [
+    "MANUAL"
+   ],
+   "fixture": true
+  },
+  "fx:p4": {
+   "publication_key": "fx:p4",
+   "title": "Drying temperature changes aroma retention of basil leaves",
+   "abstract": "Harvested Ocimum basilicum leaves were dried at 40 or 60 °C. Only post-harvest drying was manipulated and volatile retention was measured.",
+   "doi": null,
+   "year": 2024,
+   "venue": "Fixture Journal",
+   "authors": [
+    "Tom Grey"
+   ],
+   "affiliations": [
+    "Fixture Food Institute"
+   ],
+   "url": "https://example.org/fx:p4",
+   "source_db": [
+    "MANUAL"
+   ],
+   "fixture": true
+  }
+ },
+ "roles": {
+  "fx:chem": "CHEMOTYPE",
+  "fx:p1": "CANDIDATE",
+  "fx:p2": "CANDIDATE",
+  "fx:p3": "CANDIDATE",
+  "fx:p4": "CANDIDATE"
+ },
+ "source_texts": {
+  "fx:chem": [
+   "Essential oil composition of sweet basil cultivars. Plants of Ocimum basilicum cv. Genovese were grown in a greenhouse under standard practice.",
+   "Table 1. Relative composition (% of total peak area) of the essential oil. Linalool 52.3 Eugenol 12.1 1,8-Cineole 7.4 Estragole nd. The oil was obtained by hydrodistillation and quantified as relative peak area. nd: not detected."
+  ],
+  "fx:p1": [
+   "Far-red light increases linalool in hydroponic basil. Ocimum basilicum cv. Genovese was grown in a plant factory using deep flow technique hydroponics. Two light treatments were compared: white LED (FR0) and white LED plus far-red at 30 umol m-2 s-1 (FR30). PPFD was 200 umol m-2 s-1 with a 16 h photoperiod.",
+   "Each treatment occupied one chamber and plants were the statistical replicates (n = 4 plants). The experiment was repeated twice with treatments swapped between chambers. All plants grown were analysed. Compounds were identified with authentic standards and quantified with an internal standard. All detected compounds are reported. Air temperature and leaf temperature were measured and did not differ between treatments. Plants were harvested at the vegetative stage 35 days after transplanting. Essential oil was obtained by steam distillation and expressed on a dry weight basis.",
+   "Table 2. Linalool (mg/g DW) FR0 0.80 ± 0.04 FR30 1.04 ± 0.05 (mean ± SD, n = 4). Table 3. Shoot fresh weight (g/plant) FR0 50.0 ± 2.0 FR30 56.0 ± 2.5 (mean ± SD, n = 4). Control essential oil contained linalool 50.1% and eugenol 14.2% of total peak area."
+  ],
+  "fx:p2": [
+   "Supplemental far-red lighting and volatile terpenes of sweet basil. Plants of Ocimum basilicum 'Genovese' were grown in growth chambers on nutrient film technique. Treatments were 0 and 40 umol m-2 s-1 far-red added to 220 umol m-2 s-1 white light. Chambers were the experimental units (n = 3 chambers).",
+   "Identification used retention indices and reference standards; an internal standard was used. All detected volatiles are listed. Temperature and PPFD were logged and matched between chambers. The number of plants analysed equalled the number grown. Harvest was before flowering at 30 days. Volatiles were extracted by steam distillation and expressed per dry weight.",
+   "Table 1. Linalool (mg/g DW) 0 FR 0.90 ± 0.05 40 FR 1.12 ± 0.06 (mean ± SD, n = 3). Shoot fresh weight (g/plant) 0 FR 48.0 ± 3.0 40 FR 52.0 ± 3.0 (mean ± SD, n = 3). The control oil was dominated by linalool (48.5%) followed by eugenol (15.0%)."
+  ],
+  "fx:p3": [
+   "UV-B pre-harvest treatment raises eugenol but reduces growth of basil. Ocimum basilicum cv. Genovese was grown in a plant factory on deep flow technique hydroponics. UV-B at 0 or 1.5 kJ m-2 d-1 was applied for the last 5 days before harvest.",
+   "Plants within one chamber were used as replicates (n = 5 plants) and the experiment was not repeated. All plants grown were analysed. Compounds were identified by library match only. No internal standard was used. All detected compounds are reported. Leaf temperature was not reported. Harvest was at the vegetative stage. Essential oil was obtained by steam distillation and expressed on a dry weight basis.",
+   "Table 2. Eugenol (mg/g DW) UV0 0.20 ± 0.02 UV1.5 0.30 ± 0.03 (mean ± SD, n = 5). Shoot fresh weight (g/plant) UV0 52.0 ± 2.0 UV1.5 45.0 ± 2.0 (mean ± SD, n = 5). Control oil: linalool 49.0% and eugenol 16.0% of total peak area."
+  ],
+  "fx:p4": [
+   "Drying temperature changes aroma retention of basil leaves. Only post-harvest drying was manipulated."
+  ]
+ }
+}

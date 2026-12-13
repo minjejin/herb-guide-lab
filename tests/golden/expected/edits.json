@@ -1,0 +1,341 @@
+{
+ "scenario": "edits",
+ "baseline_commit": "58d9997",
+ "product_code": {
+  "head": "3ab07a586c06ea146541d8a56d62d29cf81a3232",
+  "matches_baseline": true,
+  "changed": []
+ },
+ "environment": {
+  "python": "3.13.18",
+  "numpy": "2.5.3",
+  "pydantic": "2.13.5",
+  "pydantic_core": "2.46.5",
+  "blas_core": "SkylakeX",
+  "blas": "scipy-openblas 0.3.34.106.0",
+  "blas_config": "OpenBLAS 0.3.34.106.0  USE64BITINT DYNAMIC_ARCH NO_AFFINITY Haswell MAX_THREADS=64",
+  "machine": "x86_64",
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz"
+ },
+ "clock": {
+  "base_time": "2026-01-01T00:00:00+00:00",
+  "step_seconds": 1,
+  "max_ticks": 86400,
+  "today": "2026-01-01",
+  "ticks_after_scenario": 168,
+  "ticks_after_observe": 168
+ },
+ "files": {
+  "c/key=456ae68f36a9380d3f611699d8108537a7afdc642a5941c95fef77d14c7eecb3/pages.json": "sha256:9f4ef594703b685458750f6b797cec8556234333b0bb54c6ff0c73e694ef6c2e",
+  "c/key=4acf0c16e50730d53a51713530d091ac2f6a4ad2ac94ff36a108b2206ce1690f/pages.json": "sha256:917510056f2cb4dc773e539680467d767bc945de8b7ff05c971ab088bd252a26",
+  "c/key=61a770273307dd82ded47f9668e7beb6b1db6b5fedf06281388c490579768415/pages.json": "sha256:62bb7995e83fd20bb936add0f128f5db72e0ded93e93e02855236101bb7b28cc",
+  "c/key=6e5b4b652547be8c6e903854c820e2872b203cc3ee19aa32d98ba05539e8be8a/pages.json": "sha256:80c829359f5f5bc214399cb032e1745602d24c7fce10a2c3eada8b99b890c2f2",
+  "c/key=d2452747472b763b5257465ba913841a362ad2f9c21341d98bf8cf007c8ae0ad/pages.json": "sha256:02f536518281897f5f9fb7c8e14f4fbfb9c49dc98553e0c50d3289448249ea69",
+  "p/audit.jsonl": "sha256:4469941f1ed9f008eabbf9b6ead6cd1558c259b674bb5fc3014978ae20eb5163",
+  "p/baseline_report.json": "sha256:87112b19583a9fe23e3dd0417f03c70ec43de5ed0c4f75685fb958c677559519",
+  "p/c/run1/controller_config.json": "sha256:f365e82a8464455cc239d66cd9658def52fcde0c74b05608e093d9e89c356dc5",
+  "p/c/run1/cultivation.json": "sha256:6af9f73010ce1ad759c1ecc7eddd813c5a3e2abdda03b3c4a8d6bcbec7252f96",
+  "p/c/run1/data/gcms.csv": "sha256:63f9391e301c59742ac65823fc369f1893cabfd59187aa912ecbacc4f50820fd",
+  "p/c/run1/data/harvest.csv": "sha256:8b538502d4b4090ba2d3f887b41ed27ae518ac8368f982e941033c306e929f36",
+  "p/c/run1/data/lock_bundle.json": "sha256:0b8de43ba5d46cc6fc02782a39b615fd338133504b02195f97d383c22e98933c",
+  "p/c/run1/data/lock_edits.json": "sha256:a02ef929f8a759e428313c61e1f65ff38d10944f2ce6899e3d50869ffd0ee089",
+  "p/c/run1/data/locks/v2.json": "sha256:d0a7162e826b42498facbab8f63d7451b212167339c2312f644a9b2a393b77b8",
+  "p/c/run1/readings.jsonl": "sha256:4e71bd25dd9c4637461b20ad5dfe18ac2ec74d0e618e7e4c9384fb1289f97693",
+  "p/c/run1/round0_plan.json": "sha256:9e5dc8a63ae6f8230c762d0e7bf092e54fb2b7ab549b3b7c3792fd0e5a7f6cbe",
+  "p/c/run1/vf.json": "sha256:38b3bdeb45af50062691f1f375e2ec2197717df1e81522e0935a774652cd1f8f",
+  "p/c/run2/controller_config.json": "sha256:dbfbb29a35f5f4f142987c5f9be229f62c1b99832bca36eccdd812f96b6d2757",
+  "p/c/run2/cultivation.json": "sha256:6af9f73010ce1ad759c1ecc7eddd813c5a3e2abdda03b3c4a8d6bcbec7252f96",
+  "p/c/run2/data/gcms.csv": "sha256:ceca0d7af1f80522a4c645a028f3ba68c7d756e0cad27f274004c35bbc1cfe34",
+  "p/c/run2/data/harvest.csv": "sha256:2df53b3f38059f1773f0963f3a4cc7adfdbb3958d086fa3622fb40b4c81bbe16",
+  "p/c/run2/data/lock_bundle.json": "sha256:cc1fd97e478f4a594fa6a39efa92c810bf121ca5781ce24b9c5049ca04475d47",
+  "p/c/run2/data/lock_edits.json": "sha256:a02ef929f8a759e428313c61e1f65ff38d10944f2ce6899e3d50869ffd0ee089",
+  "p/c/run2/data/locks/v3.json": "sha256:a986c3657a148b73c0f9ba0646409bb5741b32ee78416d157cf47ef74999ffde",
+  "p/c/run2/readings.jsonl": "sha256:8fee3da9d4a5d734e501fd21f13dc195f5f5e4086cd5eaa68a1dc6e577aa3087",
+  "p/c/run2/round0_plan.json": "sha256:c759fd8356807721613e656b4d4624148fc6bebc5f6810a9ba237650c486a6c6",
+  "p/c/run2/vf.json": "sha256:38b3bdeb45af50062691f1f375e2ec2197717df1e81522e0935a774652cd1f8f",
+  "p/chemotype.json": "sha256:9433e0daad2da9b7a8d5990fad2142de6bc461850319cae5d915ad28823d31bd",
+  "p/controller_config.json": "sha256:c36a8be4bc459764c371c55ebd7e8a34357a54410607a994d9c6b919405810ce",
+  "p/cultivation.json": "sha256:af84789155ae50050f54c4554ee4e8e931bf5de2d592e826a605a77b60462168",
+  "p/d/d_input.json": "sha256:bc948aa255e2a316e160d431df182f04d0bf6f06cc9c13fd3d6b7a8a36e35dc1",
+  "p/d/ledger.jsonl": "sha256:82adacc86370d2cdd4c315e83bd4058ebd6575f7529fc41a2fc6ba91b3d8bdad",
+  "p/d/round2/design.json": "sha256:33101950f130831527ddf5728920249bc1095158d3185a73106bc6b8bbb1e64d",
+  "p/d/round2/judgments.json": "sha256:8c01b1d53e62dcbe3240a5cbf945ebe4d5df2840d40838f31f07e5a380ad2b34",
+  "p/d/round2/next_round.json": "sha256:273204c053cda959f4dd683883a2443610ee6a280350c775e236e77b51eb62d3",
+  "p/d/round2/report.json": "sha256:aeb151b0afd128c1d1c90e668123ee66603d4261e893db19cc03e9826756cb1a",
+  "p/d/round2/retro.json": "sha256:a05fc486140bca6fa13be59086f13ee14849aae06e5afc1ceb8c8e49157e872f",
+  "p/d/round2/surrogate.json": "sha256:2b0a4985c0729a635beb2594c46ea5d79e4a79696e8d849931934c8c3810ed5b",
+  "p/d/run3/controller_config.json": "sha256:52c80408f775c906d5f0ae20145d45139ceb563242dba1d3d57055ff102f37ff",
+  "p/d/run3/cultivation.json": "sha256:aeaf5894ae9f7c9fcddb84ac8d18c9f6def7322bf56bf63c2be14c141aaea8cd",
+  "p/d/run3/data/gcms.csv": "sha256:a7d42253fd1688682aa05b1842801d020c10fd6736feeaed18e34ec6cc5b7ca7",
+  "p/d/run3/data/harvest.csv": "sha256:d6c7002a3cc0c3966ba017652ba7c00ce880837cedd322457c5d293bc6f65365",
+  "p/d/run3/data/lock_bundle.json": "sha256:b2a7f9be1f24ebcb5d9a24efe93bd52cdb8f5f8fd19607e4b6709bc5aa4f8c0f",
+  "p/d/run3/data/lock_edits.json": "sha256:ac8118408a1af8c0b3c12b3179fb482777963a386a0cd746125dd39d10d398c5",
+  "p/d/run3/data/locks/v4.json": "sha256:a50505c186e392b0253e31f483b7c8f3951b228513018491bd6cc4ca2fec4621",
+  "p/d/run3/readings.jsonl": "sha256:c75d82b11f6c9f0ddabae19d8aefd21c8abf93394a141d1f0ec05f48f5e85673",
+  "p/d/run3/round0_plan.json": "sha256:33aa3143745a2937c4cd6b2c48a6cde1dde31bdc79dfc28589b422f3f5244c8f",
+  "p/d/run3/vf.json": "sha256:38b3bdeb45af50062691f1f375e2ec2197717df1e81522e0935a774652cd1f8f",
+  "p/d/run4/controller_config.json": "sha256:32e595833aca024d174f24ea13293b7c3505579739a53c102327a8056499d672",
+  "p/d/run4/cultivation.json": "sha256:f08c9a872de23596418da5f0e3be32378e2ab475530c0dafa9a191dd25ac1bef",
+  "p/d/run4/data/gcms.csv": "sha256:f21cc4b0f3342d3c3ce003d8abf1a79bf5389916eb47cd3022218a9aba892688",
+  "p/d/run4/data/harvest.csv": "sha256:21778e2699b53e5a839f690822bdf35fb2c7864d6d6aa1e8ed23b423a60a503d",
+  "p/d/run4/data/lock_bundle.json": "sha256:5ef5d939b84d790e8ff07ef9c417fc4a2fc5ba690cc7d71be9b4119c6003cf25",
+  "p/d/run4/data/lock_edits.json": "sha256:ac8118408a1af8c0b3c12b3179fb482777963a386a0cd746125dd39d10d398c5",
+  "p/d/run4/data/locks/v5.json": "sha256:fc2d4bfe8428b60381fb6400c3580cd7dc5407cb3ee62ff54846d4834a2c206c",
+  "p/d/run4/readings.jsonl": "sha256:a93e058718310e9145cca0ad3eccf928c1d5539f9e6471c74dcb6966793efe52",
+  "p/d/run4/round0_plan.json": "sha256:a4fd6beb627b16142398ee3b08515217a8c347ea8cabf847cc3f1cb4e8132685",
+  "p/d/run4/vf.json": "sha256:38b3bdeb45af50062691f1f375e2ec2197717df1e81522e0935a774652cd1f8f",
+  "p/d/run5/controller_config.json": "sha256:6f064274222416bdda7b854b9fc4362dceebbaa9d5af6de15eb6ba82f7e42dd3",
+  "p/d/run5/cultivation.json": "sha256:43d5573b2bdd171233ebd973c15f58b484dba29606e39f05d4006f6a9d99f53a",
+  "p/d/run5/data/gcms.csv": "sha256:7044b5f293e4adceb6ba95c47404232cc1d129e2497d1bcdc1c83ac834bb390c",
+  "p/d/run5/data/harvest.csv": "sha256:fbf41fceb31d3b6b3b7ba6a1457ee22fdf8969a316d82b69ec63b05fff5f92a8",
+  "p/d/run5/data/lock_bundle.json": "sha256:bab43d2385bce7bb7cdbb4f9c3abe5e202c60a76d082c4c22222c82b67a79dc1",
+  "p/d/run5/data/lock_edits.json": "sha256:ac8118408a1af8c0b3c12b3179fb482777963a386a0cd746125dd39d10d398c5",
+  "p/d/run5/data/locks/v6.json": "sha256:206380bed56a64fcb2d52bb1b0f583b968554c7366abae3065afa8b05a8b60ba",
+  "p/d/run5/readings.jsonl": "sha256:1c9a6f7280aa05e7660e22620449a2fbb3980a5ae84f3119bc44d08a36fedf6c",
+  "p/d/run5/round0_plan.json": "sha256:8f07ada166395267f687b6e6bfc5e4298842f81c2161a07091c7fa25114f0c26",
+  "p/d/run5/vf.json": "sha256:38b3bdeb45af50062691f1f375e2ec2197717df1e81522e0935a774652cd1f8f",
+  "p/d/treatments.json": "sha256:f4c891d6af804eb5ed0cc07ada59489a97ba50af4399f00a209a6321780871a4",
+  "p/data/gcms.csv": "sha256:0b2e815775d7349321fd842192a3b5f3da99a39a976b77059847c039a97a1b7b",
+  "p/data/harvest.csv": "sha256:116fb8d55d7f6588fdadeeff2b3c29e6ea021c31c6596993d77245fe77bf4ed8",
+  "p/data/lock_bundle.json": "sha256:f3c936c65893bdc4a2d91358d1225caaf22eb33a2750c3dea5c7f0f7d7e70fa3",
+  "p/data/lock_edits.json": "sha256:ed33f3fc249cedf24da08292ee16390636b7c128bb518fc485e08bd02a4663f1",
+  "p/data/locks/v1.json": "sha256:2a35d80d19279e230e67c28b8d3c07c920881994a6c32a207964aad8796a9f26",
+  "p/evidence_db.json": "sha256:768590cbe336bf6b20c940d679f78d7befd80d110d116e0785da9060da022a47",
+  "p/evidence_db.v2.json": "sha256:4374bb3850cf357d323e251fe1fb8f5c1ba71fe7f51071fb4f12434847bdc2eb",
+  "p/evidence_table.json": "sha256:f84a289d314ab7db5ba25c1601aa4ca46bde76b56fdea66fe9803d45d93b943d",
+  "p/evidence_table.v2.json": "sha256:38d33bf1c7d2b2b44823b90c55cafaeb89871e5b284367c51432851ac267eb5f",
+  "p/extraction.json": "sha256:9cb946742a2bab4cfc0951494d8a0995604f6bab0c7dc807e6261ddb89d28903",
+  "p/feasibility_1.json": "sha256:e44beb74b4615bb350b3b9ec50e812953897171c8e9608c87c7f89ca49903a8d",
+  "p/feasibility_2.json": "sha256:4511855bbe899913083b296c0ce2cc81b9aa109c2e1020383a20faaeada5ccc4",
+  "p/feasibility_3.json": "sha256:7e74f94311e06b3272c9d81a3eddba68d1aa35460e725666bb58ea174b384253",
+  "p/interpretation.json": "sha256:03c45c290ee1da9f9056aef1d1d88611c663c8d697b8f0816f7816f392956b21",
+  "p/provenance.jsonl": "sha256:acd68008e1473b3bfc03a7832ed33dab0279329eda2cb83a00d61bca72b6a4db",
+  "p/publications.json": "sha256:8bcefbceb43aca1517cd5b1bb8f02a48978f57b8a46cb196662db28b75654141",
+  "p/purpose_form.json": "sha256:a1996283c90d812a2a9de4d97a51485f6796567bda04871eee7737835a3193cb",
+  "p/readings.jsonl": "sha256:7b4b6fcd7373ff03e692592105a4c8919924411867e47686f0fb3228a205b5b0",
+  "p/reviews.json": "sha256:fd5cb06cc1077656cb6b4e0af0a8e2cd27e62e71e69f957e361d3557e8cdf10b",
+  "p/reviews/DATA_LOCK_v1.json": "sha256:d8cb27a58f1511753044a91254b8da97cffc323fa2097fba7fc2d267dacf53d9",
+  "p/reviews/DATA_LOCK_v2.json": "sha256:ee1419ea6bc428d9fc320af1caae5693eea07f41538d446a874bca25f4749ca3",
+  "p/reviews/DATA_LOCK_v3.json": "sha256:54c39100550aa7fe8369a2ee53c01d4e7b7f12b132fe2b114ca4b4e97f3b0907",
+  "p/reviews/DATA_LOCK_v4.json": "sha256:6559589cdb5a172081453b2af4bab3f8c71c43a2507dbefd40f63f4dcc6792db",
+  "p/reviews/DATA_LOCK_v5.json": "sha256:f33cbb2e181cff419f690e5436a540818b695b2245a2424ed60d52ecde1218e1",
+  "p/reviews/DATA_LOCK_v6.json": "sha256:07343652d524f2cbb531a8b6af271e98cf15d73bc0cec0529b7086f4acd211af",
+  "p/reviews/DESIGN_v1.json": "sha256:279ffc59f92ff946bbf3f887fc4f51d9e3432eeb22ac73bc0bd6ddd197e1f73c",
+  "p/reviews/DESIGN_v2.json": "sha256:b21736d2f79382b90a487c42e0e512db690e3cbabe8f03a0d9aee8cef7b52b49",
+  "p/reviews/DESIGN_v3.json": "sha256:1c9aaa7da263ab161bb55619ec4e87ac4f336e2937879472119b53886f417370",
+  "p/reviews/EVIDENCE_TABLE_v1.json": "sha256:e7697a40d561b85fbe677a9761d24d3fd38f0f05d438209e446d05529406bd7e",
+  "p/reviews/EVIDENCE_TABLE_v2.json": "sha256:450b1998b5e3388b153742cdcf66f5aa025787759306d1bf528f3bb2bc5db985",
+  "p/reviews/INTERPRETATION_v1.json": "sha256:8b4bb7100560cdc84fd37f28ec968d5cdece0ecd17ffa563c347ec93618a8977",
+  "p/reviews/INTERPRETATION_v2.json": "sha256:b5090f44a446ed8bc9ef092c44d989abef459ed18a8bb61191971742fa2e2d89",
+  "p/reviews/NEXT_ROUND_v2.json": "sha256:95cf9b90a4ed5c94eaf315848d9ea3e04e1b3c84903c1e966b132a12ce001efe",
+  "p/reviews/OPERATION_EVENT_v1.json": "sha256:aa684a9aed8f033515a7d018817674a1e093abb33ea1968992285ebb35fc9800",
+  "p/reviews/REQUIREMENTS_v1.json": "sha256:fc963158fdada38081774a88269fc135f02255e30b1b5f70a62129a7388d582a",
+  "p/reviews/SCREENING_list.csv": "sha256:cc771108e499db26ea8e2bd01f7a2c648a50e15baa8fe6ac04826a9d08714dee",
+  "p/reviews/SCREENING_v1.json": "sha256:58029627b989223c68b7ae01ba5ac0634475b73f6c1a6298134c6df4c3285176",
+  "p/reviews/TARGET_v1.json": "sha256:8fd99d56ef3dd9450a74eaf2c06629cf5e89a299fd09f80ec5e68636a87b4369",
+  "p/reviews/TARGET_v2.json": "sha256:3faf5927a778700692c3410548c627afca2532e38b63f37b6fc4739a17d330b0",
+  "p/reviews/TARGET_v3.json": "sha256:b417630039d735c76a7b0e82e0fdfc37ae521dd8cd8af61548b79ed6d96cadbe",
+  "p/roles.json": "sha256:00966da467bd10c7469f08ba0d00af1ce122ba8cd1bbfa90895797ccc4934a2e",
+  "p/round0_plan.json": "sha256:3346acd06769b0d70cab47d76a0323ba96fec18ae819175a6a6bd3296900b498",
+  "p/round1_design.json": "sha256:642bf2c9f13ac5ae1f93b6fe922cf2f33c5fc1a60991ee5d205757a925bda164",
+  "p/round1_judgments.json": "sha256:065175302dda61d49c6d46cc01781b0bd6dd4147150926cbd6472adba6ccf6be",
+  "p/round1_report.json": "sha256:00c5ebcd9ec4625e6618c03417fb71f269fd0fb3a8a8f97d4caefe6071b2ca19",
+  "p/screening.json": "sha256:d74d77779af7b6f18bac45bed84e58145e3f80294334bd26a2fc154b87a7584c",
+  "p/sources.json": "sha256:9f9fac0ea36ce21aaacef56489dd2b4358d2e70f5ff96d129e9ef0fcff996bb3",
+  "p/vf.json": "sha256:8a5237dfc7666968119256e2f0b38cd4dc598a5911409e74e088ad6089a0bdcd"
+ },
+ "dirs": [],
+ "approvals": [
+  [
+   "APR-000001",
+   "REQUIREMENTS",
+   1,
+   "APPROVED",
+   "sha256:f7dc825b064de375a008b88bcf63257a7f8ed7d3cda8b38d5b9825ff269480ff",
+   true
+  ],
+  [
+   "APR-000002",
+   "TARGET",
+   1,
+   "APPROVED",
+   "sha256:3efe9cab662e0673a2a924889560957bf94ca3bc31f7617e7f8b7add36b8b151",
+   true
+  ],
+  [
+   "APR-000003",
+   "SCREENING",
+   1,
+   "APPROVED",
+   "sha256:c5605f2c7ec0fd5930425792779e2bb40eb229e7fae18af5c07e60f30c257f71",
+   true
+  ],
+  [
+   "APR-000004",
+   "EVIDENCE_TABLE",
+   1,
+   "APPROVED",
+   "sha256:62bdcdadb9c1764c9e079388e7c72d44cde7498cdcaebcd8b19284a12b469c39",
+   true
+  ],
+  [
+   "APR-000005",
+   "TARGET",
+   2,
+   "APPROVED",
+   "sha256:99b318e1b895ab7db135547a90614d22fcea631c9225acd3dd27403c37ec4f75",
+   true
+  ],
+  [
+   "APR-000006",
+   "DESIGN",
+   1,
+   "APPROVED",
+   "sha256:776f7ba2de4a5deb38cdde66f7d25503ccd877cc94965553b123c94f201315f5",
+   true
+  ],
+  [
+   "APR-000007",
+   "OPERATION_EVENT",
+   1,
+   "APPROVED",
+   "sha256:1887315f389f54fb29942eb036d174b5ea54b75267e4232c2f03f2726cede6e0",
+   true
+  ],
+  [
+   "APR-000008",
+   "DATA_LOCK",
+   1,
+   "APPROVED",
+   "sha256:6fc80537818133cc295837c980aad258b757e28e38f5c6b740c7b22977d23dc1",
+   true
+  ],
+  [
+   "APR-000009",
+   "TARGET",
+   3,
+   "APPROVED",
+   "sha256:b21ab43a862d8aaefc8c919e118f0bf40ac482e3d98fb1fd78d1777395149d47",
+   true
+  ],
+  [
+   "APR-000010",
+   "DESIGN",
+   2,
+   "APPROVED_WITH_EDITS",
+   "sha256:7bcb5e4a9aa1de2ba66f0eb0f05dabcbca65e1824b107fcaa166135b92e07fa1",
+   true
+  ],
+  [
+   "APR-000011",
+   "DATA_LOCK",
+   2,
+   "APPROVED",
+   "sha256:028dafd8e453ce3813f0f9e1cc77aebbb31ecc57482a6dc32a35bfe744852e2f",
+   true
+  ],
+  [
+   "APR-000012",
+   "DATA_LOCK",
+   3,
+   "APPROVED",
+   "sha256:017a4eafcee37b10a2bd075f6dd4d805fa896ecf7b3f9a1be9bc978d270fea05",
+   true
+  ],
+  [
+   "APR-000013",
+   "INTERPRETATION",
+   1,
+   "APPROVED",
+   "sha256:80a3307e13561225f3730ba8fc9df7bd09032e2b85ba67bf5815612e80bffaf0",
+   true
+  ],
+  [
+   "APR-000014",
+   "EVIDENCE_TABLE",
+   2,
+   "APPROVED",
+   "sha256:c681859a31f90a0e8bc48bde4cadfc4200412c85a417fa64a4c44df9a451a6af",
+   true
+  ],
+  [
+   "APR-000015",
+   "NEXT_ROUND",
+   2,
+   "APPROVED_WITH_EDITS",
+   "sha256:e02c3da75f3d8754c7ed6ed0ebcfadbb71b4095b3232bc01ca5c890b83000448",
+   false
+  ],
+  [
+   "APR-000016",
+   "NEXT_ROUND",
+   2,
+   "APPROVED_WITH_EDITS",
+   "sha256:71152dce21fd278c74a2a716c6688ac56a5148c858261bc3d2623c8a88435f66",
+   true
+  ],
+  [
+   "APR-000017",
+   "DESIGN",
+   3,
+   "APPROVED",
+   "sha256:278f2a9c9748ecb81825202ca61a633ac5767884a72bdd0c3ca1aed6947b458e",
+   true
+  ],
+  [
+   "APR-000018",
+   "DATA_LOCK",
+   4,
+   "APPROVED",
+   "sha256:022c4132e726fe0454e7c3a0b1561f8db643362b1074d986a57b8105c7a17c82",
+   true
+  ],
+  [
+   "APR-000019",
+   "DATA_LOCK",
+   5,
+   "APPROVED",
+   "sha256:84521f15aa5832510eedd7424f39232aeb127024cdf5b1c00c32d4ebe3333e83",
+   true
+  ],
+  [
+   "APR-000020",
+   "DATA_LOCK",
+   6,
+   "APPROVED",
+   "sha256:2cc58e9a044a7e36e074a6b1c48be2d45dc1f3f0bfe5877fb983b6e81f5d5aca",
+   true
+  ],
+  [
+   "APR-000021",
+   "INTERPRETATION",
+   2,
+   "APPROVED",
+   "sha256:f95be9de14109257c0dcf9c14ef7d89b2f76d453770db83a8a95448fe1f2dc88",
+   true
+  ]
+ ],
+ "status": "{\n \"1_purpose_form\": true,\n \"REQUIREMENTS\": true,\n \"2_feasibility_1\": true,\n \"TARGET_v1\": true,\n \"3_screening\": true,\n \"SCREENING\": true,\n \"4_evidence_table\": true,\n \"EVIDENCE_TABLE\": true,\n \"evidence_db\": true,\n \"feasibility_2\": true,\n \"TARGET_v2\": true,\n \"5_round0_plan\": true,\n \"DESIGN\": true,\n \"6_day\": 36,\n \"6_pending_event\": false,\n \"7_data\": true,\n \"DATA_LOCK\": true,\n \"8_baseline_report\": true,\n \"TARGET_v3\": true,\n \"9_round1_design\": true,\n \"DESIGN_v2\": true,\n \"11_round1_report\": true,\n \"INTERPRETATION\": true,\n \"EVIDENCE_TABLE_v2\": true,\n \"evidence_db_v2\": true,\n \"10_runs\": {\n  \"1\": {\n   \"day\": 36,\n   \"harvested\": true,\n   \"pending_event\": false,\n   \"locked\": true\n  },\n  \"2\": {\n   \"day\": 36,\n   \"harvested\": true,\n   \"pending_event\": false,\n   \"locked\": true\n  }\n },\n \"D\": {\n  \"d_input\": true,\n  \"rounds\": {\n   \"2\": {\n    \"NEXT_ROUND\": true,\n    \"meta_option\": \"CONTINUE\",\n    \"meta_target\": null,\n    \"recommendation\": \"CONTINUE\",\n    \"DESIGN\": true,\n    \"INTERPRETATION\": true,\n    \"runs\": {\n     \"3\": {\n      \"day\": 36,\n      \"harvested\": true,\n      \"pending_event\": false,\n      \"locked\": true\n     },\n     \"4\": {\n      \"day\": 36,\n      \"harvested\": true,\n      \"pending_event\": false,\n      \"locked\": true\n     },\n     \"5\": {\n      \"day\": 36,\n      \"harvested\": true,\n      \"pending_event\": false,\n      \"locked\": true\n     }\n    }\n   }\n  },\n  \"ledger\": {\n   \"ok\": true,\n   \"n\": 14,\n   \"head\": \"sha256:50dafa15bd53faeb312342d64b16cbd371f42effa743cd471c0d0850dd82da5a\"\n  },\n  \"remaining\": {\n   \"runs\": 3,\n   \"rounds\": 1\n  }\n }\n}",
+ "checks": {
+  "ledger_verify": "{\n \"ok\": true,\n \"n\": 14,\n \"head\": \"sha256:50dafa15bd53faeb312342d64b16cbd371f42effa743cd471c0d0850dd82da5a\",\n \"problems\": [],\n \"designs\": {\n  \"DSN-R2-001\": {\n   \"ok\": true,\n   \"problems\": [],\n   \"n_predictions\": 14,\n   \"head\": \"sha256:50dafa15bd53faeb312342d64b16cbd371f42effa743cd471c0d0850dd82da5a\"\n  }\n }\n}",
+  "verify_terminal": {}
+ },
+ "refusals": [
+  [
+   "StageError",
+   "수정안을 고를 때마다 사유가 필요하다"
+  ],
+  [
+   "StageError",
+   "수정안 선택이 잘못되었다(없는 ID이거나 중복): {'modification_id': 'MOD-999', 'reason': '없는 수정안(시험)'}"
+  ],
+  [
+   "StageError",
+   "수정 항목마다 사유가 필요하다"
+  ],
+  [
+   "StageError",
+   "R2-CAN 수정 점에 확인(flag_acks)이 필요한 플래그 ['CR-EXTRAP']가 생긴다"
+  ]
+ ]
+}

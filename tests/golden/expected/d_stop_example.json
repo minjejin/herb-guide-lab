@@ -1,0 +1,260 @@
+{
+ "scenario": "d_stop_example",
+ "baseline_commit": "58d9997",
+ "product_code": {
+  "head": "3ab07a586c06ea146541d8a56d62d29cf81a3232",
+  "matches_baseline": true,
+  "changed": []
+ },
+ "environment": {
+  "python": "3.13.18",
+  "numpy": "2.5.3",
+  "pydantic": "2.13.5",
+  "pydantic_core": "2.46.5",
+  "blas_core": "SkylakeX",
+  "blas": "scipy-openblas 0.3.34.106.0",
+  "blas_config": "OpenBLAS 0.3.34.106.0  USE64BITINT DYNAMIC_ARCH NO_AFFINITY Haswell MAX_THREADS=64",
+  "machine": "x86_64",
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz"
+ },
+ "clock": {
+  "base_time": "2026-01-01T00:00:00+00:00",
+  "step_seconds": 1,
+  "max_ticks": 86400,
+  "today": "2026-01-01",
+  "ticks_after_scenario": 117,
+  "ticks_after_observe": 117
+ },
+ "files": {
+  "c/key=456ae68f36a9380d3f611699d8108537a7afdc642a5941c95fef77d14c7eecb3/pages.json": "sha256:9f4ef594703b685458750f6b797cec8556234333b0bb54c6ff0c73e694ef6c2e",
+  "c/key=4acf0c16e50730d53a51713530d091ac2f6a4ad2ac94ff36a108b2206ce1690f/pages.json": "sha256:917510056f2cb4dc773e539680467d767bc945de8b7ff05c971ab088bd252a26",
+  "c/key=61a770273307dd82ded47f9668e7beb6b1db6b5fedf06281388c490579768415/pages.json": "sha256:62bb7995e83fd20bb936add0f128f5db72e0ded93e93e02855236101bb7b28cc",
+  "c/key=6e5b4b652547be8c6e903854c820e2872b203cc3ee19aa32d98ba05539e8be8a/pages.json": "sha256:80c829359f5f5bc214399cb032e1745602d24c7fce10a2c3eada8b99b890c2f2",
+  "c/key=d2452747472b763b5257465ba913841a362ad2f9c21341d98bf8cf007c8ae0ad/pages.json": "sha256:02f536518281897f5f9fb7c8e14f4fbfb9c49dc98553e0c50d3289448249ea69",
+  "p/audit.jsonl": "sha256:54583c87bda4858ae97c1fd36bf0c2767bb5bac73a5cee8c0c88bfed1fc8c638",
+  "p/baseline_report.json": "sha256:b5ecedcf5750f043ea5692dcc713648c93f2a90bd2b52feb523657c3ee2f1a6f",
+  "p/c/run1/controller_config.json": "sha256:c8bcae7c8a54c3ffba41aa240c40d0d038348d1fe82d68c3b7bce8bfe88606b0",
+  "p/c/run1/cultivation.json": "sha256:6af9f73010ce1ad759c1ecc7eddd813c5a3e2abdda03b3c4a8d6bcbec7252f96",
+  "p/c/run1/data/gcms.csv": "sha256:223c9852b8fde9bfdca28f344c159f8238127cf2429af6c2d7ae799ef0aa198e",
+  "p/c/run1/data/harvest.csv": "sha256:87100615bcfc72e99a0c9f0c387e40280c04ee4e991914a5eba36ef9f9743d7e",
+  "p/c/run1/data/lock_bundle.json": "sha256:78a48aed39625aa7e9a3bbadbc5b8d47f6ad868c0ffca10c4fc89e5d70a69c13",
+  "p/c/run1/data/lock_edits.json": "sha256:a02ef929f8a759e428313c61e1f65ff38d10944f2ce6899e3d50869ffd0ee089",
+  "p/c/run1/data/locks/v2.json": "sha256:9d4c575c97189cf444ab4d536da8b79d041a5e51787357302b76fd824234eaad",
+  "p/c/run1/readings.jsonl": "sha256:4e71bd25dd9c4637461b20ad5dfe18ac2ec74d0e618e7e4c9384fb1289f97693",
+  "p/c/run1/round0_plan.json": "sha256:16a4f7aa1e69461a74c216f9f408fdd99831b0ddb8523b0500fdcfd55930f560",
+  "p/c/run1/vf.json": "sha256:38b3bdeb45af50062691f1f375e2ec2197717df1e81522e0935a774652cd1f8f",
+  "p/c/run2/controller_config.json": "sha256:9d74090de8e5bc2fe96d2ba848208dfb540bf672868697fa607e811014f9ba03",
+  "p/c/run2/cultivation.json": "sha256:6af9f73010ce1ad759c1ecc7eddd813c5a3e2abdda03b3c4a8d6bcbec7252f96",
+  "p/c/run2/data/gcms.csv": "sha256:57c209b30a5ceb4501200676ce98d53ba867258ce88bd8ad7b1f01c69e6ca736",
+  "p/c/run2/data/harvest.csv": "sha256:9dbb7e567db49381eaafaf25fb367ed763cb994fe8d734efc1f342cc66723fb5",
+  "p/c/run2/data/lock_bundle.json": "sha256:43be6e4aba97450272623752f380e73fc43cf1e52674d6eb7a545d5a1e273818",
+  "p/c/run2/data/lock_edits.json": "sha256:a02ef929f8a759e428313c61e1f65ff38d10944f2ce6899e3d50869ffd0ee089",
+  "p/c/run2/data/locks/v3.json": "sha256:ff69dbd277729ade963f26c17fa36a810a20edc7cb61d85d121d6ad24a061691",
+  "p/c/run2/readings.jsonl": "sha256:8fee3da9d4a5d734e501fd21f13dc195f5f5e4086cd5eaa68a1dc6e577aa3087",
+  "p/c/run2/round0_plan.json": "sha256:9873cfaf6a9edf6dfddc740b47d22e42436c91905e9a21e2449de63b46174424",
+  "p/c/run2/vf.json": "sha256:38b3bdeb45af50062691f1f375e2ec2197717df1e81522e0935a774652cd1f8f",
+  "p/chemotype.json": "sha256:9433e0daad2da9b7a8d5990fad2142de6bc461850319cae5d915ad28823d31bd",
+  "p/controller_config.json": "sha256:c36a8be4bc459764c371c55ebd7e8a34357a54410607a994d9c6b919405810ce",
+  "p/cultivation.json": "sha256:af84789155ae50050f54c4554ee4e8e931bf5de2d592e826a605a77b60462168",
+  "p/d/d_input.json": "sha256:bc948aa255e2a316e160d431df182f04d0bf6f06cc9c13fd3d6b7a8a36e35dc1",
+  "p/d/round2/next_round.json": "sha256:4206971e7f56b7083667433906de8003170016f55548863faaa9a9f46825d9e8",
+  "p/d/round2/retro.json": "sha256:4173edb5e6cf344915fc196b3f05f5d987edb974b557a58601d8cebd9f02e539",
+  "p/d/stop_report.json": "sha256:98b2a1097e7303c17108f08c8bdd89c99609b26f487e2c39146cbc61f3aa493e",
+  "p/d/treatments.json": "sha256:2741d4357c464fef31b09000e42c116e4bb3d4ea5a8645ad9d4c2fdfc725d331",
+  "p/data/gcms.csv": "sha256:0b2e815775d7349321fd842192a3b5f3da99a39a976b77059847c039a97a1b7b",
+  "p/data/harvest.csv": "sha256:116fb8d55d7f6588fdadeeff2b3c29e6ea021c31c6596993d77245fe77bf4ed8",
+  "p/data/lock_bundle.json": "sha256:f3c936c65893bdc4a2d91358d1225caaf22eb33a2750c3dea5c7f0f7d7e70fa3",
+  "p/data/lock_edits.json": "sha256:ed33f3fc249cedf24da08292ee16390636b7c128bb518fc485e08bd02a4663f1",
+  "p/data/locks/v1.json": "sha256:2a35d80d19279e230e67c28b8d3c07c920881994a6c32a207964aad8796a9f26",
+  "p/evidence_db.json": "sha256:beba5807031c79e2914f3e45442fbde4a1e6cf38fdbe5458cb3e1836d43d68bd",
+  "p/evidence_db.v2.json": "sha256:38557c19ec72fff4313fe55602eba8e5a6f30f961034c5193fef8bb393c08521",
+  "p/evidence_table.json": "sha256:f84a289d314ab7db5ba25c1601aa4ca46bde76b56fdea66fe9803d45d93b943d",
+  "p/evidence_table.v2.json": "sha256:38d33bf1c7d2b2b44823b90c55cafaeb89871e5b284367c51432851ac267eb5f",
+  "p/extraction.json": "sha256:9cb946742a2bab4cfc0951494d8a0995604f6bab0c7dc807e6261ddb89d28903",
+  "p/feasibility_1.json": "sha256:27caaf8e700c8ae810e83542a27645b0f6dfb07eaa399fd91042cd36662cba79",
+  "p/feasibility_2.json": "sha256:cc2ffdda15eb20f03f8785ec64999319d87b547a00bae7b2722d9a268804fed1",
+  "p/feasibility_3.json": "sha256:30dc36a33b3fdd78c79ad56ade23ca389ff5853cf7186c6c0652b63691136784",
+  "p/interpretation.json": "sha256:40e4f5dfde9883f88bf489ad326aa1fc80e31987512819c1b56808eafdfdb37f",
+  "p/provenance.jsonl": "sha256:4a6b499429ee1445763965ad3215e069ef43718fd879f527dbea4ab7c4c17cee",
+  "p/publications.json": "sha256:8bcefbceb43aca1517cd5b1bb8f02a48978f57b8a46cb196662db28b75654141",
+  "p/purpose_form.json": "sha256:ff18641a14c09bf644e2455702806b30a5a1b3347a9337273a36854d2c6f238a",
+  "p/readings.jsonl": "sha256:7b4b6fcd7373ff03e692592105a4c8919924411867e47686f0fb3228a205b5b0",
+  "p/reviews.json": "sha256:d31977003c8e919d22f4400b1b572c4991295aa5ef7d4a85ca05b4db1d03b225",
+  "p/reviews/DATA_LOCK_v1.json": "sha256:d8cb27a58f1511753044a91254b8da97cffc323fa2097fba7fc2d267dacf53d9",
+  "p/reviews/DATA_LOCK_v2.json": "sha256:0afbcd90d4ee2b79e2d2614f097bb0c1ba0903e4145bef4fb8d94727bfea225b",
+  "p/reviews/DATA_LOCK_v3.json": "sha256:50ed35fb707317524d2f92c35651eb4f025288eddbd76b1420b23b1fd3b2e8c8",
+  "p/reviews/DESIGN_v1.json": "sha256:9821f2dc6843f4fda307606bfd974e6bd7eda1109b0e06e40d587cfacf8bd0ce",
+  "p/reviews/DESIGN_v2.json": "sha256:60f686f7f9df58a1fbb09ae127fd67ecc5bd5216b579bb342fdad02c66099cbe",
+  "p/reviews/EVIDENCE_TABLE_v1.json": "sha256:e7697a40d561b85fbe677a9761d24d3fd38f0f05d438209e446d05529406bd7e",
+  "p/reviews/EVIDENCE_TABLE_v2.json": "sha256:450b1998b5e3388b153742cdcf66f5aa025787759306d1bf528f3bb2bc5db985",
+  "p/reviews/INTERPRETATION_v1.json": "sha256:6bf2875558355071db2e71eff8a793dc1338c7648e22d41907b9c9e58b8853a8",
+  "p/reviews/NEXT_ROUND_v2.json": "sha256:771111a4b83a54bc199d114988ad0e40f69ebe45a2fedf8031e44336431dffa2",
+  "p/reviews/OPERATION_EVENT_v1.json": "sha256:aa684a9aed8f033515a7d018817674a1e093abb33ea1968992285ebb35fc9800",
+  "p/reviews/REQUIREMENTS_v1.json": "sha256:d0a1fc753ba3c69a16ccd2c2319bf1a6d18d1332c54ec920474912ec1a7224c5",
+  "p/reviews/SCREENING_list.csv": "sha256:cc771108e499db26ea8e2bd01f7a2c648a50e15baa8fe6ac04826a9d08714dee",
+  "p/reviews/SCREENING_v1.json": "sha256:58029627b989223c68b7ae01ba5ac0634475b73f6c1a6298134c6df4c3285176",
+  "p/reviews/TARGET_v1.json": "sha256:1174580416d001dbb2f52d5e420268a83d08e0dbb31a16d045454fd681a2ee79",
+  "p/reviews/TARGET_v2.json": "sha256:c7260ceafcdd2efffbfc10cd0734e9d4f1c8eb8f6fb64402ea94f79508bf1ef1",
+  "p/reviews/TARGET_v3.json": "sha256:c6e975e49299f7ed177fdea83f7a1e3626cb159c27cc24140e0bdce4dad88ae4",
+  "p/roles.json": "sha256:00966da467bd10c7469f08ba0d00af1ce122ba8cd1bbfa90895797ccc4934a2e",
+  "p/round0_plan.json": "sha256:a9c312f996c1a356734d445317e377663af344f45271086f391daf00cdc8ca12",
+  "p/round1_design.json": "sha256:ece6ef039bbe7ddaf563dbf9ba8a961462523963c4244ab0d613355a1c103128",
+  "p/round1_judgments.json": "sha256:30547a0d44db819f38f853e7ba0993d4918ddabaa2ccab26103c7c0cb84b321c",
+  "p/round1_report.json": "sha256:5b87f46b266f77b589c9febe778f71fcdb06b13e9a2b547ead9a948ff9935407",
+  "p/screening.json": "sha256:d74d77779af7b6f18bac45bed84e58145e3f80294334bd26a2fc154b87a7584c",
+  "p/sources.json": "sha256:9f9fac0ea36ce21aaacef56489dd2b4358d2e70f5ff96d129e9ef0fcff996bb3",
+  "p/vf.json": "sha256:8a5237dfc7666968119256e2f0b38cd4dc598a5911409e74e088ad6089a0bdcd"
+ },
+ "dirs": [],
+ "approvals": [
+  [
+   "APR-000001",
+   "REQUIREMENTS",
+   1,
+   "APPROVED",
+   "sha256:0ad96d6b3315745f901f2cb70f1810f60eff6fdc4cd42c012de337532b007136",
+   true
+  ],
+  [
+   "APR-000002",
+   "TARGET",
+   1,
+   "APPROVED",
+   "sha256:a1af49fd04f1ed6c51b9d1457ac132ff51de6fd833486496ccefcb47858d2384",
+   true
+  ],
+  [
+   "APR-000003",
+   "SCREENING",
+   1,
+   "APPROVED",
+   "sha256:c5605f2c7ec0fd5930425792779e2bb40eb229e7fae18af5c07e60f30c257f71",
+   true
+  ],
+  [
+   "APR-000004",
+   "EVIDENCE_TABLE",
+   1,
+   "APPROVED",
+   "sha256:62bdcdadb9c1764c9e079388e7c72d44cde7498cdcaebcd8b19284a12b469c39",
+   true
+  ],
+  [
+   "APR-000005",
+   "TARGET",
+   2,
+   "APPROVED",
+   "sha256:c8a40b2d2bb7805bcbb862a2be7622c45e7eb513822cd006cff02fb280241baf",
+   true
+  ],
+  [
+   "APR-000006",
+   "DESIGN",
+   1,
+   "APPROVED",
+   "sha256:158c9a41d26e33dceb3a990246c5d40b2690d6bb75a4b421dae480d9c2f3e864",
+   true
+  ],
+  [
+   "APR-000007",
+   "OPERATION_EVENT",
+   1,
+   "APPROVED",
+   "sha256:1887315f389f54fb29942eb036d174b5ea54b75267e4232c2f03f2726cede6e0",
+   true
+  ],
+  [
+   "APR-000008",
+   "DATA_LOCK",
+   1,
+   "APPROVED",
+   "sha256:6fc80537818133cc295837c980aad258b757e28e38f5c6b740c7b22977d23dc1",
+   true
+  ],
+  [
+   "APR-000009",
+   "TARGET",
+   3,
+   "APPROVED",
+   "sha256:2c129af2cb5761ba2356558c57ce6afd01dcd23139bf481ad6bc29809766c5a4",
+   true
+  ],
+  [
+   "APR-000010",
+   "DESIGN",
+   2,
+   "APPROVED",
+   "sha256:875bad86e52f84e18d17b964f30668186572345da746ae7169ec1a24c03b0a9f",
+   true
+  ],
+  [
+   "APR-000011",
+   "DATA_LOCK",
+   2,
+   "APPROVED",
+   "sha256:4815f11fed1eb7e86d3bd2dacedfe2afb73e4a889aab656254f3c13b5e907903",
+   true
+  ],
+  [
+   "APR-000012",
+   "DATA_LOCK",
+   3,
+   "APPROVED",
+   "sha256:6f8726a2f5e3029d9d88df505039cbfcba2d64448ba084267617b2ee5daeaa3d",
+   true
+  ],
+  [
+   "APR-000013",
+   "INTERPRETATION",
+   1,
+   "APPROVED",
+   "sha256:65157f02b89e8e6098f4d5f629f9300692fd1fe27c24857d55444a59b16ca570",
+   true
+  ],
+  [
+   "APR-000014",
+   "EVIDENCE_TABLE",
+   2,
+   "APPROVED",
+   "sha256:c681859a31f90a0e8bc48bde4cadfc4200412c85a417fa64a4c44df9a451a6af",
+   true
+  ],
+  [
+   "APR-000015",
+   "NEXT_ROUND",
+   2,
+   "APPROVED",
+   "sha256:e28e7d70860724e44a0e165196e4a1232d56b8ab1307584846641247d725de1a",
+   true
+  ]
+ ],
+ "status": "{\n \"1_purpose_form\": true,\n \"REQUIREMENTS\": true,\n \"2_feasibility_1\": true,\n \"TARGET_v1\": true,\n \"3_screening\": true,\n \"SCREENING\": true,\n \"4_evidence_table\": true,\n \"EVIDENCE_TABLE\": true,\n \"evidence_db\": true,\n \"feasibility_2\": true,\n \"TARGET_v2\": true,\n \"5_round0_plan\": true,\n \"DESIGN\": true,\n \"6_day\": 36,\n \"6_pending_event\": false,\n \"7_data\": true,\n \"DATA_LOCK\": true,\n \"8_baseline_report\": true,\n \"TARGET_v3\": true,\n \"9_round1_design\": true,\n \"DESIGN_v2\": true,\n \"11_round1_report\": true,\n \"INTERPRETATION\": true,\n \"EVIDENCE_TABLE_v2\": true,\n \"evidence_db_v2\": true,\n \"10_runs\": {\n  \"1\": {\n   \"day\": 36,\n   \"harvested\": true,\n   \"pending_event\": false,\n   \"locked\": true\n  },\n  \"2\": {\n   \"day\": 36,\n   \"harvested\": true,\n   \"pending_event\": false,\n   \"locked\": true\n  }\n },\n \"D\": {\n  \"d_input\": true,\n  \"rounds\": {\n   \"2\": {\n    \"NEXT_ROUND\": true,\n    \"meta_option\": \"STOP\",\n    \"meta_target\": null,\n    \"recommendation\": \"ADJUST_TARGET\",\n    \"DESIGN\": false,\n    \"INTERPRETATION\": false,\n    \"runs\": {}\n   }\n  },\n  \"remaining\": {\n   \"runs\": 6,\n   \"rounds\": 2\n  },\n  \"terminal\": {\n   \"d/stop_report.json\": {\n    \"next_round_review_id\": \"APR-000015\",\n    \"current\": true\n   }\n  }\n }\n}",
+ "checks": {
+  "ledger_verify": "{\n \"ok\": true,\n \"n\": 0,\n \"head\": \"GENESIS\",\n \"problems\": [],\n \"designs\": {}\n}",
+  "verify_terminal": {
+   "d/stop_report.json": true
+  }
+ },
+ "refusals": [
+  [
+   "StageError",
+   "CONTINUE: G0-5 실패(d_floor > aroma_distance_max)라 허용하지 않는다(명세 H07)"
+  ],
+  [
+   "StageError",
+   "FINALIZE: G0-5 실패(d_floor > aroma_distance_max)라 허용하지 않는다(명세 H07)"
+  ],
+  [
+   "StageError",
+   "CONFIRM_ROUND: G0-5 실패(d_floor > aroma_distance_max)라 허용하지 않는다(명세 H07)"
+  ],
+  [
+   "StageError",
+   "권고 ADJUST_TARGET(None)와 다른 선택에는 사유가 필요하다"
+  ],
+  [
+   "StageError",
+   "NEXT_ROUND v2가 STOP이라 차수를 설계하지 않는다"
+  ]
+ ]
+}

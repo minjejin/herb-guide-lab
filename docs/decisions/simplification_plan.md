@@ -320,42 +320,47 @@ tests/         golden/(장치·동결 입력·기대값), support/(상수·세�
 
 **동결 입력.** 시나리오는 시험 모듈을 import하지 않는다.
 - 시나리오 절차 코드를 `tests/golden/scenarios.py`에 복사해 자립시킨다. 출발점은 원형 `TST/golden_frozen.py`와 `mch/golden.py`인데, 이 원형은 `tests.test_stage_d`, `tests.test_stage_a_e2e`, `tests.test_stage_b`를 import하므로 그 절차와 상수를 옮겨 와야 한다.
-- 입력은 `tests/golden/inputs/*.json`에 데이터로 동결한다. 대상: 목적 양식, 모의 응답 등록부(`tests/fixtures/stage_a/papers.py`의 `registry()` 내용. 튜플 키는 `[작업, 키]` 목록으로), 원문 자료, 0·1차수 입력, D 입력, 가상 시설 고장 목록.
-- `tests/golden/` 안의 import는 `herb_ai`·`virtual_farm`·`tests.golden`과 표준 라이브러리, numpy, pydantic만 허용한다. 이것을 보는 시험 `test_golden_is_self_contained`를 SP-00에 둔다.
+- 입력은 `tests/golden/inputs/*.json`에 데이터로 동결한다. 대상: 목적 양식, 모의 응답 등록부(`tests/fixtures/stage_a/papers.py`의 `registry()` 내용. 튜플 키는 `[작업, 키]` 목록으로), 원문 자료, 0·1차수 입력, D 입력, 가상 시설 고장 목록, 수정 경로 초안(`edits.json`), b_only의 화학형 문헌 변형(`chem_below_lod.json`), d_finalize의 납기·시료 상한 덧씌우기(`d_budget.json`).
+- 화학형 문헌 변형(SP-00 검증 지적 반영): 원래 등록부의 문헌 V2 값(52.3, 12.1, 7.4)은 모두 `below_lod_relative_pct`(0.1%, 예시값) 이상이라 `build_cultivar_baseline`의 "0.1% 미만 문헌값 → 검출 한계 × `lod_replacement_factor`" 갈래(`feasibility/assess.py:61-63`, SP-22가 바꿀 4곳 가운데 하나)가 한 번도 돌지 않았다. 그래서 b_only만 같은 문헌의 둘째 실험(개화기 수확, 에스트라골 0.03%)을 담은 초안을 쓴다. 다른 시나리오는 원래 초안(에스트라골 nd만)을 써서 "문헌값 없이 미검출만 있는 목표 성분" 갈래(`assess.py:227-229`)를 지킨다. 대체값 계수를 `× 1.0000001`이나 `× 10`으로 바꾸면 b_only가 다름으로 실패한다.
+- 납기·GC-MS 시료 상한 덧씌우기(SP-00 검증 지적 반영): 기본 D 입력은 `deadline`과 `gcms_samples_max`가 null이라 정지 평가의 오늘 날짜(`stage_d/pipeline.py:941`), 납기·시료 재검사(`_deadline_problem`, 1567-1592행), status의 `remaining.gcms_samples`가 돌지 않았다(SP-02가 바꿀 `date.today()` 3곳 가운데 2곳). 그래서 d_finalize만 NEXT_ROUND v2의 D 입력에 납기 2026-12-08과 시료 상한 96을 덧씌운다. 두 값은 흐름과 거부 문구를 바꾸지 않는 경계값이다. 고정 날짜 2026-01-01에 탐색 차수 종료 예정일과 납기 상한이 같은 날(2026-07-12)이라, 오늘 날짜를 하루만 늦게 계산해도 NEXT_ROUND v2의 CONTINUE가 막혀 실패한다. 4차수 제안 때 시료 잔여 36이 탐색 필요량 36과 같아, 정지 규칙 선택 거부 사유(`_why_not`, `stop_rule.py:527`)의 시료 비교가 엄격해지면 v4 거부 문구가 바뀐다. **골든이 지키는 시료 비교는 이 하나뿐이다.** 정지 규칙 예산 계산의 시료 비교(`stop_rule.py:268·270`. 4차수에서는 남은 차수가 이미 0이라 `<`를 `<=`로 바꿔도 바이트가 같다)와 `_deadline_problem`의 시료 재검사(`stage_d/pipeline.py:1584`)는 지키지 않는다(SP-00 minor 지적. 사본에서 세 곳을 `<=`로 바꾸면 d_finalize가 같음, 527만 다름). 그래서 이 비교를 옮기거나 바꿔 끼우는 조각(SP-06, 선택 단계 SP-23)은 예외 동등성 확인의 경계 입력에 "잔여 시료 = 필요량"을 넣는다(4.2). 기대값 차이는 입력 범위(D 입력, NEXT_ROUND v2~v4 제안·검수지·승인 해시, handoff, 감사, status의 남은 시료 수)에만 있다. 고정 날짜에서는 제안과 승인이 같은 날이라 `_deadline_problem`이 거부하는 경로(제안 때 허용, 승인 때 납기 초과)에는 닿지 않는다(정지 규칙 선택 검사가 먼저 거부한다). 그래서 납기 재검사를 느슨하게 하거나 빼는 변화는 골든이 잡지 못한다. null 갈래는 d_stop_example과 edits가 지킨다.
+- `tests/golden/` 안의 import는 `herb_ai`·`virtual_farm`·`tests.golden`과 표준 라이브러리, numpy, pydantic만 허용한다. 표준 라이브러리라도 동적 import·프로세스 실행 모듈(`importlib`, `runpy`, `subprocess`, `multiprocessing`, `pkgutil`, `zipimport`, `pty`, `posix`, `nt`), os의 프로세스 실행 함수(`os.system`, `os.popen`, `os.exec*`, `os.spawn*`, `os.posix_spawn*`, `os.fork` 등), `__import__`·`exec`·`eval` 이름, `fixtures`·`test_`·`tests/test`를 담은 문자열(docstring 제외)은 쓰지 않는다. 이것을 보는 시험 `test_golden_is_self_contained`를 SP-00에 둔다. 문자열을 조합해 만든 경로로 다른 파일을 읽는 것과 이름을 문자열로 찾는 것(`getattr(os, "system")`)은 검사하지 못한다.
 
 **고정 방식.** 필드를 정규화하지 않고 **시계를 고정해 바이트를 그대로 비교한다.** 실측에서 승인 28건 가운데 9건은 artifact_hash가 시각에 묶여 있었다.
 
 **`frozen_clock()`**
 - 기준 시각 `BASE_TIME = 2026-01-01T00:00:00Z`(실제 날짜보다 과거).
 - **공유 계수기**를 쓴다. 초 단위 시각 함수(`utcnow`, `now`, 뒤의 `clock.now_s`)와 마이크로초 함수(`_now_us`, 뒤의 `clock.now_us`)는 불릴 때마다 같은 계수기를 1초 진행하고, 그 시각을 지금 코드의 형식 식 그대로(`isoformat(timespec="seconds")`, `isoformat(timespec="microseconds")`) 돌려준다. 그래서 시각 호출의 개수·순서·위치가 바뀌면 바이트가 바뀐다. 두 형식의 시각이 서로 같은 순서를 지키므로 실제 시계와 같은 단조성을 유지하고, G-LEDGER(`ledger.py:169-172`, 등록 < 시작)도 통과한다.
-- `today()`는 2026-01-01이다. 계수기가 86,400을 넘으면 장치가 실패한다(날짜와 시각이 어긋나지 않게).
+- `today()`는 2026-01-01이다. 계수기가 86,400에 닿으면(시각이 다음 날 00:00:00이 되므로) 장치가 실패한다(날짜와 시각이 어긋나지 않게).
 - 모의 클라이언트를 감싸 `structured` 호출마다 계수기를 한 칸 진행한다. 그래서 provenance `now()`를 LLM 호출 앞뒤로 옮기는 변화도 잡힌다(지금 `started_at`은 호출이 끝난 뒤의 시각이다, `agents/common.py:13-22`, `agent3_analysis.py:55-66`).
-- 대역 지점은 옛 지점과 새 지점의 **합집합**이고, 없는 속성은 건너뛴다(`monkeypatch.setattr(..., raising=False)`). 옛 지점 9곳: `core.audit.utcnow`, `stage_a.pipeline.utcnow`, `stage_c.pipeline.utcnow`, `llm.client.now`, `agents.common.now`, `agents.agent1_research.now`, `agents.agent3_analysis.now`, `stage_d.pipeline._now_us`, `stage_d.pipeline.date`(`datetime.date`를 상속한 대역 클래스). 새 지점 3곳: `core.clock.now_s/now_us/today`. 그래서 같은 골든 코드로 기준 커밋에서도, SP-02 뒤에도 기대값을 만들 수 있다.
+- 대역 지점은 옛 지점과 새 지점의 **합집합**이고, 없는 속성은 건너뛴다(`monkeypatch.setattr(..., raising=False)`). 옛 지점 9곳: `core.audit.utcnow`, `stage_a.pipeline.utcnow`, `stage_c.pipeline.utcnow`, `llm.client.now`, `agents.common.now`, `agents.agent1_research.now`, `agents.agent3_analysis.now`, `stage_d.pipeline._now_us`, `stage_d.pipeline.date`(`datetime.date`를 상속한 대역 클래스). 새 지점 3곳: `core.clock.now_s/now_us/today`. 그래서 같은 골든 코드로 기준 커밋에서도, SP-02 뒤에도 기대값을 만들 수 있다. 모듈은 `herb_ai.core.clock`만 선택 import이고 나머지 8개 모듈은 바로 import한다(그 모듈을 없애는 조각은 이 계획에 없다. 생기면 골든 장치 import가 큰 소리로 실패한다).
 - 키 환경 변수 두 개(`SMARTFARM_ANTHROPIC_API_KEY`, `ANTHROPIC_API_KEY`)를 지워 AUTO가 MOCK이 되게 한다.
 - 시나리오를 시작할 때 `load_catalog`·`load_crop_profile`의 `lru_cache`를 비운다(`knowledge/catalogs.py:13-24`).
 
 **시각 출처 시험** (`tests/test_clock_sources.py`, SP-00)
-- (a) 시각 원천 호출(`datetime.now`, `date.today`, `time.time`)이 허용 목록에만 있다. 기준 커밋 허용 목록은 `core/audit.py`, `llm/client.py`, `stage_d/pipeline.py`(now와 today 3곳)이고, SP-02 뒤에는 `core/clock.py`뿐이다. `llm/claude_client.py`의 `time.monotonic`(43·73행)은 "모의 모드에서는 쓰지 않음"으로 허용한다. 범위는 herb_ai·virtual_farm이다.
-- (b) 시각 함수(`utcnow`, `now`, `_now_us`, `now_s`, `now_us`, `today`)를 **이름으로 import하는 모듈 집합**이 기대 목록과 같다. 기준 커밋 기대 목록은 5개 모듈이고 SP-02 뒤에는 0개다. 새로 이름 import를 더하면 이 시험이 실패한다.
+- (a) 시각 원천 호출(`datetime.now`, `date.today`, `time.time`, `time.clock_gettime`, `fromtimestamp` 등. `datetime`·`date`에서 속성 체인으로 닿는 `datetime.min.now()`, `datetime.fromisoformat(s).now()`도 센다. 시각에 기반한 간접 원천 `uuid.uuid1`, `os.path.getmtime`, 파일 시각 속성 `st_mtime`·`st_ctime`·`st_atime`도 센다)이 허용 목록에만 있다. 기준 커밋 허용 목록은 `core/audit.py`, `llm/client.py`, `stage_d/pipeline.py`(now와 today 3곳)이고, SP-02 뒤에는 `core/clock.py`뿐이다. `llm/claude_client.py`의 `time.monotonic`(43·73행)은 "모의 모드에서는 쓰지 않음"으로 허용한다. 범위는 herb_ai·virtual_farm이다.
+- (b) 시각 함수(`utcnow`, `now`, `_now_us`, `now_s`, `now_us`, `today`)를 **이름으로 import하는 모듈 집합**이 기대 목록과 같다. 대역 지점 이름을 그 지점 모듈에서 이름으로 가져가는 것(`from herb_ai.stage_d.pipeline import date`)도 센다. 기준 커밋 기대 목록은 5개 모듈이고 SP-02 뒤에는 0개다. 새로 이름 import를 더하면 이 시험이 실패한다. star import(`from datetime import *` 등)는 이름 import를 숨기므로 어느 모듈에서든 쓰지 않는다. 또 **import 시점에 시각 함수나 대역 지점을 붙잡거나 부르는 곳**(모듈 수준·클래스 본문의 대입과 호출, 함수의 기본 인자·데코레이터. 예: `_STAMP = utcnow`, `_S = clock.now_s`, `_snap = audit.utcnow`, `_D = pipeline.date`, `field(default_factory=now)`, `def f(clock=utcnow)`)이 없어야 한다. 함수 본문 안의 참조는 부를 때마다 모듈 속성을 다시 읽으므로 허용한다. `getattr(모듈, "utcnow")` 우회는 범위 밖이다(새면 골든 바이트 비교가 실패한다).
+- 고정 시계가 실제로 바꿔 끼우는 지점(`patched_sites()`)이 기대 목록(기준 커밋 옛 지점 9곳, SP-02 뒤 새 지점)과 같고, 나갈 때 되돌린다.
+- 형식 계약(SP-00 검증 지적 반영): 고정 시계는 시각 함수를 통째로 바꿔 끼우므로 제품 쪽 형식 식(`isoformat`의 `timespec`, 시간대)이 바뀌어도 골든 바이트는 그대로다. 그래서 대역 지점마다 고정 시계 밖에서 원래 함수를 불러, 숫자를 0으로 바꾼 모양(`re.sub(r"\d", "0", …)`)이 대역값과 같은지 본다. 날짜 지점은 원래 `today()`의 형과 `isoformat()` 모양을 본다. 지점 목록이 `patched_sites()`라 SP-02 뒤에는 그대로 `core.clock` 지점에 적용된다.
 
 **비교 대상 흐름**
 
-| 시나리오 | 내용 | 파일 수 / 시간(실측) | 실행 |
+| 시나리오 | 내용 | 파일 수 / 계수기 / 시간(SP-00 실측) | 실행 |
 |---|---|---|---|
-| `b_only` | StageB: 이상 사건, 제외 수정 검수, TARGET v3 | 42 / 0.5초 | 기본 |
-| `c_only` | StageC: ADJUST_TARGET에서 CONFIRM으로 재결정, 작기 2개, 근거 DB v2 | 72 / 0.7초 | 기본 |
-| `d_finalize` | REACHABLE_FORM, V1, CONTINUE → CONFIRM_ROUND → FINALIZE, handoff | 153 / 9초 | 기본 |
-| `d_stop_example` | 예시 양식, ADJUST_TARGET 권고를 STOP으로(사유 포함), stop_report | 78 / 1.5초 | 기본 |
-| `edits` | C DESIGN v2 수정안 채택, D NEXT_ROUND 수정안 채택과 연구원 직접 수정(`set_candidate_value`), 확인 플래그 동의 | 새로 잼 | `--all` |
+| `b_only` | StageB: 이상 사건, 제외 수정 검수, TARGET v3. 화학형 문헌은 0.1% 미만 문헌값이 있는 변형 | 42 / 75 / 0.4초 | 기본 |
+| `c_only` | StageC: ADJUST_TARGET에서 CONFIRM으로 재결정, 작기 2개, 근거 DB v2 | 72 / 119 / 2.1초 | 기본 |
+| `d_finalize` | REACHABLE_FORM, V1, CONTINUE → CONFIRM_ROUND → FINALIZE, handoff. D 입력에 경계값 납기·시료 상한(`d_budget.json`) | 153 / 220 / 11.3초 | 기본 |
+| `d_stop_example` | 예시 양식, ADJUST_TARGET 권고를 STOP으로(사유 포함), stop_report | 78 / 117 / 1.4초 | 기본 |
+| `edits` | C DESIGN v2 수정안 채택, D NEXT_ROUND 수정안 채택과 연구원 직접 수정(`set_candidate_value`), 확인 플래그 동의 | 117 / 168 / 5.2초 | `--all` |
 
-파일 수는 분석 원형 기준이다. 고정 시계가 계수기로 바뀌어도 파일 수는 같다.
+시간은 `python -m tests.golden check --all`의 시나리오별 실측이다(같은 기계). 계수기는 시나리오 끝의 값(시각 호출 + LLM `structured` 호출)이다. pytest에서는 골든·시각 출처 시험 10개가 약 16초(d_finalize 11.0초, c_only 2.2초, d_stop_example 1.4초, b_only 0.4초, 나머지 1초 미만)를 더한다. 전체 시험은 385개 통과·4개 건너뜀, 약 140초다(새 시험을 뺀 375개는 약 127초). 시간이 문제가 되면 d_finalize만 기본 시험에서 빼는 방안을 사용자에게 묻는다(9장 질문 1).
 
 **manifest 내용** (`tests/golden/expected/<시나리오>.json`)
-- `scenario`, `baseline_commit`(58d9997), 환경(`python`, `numpy`, `pydantic`, `pydantic_core`), `clock`
+- `scenario`, `baseline_commit`(58d9997), 환경(`python`, `numpy`, `pydantic`, `pydantic_core`, OpenBLAS 실행 커널 `blas_core`), `clock`
+- 정보 필드(비교하지 않는다): `product_code`(실행할 때의 HEAD 커밋, 제품 코드가 기준 커밋과 같았는가, 다른 파일. 기준은 `tests/golden/baseline_product.json`의 파일별 sha256), 환경의 BLAS 이름·버전·빌드 설정과 `platform.machine()`·CPU 이름(다른 기계에서 마지막 비트가 달라 실패했을 때 원인을 보려고 남긴다). 빌드 설정에는 빌드 기본 커널(Haswell)이 적히고 실제 실행 커널은 `blas_core`에 있다
 - `files`: {상대 경로: sha256}
 - `dirs`: 빈 폴더 목록
 - `approvals`: [review_id, kind, version, decision, artifact_hash, 소유 범위에서 유효한가]
-- `status`: 명령줄과 같은 `json.dumps(st.status(), ensure_ascii=False, indent=1, default=str)` **문자열**. 키 순서까지 문자열로 비교한다
+- `status`: 그 단계 명령줄과 같은 식의 **문자열**. D는 `json.dumps(st.status(), ensure_ascii=False, indent=1, default=str)`이고 A·B·C는 `default` 없이 덤프한다(명령줄처럼 직렬화할 수 없는 값이면 실패한다). 키 순서까지 문자열로 비교한다
 - `checks`: `ledger_verify` 결과의 같은 방식 문자열, `verify_terminal`
 - `refusals`: 시나리오 안에서 기대한 거부의 (예외 형, 문구)
 
@@ -388,10 +393,11 @@ tests/         golden/(장치·동결 입력·기대값), support/(상수·세�
 **명령** (작업 폴더는 저장소 밖 임시 폴더)
 
 ```
-python -m tests.golden write --all                   # 기대값. SP-01 커밋 worktree에서만(제품 코드 = 58d9997)
-python -m tests.golden check                         # 기본 4개(기본 시험에도 포함, +약 12초)
+python -m tests.golden write --all --update-expected # 기대값. SP-01 커밋 worktree에서만(제품 코드 = 58d9997이 아니면 거부)
+python -m tests.golden write --all --out <폴더>       # 다른 폴더에 쓰기(결정성 확인용. 제품 코드 검사는 같다)
+python -m tests.golden check                         # 기본 4개(기본 시험에도 포함, 실측 +약 16초. 아래 참고)
 python -m tests.golden check --all                   # edits 포함
-python -m tests.golden check --scenario X --keep <폴더>   # 실패 때 산출물을 남겨 diff -r로 본다
+python -m tests.golden check --scenario X --keep <폴더>   # 실패 때 산출물을 남겨 diff -r로 본다(시나리오 폴더가 비어 있지 않으면 종료 코드 2)
 python -m tests.golden tamper --check [--quick]      # 변조 행렬
 python -m tests.golden sheets --check                # 검수지 변조 행렬
 python -m tests.golden cli --check                   # 명령줄 행렬
@@ -400,11 +406,12 @@ python -m tests.golden resolve --out <파일>          # 해석 지도
 
 **환경 버전**
 - manifest의 python·numpy·pydantic·pydantic_core 버전이 지금과 다르면 pytest 안의 골든 시험은 실패하지 않고 이유를 밝혀 건너뛴다. numpy 버전이 바뀌면 코드와 무관하게 대리 모델 표본이 바뀌기 때문이다(RCL-01: 후보 좌표·표준편차가 버전마다 다르다).
+- OpenBLAS 실행 커널(`blas_core`)도 같은 방식으로 비교한다(SP-00 검증 지적 반영). 버전이 같아도 AVX2만 있는 기계(Haswell·Zen 커널)에서는 d_finalize·d_stop_example·edits의 마지막 비트가 달랐다. 기대값은 SkylakeX 커널(AVX-512)로 만들었다. 커널은 `ctypes`로 OpenBLAS의 `get_corename`을 불러 읽고, 못 읽으면 `unknown`이다. 커널은 numpy를 불러오기 전에 `OPENBLAS_CORETYPE` 환경 변수로만 바꿀 수 있고 그 CPU가 지원하는 커널만 쓸 수 있으므로, pytest 안에서 고정하지 않는다.
 - 간결화 기간에는 `tests/golden/constraints.txt`(numpy==2.5.3, pydantic==2.13.5, pydantic_core는 그 짝)로 버전을 고정한다.
-- 조각 확인 절차의 `python -m tests.golden check`는 버전이 달라 건너뛰면 종료 코드 3을 내고, 그 조각 확인은 **실패**로 본다. 건너뛴 채로 조각을 올리지 않는다.
+- 조각 확인 절차의 `python -m tests.golden check`는 버전이나 커널이 달라 건너뛰면 종료 코드 3을 내고, 그 조각 확인은 **실패**로 본다. 건너뛴 채로 조각을 올리지 않는다.
 
 **갱신 규칙**
-- 기대값의 기준은 **SP-01 커밋**이다. 이 커밋은 제품 코드가 58d9997과 같고 골든 코드를 포함한다. 기대값을 다시 만들거나 시나리오를 더할 때는 이 커밋을 worktree로 꺼내 `write`만 한다.
+- 기대값의 기준은 **SP-01 커밋**이다. 이 커밋은 제품 코드가 58d9997과 같고 골든 코드를 포함한다. 기대값을 다시 만들거나 시나리오를 더할 때는 이 커밋을 worktree로 꺼내 `write --update-expected`만 한다. `write`는 `--update-expected`나 `--out` 없이는 쓰지 않고, 제품 코드(herb_ai, virtual_farm, tools)가 `baseline_product.json`과 다르면 거부한다(종료 코드 4, 강행은 `--force`이고 manifest에 `matches_baseline: false`로 남는다). `--update-expected`는 기존 기대값의 환경(버전·커널)이 지금과 달라도 거부한다(종료 코드 4, 강행은 `--force`). 기준 환경이 조용히 바뀌지 않게 하려는 것이다. git 명령은 부르지 않는다(E-23). `test_golden_is_self_contained`가 기대값마다 `product_code.matches_baseline`이 참인지 본다. 조각 작업 중 산출물을 보려면 `check --keep`을 쓴다.
 - 비교가 실패하면 `--keep`으로 남긴 두 산출물을 `diff -r`과 JSON 비교로 본다. 시각 값만 밀렸다면 시각 호출 횟수나 위치가 바뀐 것이다. 이것도 제품 변화로 보고 되돌린다.
 - 의도한 직렬화 변화는 이번 계획에 없다. 생기면 그 조각을 "직렬화 변화"로 표시하고, `docs/reviews/`에 바뀐 파일·필드와 무효가 되는 승인 (종류, 버전)을 적고, 기준 커밋으로 만든 구판 프로젝트를 새 코드로 열어 `status`와 `approved`를 비교한다.
 - `write`를 경로 길이가 다른 두 폴더에서 돌려 결과가 같아야 한다(`PYTHONHASHSEED`를 1과 2로 바꿔서도).
@@ -419,7 +426,7 @@ python -m tests.golden resolve --out <파일>          # 해석 지도
 | 검수지 변조 행렬 | `python -m tests.golden sheets --check` | SP-12~SP-16, SP-18(선택 단계는 SP-34) | 5~10분 |
 | 명령줄 행렬 | `python -m tests.golden cli --check` | SP-07, SP-12, SP-21, SP-37a, 가상 시설·명령줄을 건드리는 조각 | 30초 |
 | LLM 계약·특성 | 기본 확인에 포함(`test_llm_contracts.py`, `test_llm_characterization.py`, `test_llm_failure_contract.py`) | llm·agents·slots·도메인 어휘 조각 | 포함 |
-| 예외 동등성 | 앞 커밋 worktree의 옛 함수와 새 함수를 경계 입력(df None·0, 모양 불일치, 특이 공분산, NaN, 빈 입력)으로 불러 예외 형과 `str(e)`가 같은지 저장소 밖 스크립트로 비교하고 결과를 기록에 붙인다. 같게 만들 수 없으면 옛 함수를 남긴다 | 구현을 바꿔 끼우는 조각(SP-05, SP-06, SP-22, 선택 단계 SP-23~25·33) | 10분 |
+| 예외 동등성 | 앞 커밋 worktree의 옛 함수와 새 함수를 경계 입력(df None·0, 모양 불일치, 특이 공분산, NaN, 빈 입력)으로 불러 예외 형과 `str(e)`가 같은지, 예외가 없으면 **반환값이 같은지**(float는 `repr`까지) 저장소 밖 스크립트로 비교하고 결과를 기록에 붙인다. 술어·대체값을 바꿔 끼우는 조각은 검출 경계 입력(농도가 검출 한계와 같음, 농도 0, 농도 None, 검출 한계 None·0)도 넣는다. 골든 시나리오에는 이런 경계 행이 없다(가상 시설은 검출 한계 미만을 None으로 낸다). 정지 규칙·납기 재검사의 GC-MS 시료 비교(`stop_rule.py:268·270·527`, `stage_d/pipeline.py:1584`)를 옮기거나 바꿔 끼우는 조각은 잔여 시료가 필요량과 같은 경계 입력도 넣는다(골든은 527만 지킨다, 4.1). 같게 만들 수 없으면 옛 함수를 남긴다 | 구현을 바꿔 끼우는 조각(SP-05, SP-06, SP-22, 선택 단계 SP-23~25·33) | 10분 |
 | 해석 지도 | `resolve --out`을 앞 커밋과 이 조각에서 돌려 비교. 옮긴 이름 외 차이 0 | 옮기기 조각(SP-29, 선택 단계 SP-26·37b·38a) | 1분 |
 | 수집 이름 | `python -m pytest --collect-only -q`의 함수 이름 집합(파일 경로를 뗀 것)이 같은지 | 시험 이동 조각 | 1분 |
 | 해시 시드 | `PYTHONHASHSEED=1`과 `2`로 `check --all`(수동) | SP-00, 집합·dict 순서를 건드리는 조각 | 1분 |
@@ -459,7 +466,7 @@ python -m tests.golden resolve --out <파일>          # 해석 지도
 | ID | 내용(후보 ID) | 바뀌는 파일 | 보존 등급 | 줄 수 | 끝 조건 | 위험 | 의존 |
 |---|---|---|---|---|---|---|---|
 | **단계 0: 측정** | | | | | | | |
-| SP-00 | 골든 장치 본체: 계수기 고정 시계, 자립 시나리오, 동결 입력, manifest, 시각 출처 시험(TST-01, SDD-00, BAS-01) | `tests/golden/{__init__,__main__,clock,scenarios,manifest}.py`, `tests/golden/inputs/*.json`, `tests/golden/expected/*.json`, `tests/golden/constraints.txt`, `tests/test_golden_outputs.py`, `tests/test_clock_sources.py` | 시험만 바뀜 | 시험 +550, 기대·입력 JSON | 경로 길이가 다른 두 폴더와 해시 시드 1·2에서 `write` 결과가 같음. 자립 시험 통과. 기본 확인 | 시각 지점 누락 → 시각 출처 시험 | 없음 |
+| SP-00 | 골든 장치 본체: 계수기 고정 시계, 자립 시나리오, 동결 입력, manifest, 시각 출처 시험(TST-01, SDD-00, BAS-01) | `tests/golden/{__init__,__main__,clock,scenarios,manifest}.py`, `tests/golden/inputs/*.json`, `tests/golden/expected/*.json`, `tests/golden/constraints.txt`, `tests/golden/baseline_product.json`, `tests/test_golden_outputs.py`, `tests/test_clock_sources.py` | 시험만 바뀜 | 시험 +550(실측: 코드 약 1,050줄, docstring·주석 포함 1,500줄(검증 지적 반영 뒤)), 기대·입력 JSON | 경로 길이가 다른 두 폴더와 해시 시드 1·2에서 `write` 결과가 같음. 자립 시험 통과. 기본 확인 | 시각 지점 누락 → 시각 출처 시험 | 없음 |
 | SP-01 | 보조 기록기와 특성 시험: 변조 행렬(확장), 검수지 변조 행렬, 명령줄 행렬, LLM 계약·특성, H10 특성, 이음매, 해석 지도(MCH-01, BAS-02, LLM-00) | `tests/golden/{tamper,sheets,cli_matrix,resolve,harvest_llm}.py`, `tests/golden/expected/{tamper,sheets,cli}.json`, `tests/golden/llm_cases.json`, `tests/test_llm_contracts.py`, `tests/test_llm_characterization.py`, `tests/test_llm_failure_contract.py`, `tests/test_seams.py` | 시험만 바뀜 | 시험 +700 | 각 기록기를 두 번 돌린 결과가 같음. 이 커밋을 기대값 기준으로 기록. 기본 확인 | 프로세스 밖 실행 금지 | SP-00 |
 | **단계 1: 바닥 정리** | | | | | | | |
 | SP-02 | 시각 한 곳(BAS-03) | `core/clock.py`(새), `core/audit.py`, `llm/client.py`, `agents/{common,agent1_research,agent3_analysis}.py`, `stage_{a,c,d}/pipeline.py`, `tests/test_stage_d_review_fixes_b.py`(날짜 대역 5곳), `tests/test_clock_sources.py`(기대 목록) | 바이트 동일 | 제품 +10 | 기본 확인, 전체 시나리오, 시각 출처 시험 (a)(b) | 이름 import가 남으면 고정이 샌다 | SP-01 |
@@ -527,14 +534,14 @@ python -m tests.golden resolve --out <파일>          # 해석 지도
 
 ### SP-00 골든 장치 본체
 - **새 파일**:
-  - `tests/golden/clock.py`: `BASE_TIME`, `OLD_SITES`(9곳), `NEW_SITES`(3곳), `frozen_clock()` 컨텍스트 관리자(공유 계수기, 1초씩 진행, 86,400 상한, 합집합 대역 `raising=False`, 키 환경 변수 제거, 카탈로그 캐시 비우기), `ticking_client(client)`(모의 클라이언트의 `structured` 호출마다 계수기 진행).
-  - `tests/golden/scenarios.py`: `SCENARIOS: dict[str, Callable[[Path, Hook], None]]`. 원형(`TST/golden_frozen.py`, `mch/golden.py`)의 절차를 복사하되 `tests.test_*` import를 없애고 입력은 `tests/golden/inputs/`에서 읽는다. 공개 API와 `fill_sheet`만 쓴다. `apply_review` 직전마다 `hook.on_sheet(kind, version, root)`를 부른다.
-  - `tests/golden/inputs/*.json`: 목적 양식, 모의 응답 등록부, 원문 자료, 0·1차수 입력, D 입력, 가상 시설 고장 목록(4.1).
-  - `tests/golden/manifest.py`: `snapshot(root, st) -> dict`(4.1의 필드. status·ledger_verify는 명령줄과 같은 `json.dumps(…, ensure_ascii=False, indent=1, default=str)` 문자열), `compare(expected, actual) -> list[str]`, 환경 버전 비교.
-  - `tests/golden/__main__.py`: `write`, `check`(버전 다르면 종료 코드 3), `--all`, `--scenario`, `--keep`.
-  - `tests/golden/constraints.txt`.
-- **새 시험**: `tests/test_golden_outputs.py`의 `test_golden_outputs_match(name)`(기본 4개, 버전 다르면 이유를 밝혀 건너뜀), `test_golden_is_self_contained`. `tests/test_clock_sources.py`의 (a)(b) 두 시험(4.1).
-- **기대값**: 기준 커밋 제품 코드로 `write --all`(b_only, c_only, d_finalize, d_stop_example, edits).
+  - `tests/golden/clock.py`: `BASE_TIME`, `OLD_SITES`(9곳), `NEW_SITES`(3곳), `frozen_clock()` 컨텍스트 관리자(공유 계수기, 1초씩 진행, 86,400 상한(닿으면 실패), 합집합 대역 `raising=False`, 키 환경 변수 제거, 카탈로그 캐시 비우기), `ticking_client(client)`(모의 클라이언트의 `structured` 호출마다 계수기 진행), `patched_sites()`.
+  - `tests/golden/scenarios.py`: `SCENARIOS: dict[str, Callable[[Path, Hook], list[list[str]]]]`(구현: 시나리오가 기대한 거부의 (예외 형, 문구) 목록을 돌려준다). 원형(`TST/golden_frozen.py`, `mch/golden.py`)의 절차를 복사하되 `tests.test_*` import를 없애고 입력은 `tests/golden/inputs/`에서 읽는다. 공개 API와 `fill_sheet`만 쓴다. `apply_review` 직전마다 `hook.on_sheet(kind, version, root)`를 부른다.
+  - `tests/golden/inputs/*.json`: 목적 양식, 모의 응답 등록부, 원문 자료, 0·1차수 입력, D 입력, 가상 시설 고장 목록, 수정 경로 초안, b_only 화학형 문헌 변형(4.1).
+  - `tests/golden/manifest.py`: `snapshot(root, st) -> dict`(파일·빈 폴더와 관찰. 구현은 `tree`와 `observe`를 묶는다), `run_scenario(name, root, hook) -> dict`(4.1의 manifest 필드. status·ledger_verify는 명령줄과 같은 `json.dumps(…, ensure_ascii=False, indent=1, default=str)` 문자열. JSON을 한 번 거친 값을 돌려준다), `compare(expected, actual) -> list[str]`, 환경 버전 비교, `product_state()`.
+  - `tests/golden/__main__.py`: `write`(`--update-expected` 또는 `--out`, 제품 코드가 기준과 다르면 거부, `--force`), `check`(버전 다르면 종료 코드 3), `--all`, `--scenario`, `--keep`.
+  - `tests/golden/constraints.txt`, `tests/golden/baseline_product.json`(기준 커밋 제품 코드의 파일별 sha256).
+- **새 시험**: `tests/test_golden_outputs.py`의 `test_golden_outputs_match(name)`(기본 4개, 버전 다르면 이유를 밝혀 건너뜀), `test_golden_is_self_contained`. `tests/test_clock_sources.py`의 (a)(b)와 import 시점 붙잡기 검사, 대역 지점 검사(4.1).
+- **기대값**: 기준 커밋 제품 코드로 `write --all --update-expected`(b_only, c_only, d_finalize, d_stop_example, edits).
 - **끝 조건**: 경로 길이가 다른 두 폴더(`a`, `bb_longer`)와 해시 시드 1·2에서 `write` 결과가 같다. 기본 확인 통과.
 
 ### SP-01 보조 기록기와 특성 시험
@@ -583,7 +590,7 @@ python -m tests.golden resolve --out <파일>          # 해석 지도
 - `layout.YOUDEN_RUNS/CROSSOVER_RUNS/YOUDEN_MULTIPLIER/CROSSOVER_MULTIPLIER`, `layout._runs(...)`. `pipeline.EXPLORE_MULTIPLIER`와 `stop_rule.EXPLORE_RUNS`는 시험이 쓰면 import로 남긴다.
 - `stop_rule._explore_budget_ok(b)`, `_confirm_budget_ok(b)`, `g05(d_floor, dmax, history)`, `budget_state(b)`. `_budget`은 호출처를 옮기고 지운다(시험이 쓰면 남긴다).
 - `acquire.modification_flags(...)`, `ack_flags(conservative)`, `score_point(...)`, `no_proposal() -> dict`(매번 새 dict), `space.dim_point(point, space)`.
-- **확인**: trace 추가 순서 그대로. 예외 동등성.
+- **확인**: trace 추가 순서 그대로. 예외 동등성. 시료 예산 도우미(`_explore_budget_ok`, `_confirm_budget_ok`, `budget_state`)와 `_budget`을 옮길 때는 잔여 시료 = 필요량 경계 입력을 넣는다(골든은 `stop_rule.py:527`의 시료 비교만 지키고 268·270행과 `_deadline_problem`의 1584행은 지키지 않는다, 4.1).
 
 ### SP-07 저장·조회 작은 도우미
 - `AuditLog.last(event) -> dict | None`: `next((e for e in reversed(self.read()) if e["event"] == event), None)`. `e["event"]` 접근(키가 없으면 KeyError)을 그대로 쓴다. 지금 `e["event"]`로 찾는 4곳(`stage_a:422·437`, `stage_c:295`, `stage_d:446` 근처 등, 구현자가 `grep -n 'reversed(self.audit.read())'`로 확인)만 바꾼다. `e.get("event")`로 찾는 곳(`stage_d:1977` 등)은 바꾸지 않는다.
@@ -712,6 +719,7 @@ python -m tests.golden resolve --out <파일>          # 해석 지도
 - D `_unit_rows_raw`는 `stats.plant_unit_rows(h, g_rows, conc, detected, targets, excl, shelf_of, tids, run_no, round_no)`를 쓴다. 검출 목록은 `sorted(c_detected[pid] & targets)`.
 - B `analysis.py:165`의 술어만 `is_detected`로 바꾼다. **B 대체값 규칙은 넣지 않는다.**
 - `oc_stage_d`의 `Truth.raw`는 core를 쓴다. **총합 0 경로는 지금 동작(0 나누기 예외)을 유지한다.** 공용 함수 결과를 받은 뒤 총합이 0이면 지금과 같은 예외를 다시 낸다. 양식 값 자료는 옮기지 않는다(도구가 시험 폴더를 읽게 하지 않는다).
+- **끝 조건**: 기본 확인, 전체 시나리오(4곳의 대체값은 b_only 화학형 문헌 변형, C·D 시나리오가 지킨다), 빠른 변조 행렬, 예외 동등성. 예외 동등성에는 검출 술어 3곳(B `analysis.py:165`, `core.composition.is_detected`, C `_plant_conc`)의 경계 입력(농도 = 검출 한계, 농도 0, 농도 None, 검출 한계 None·0)에서 옛 함수와 새 함수의 **반환값** 비교를 넣는다. `conc >= lod`를 `conc > lod`로 바꾼 돌연변이는 골든 시나리오가 잡지 못하기 때문이다(SP-00 검증).
 
 ### SP-27 LLM 호출 한 벌, 작업 표, 모의 규칙 표
 - `agents/common.py`:
@@ -874,7 +882,7 @@ E 설계(`docs/decisions/stage_e_design.md`)는 D 접점을 [D 안정]과 [D 변
 
 1. **골든 장치를 저장소에 커밋할까?**
    - 권장: **커밋한다**(`tests/golden/`).
-   - 기본 시험에 시나리오 4개가 들어가 약 12초 늘어난다. SP-10의 세션 고정 장치로 약 24초가 줄어든다.
+   - 기본 시험에 시나리오 4개가 들어가 약 12초 늘어난다고 보았는데, SP-00 실측은 약 16초(전체 약 127초 → 약 143초, d_finalize 하나가 11.2초)다. SP-10의 세션 고정 장치로 약 24초가 줄어든다. 시간이 문제가 되면 d_finalize만 기본 시험에서 빼고 `check`(조각 확인 절차)에서만 돌릴 수 있다.
    - numpy·pydantic 버전이 기대값과 다르면 pytest 안의 골든 시험은 이유를 밝혀 건너뛴다. 간결화 기간에는 제약 파일로 numpy 2.5.3·pydantic 2.13.5를 고정하고, 조각 확인 절차에서 골든 비교가 건너뛰면 그 조각 확인은 실패로 본다. 이 처리 방식도 함께 확인해 주면 좋겠다.
    - 커밋하지 않으면 간결화 뒤 결함 수정에서 "직렬화가 바뀌었는가"를 확인할 수단이 사라진다.
 2. **핵심 간결화만 할까, 선택 구조 정리까지 할까?**

@@ -1,0 +1,23 @@
+{
+ "round0_hvac_day10": [
+  {
+   "kind": "HVAC_FAILURE",
+   "start_day": 10,
+   "delta": 4.0
+  }
+ ],
+ "round0_hvac_day5": [
+  {
+   "kind": "HVAC_FAILURE",
+   "start_day": 5,
+   "delta": 4.0
+  }
+ ],
+ "light_dim_day3": [
+  {
+   "kind": "LIGHT_DIM",
+   "start_day": 3,
+   "delta": -0.3
+  }
+ ]
+}

@@ -1,0 +1,16 @@
+{
+ "c_agent2_draft": {
+  "modifications": [
+   {
+    "condition_id": "C1",
+    "value": 0.2,
+    "unit": "ratio",
+    "evidence_ids": [
+     "BND-0002"
+    ],
+    "rationale": "문헌 상단 수준에 가깝게"
+   }
+  ],
+  "expected": []
+ }
+}

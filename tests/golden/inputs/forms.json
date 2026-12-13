@@ -1,0 +1,123 @@
+{
+ "example": {
+  "project_id": "PRJ-FIXTURE",
+  "crop_profile_id": "OCIMUM_BASILICUM__GENOVESE",
+  "candidate_cultivars": [
+   "Genovese"
+  ],
+  "target_aroma": {
+   "target_type": "COMPONENT_SPEC",
+   "basis": "RELATIVE",
+   "compounds": [
+    {
+     "compound_id": "linalool",
+     "target_pct": 55.0
+    },
+    {
+     "compound_id": "eugenol",
+     "target_pct": 14.0
+    },
+    {
+     "compound_id": "eucalyptol",
+     "target_pct": 7.0
+    },
+    {
+     "compound_id": "estragole",
+     "target_pct": 0.5
+    }
+   ]
+  },
+  "yield_floor_g_per_plant": 40.0,
+  "objective_weights": {
+   "aroma_proximity": 0.6,
+   "yield": 0.4
+  },
+  "lab_control_ranges": [
+   {
+    "variable": "ppfd",
+    "lo": 150,
+    "hi": 400,
+    "unit": "umol_m2_s",
+    "granularity": "shelf"
+   },
+   {
+    "variable": "far_red_ratio",
+    "lo": 0.0,
+    "hi": 0.3,
+    "unit": "ratio",
+    "granularity": "shelf"
+   },
+   {
+    "variable": "ec",
+    "lo": 1.0,
+    "hi": 2.5,
+    "unit": "mS_per_cm",
+    "granularity": "tank_group"
+   }
+  ],
+  "acceptance": {
+   "aroma_distance_max": 0.5,
+   "intensity_min_ratio": 0.8,
+   "yield_min_g_per_plant": 40.0
+  }
+ },
+ "reachable": {
+  "project_id": "PRJ-FIXTURE-D",
+  "crop_profile_id": "OCIMUM_BASILICUM__GENOVESE",
+  "candidate_cultivars": [
+   "Genovese"
+  ],
+  "target_aroma": {
+   "target_type": "COMPONENT_SPEC",
+   "basis": "RELATIVE",
+   "compounds": [
+    {
+     "compound_id": "linalool",
+     "target_pct": 60.6
+    },
+    {
+     "compound_id": "eugenol",
+     "target_pct": 12.95
+    },
+    {
+     "compound_id": "eucalyptol",
+     "target_pct": 8.39
+    }
+   ]
+  },
+  "yield_floor_g_per_plant": 40.0,
+  "objective_weights": {
+   "aroma_proximity": 0.6,
+   "yield": 0.4
+  },
+  "lab_control_ranges": [
+   {
+    "variable": "ppfd",
+    "lo": 150,
+    "hi": 400,
+    "unit": "umol_m2_s",
+    "granularity": "shelf"
+   },
+   {
+    "variable": "far_red_ratio",
+    "lo": 0.0,
+    "hi": 0.3,
+    "unit": "ratio",
+    "granularity": "shelf"
+   },
+   {
+    "variable": "ec",
+    "lo": 1.0,
+    "hi": 2.5,
+    "unit": "mS_per_cm",
+    "granularity": "tank_group"
+   }
+  ],
+  "acceptance": {
+   "aroma_distance_max": 0.75,
+   "intensity_min_ratio": 0.7,
+   "yield_min_g_per_plant": 46.5
+  },
+  "notes": "D 단계 종단 시험용 변형(가정값): 미량 목표 성분을 빼고 목표 조성·합격 기준을 도달 가능하게 바꿨다"
+ }
+}
