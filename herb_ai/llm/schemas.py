@@ -176,9 +176,29 @@ class RoundExpectationOut(_StrictNum):
     for_modifications: list[str] | None
 
 
+class ComboTrayOut(_StrictNum):
+    """새 경로(PAIRED_COMBO) 조합 쌍의 트레이 하나: 순위표 후보 ID(candidate_id) 또는 켤 요인 코드 목록(factors_on)
+    가운데 하나만 쓴다. 설정값 수치는 내지 않는다(설정값은 Python이 요인 표에서 만든다)."""
+    candidate_id: str | None
+    factors_on: list[str] | None
+
+
+class ComboPairOut(_StrictNum):
+    """조합 쌍 초안(트레이 두 개, 이유, 근거 ID, 예상 결과). expected의 arm_id는 "T1"·"T2"(trays 순서)이고
+    예상은 합친 기준 자료 대비 방향과 크기(%)다. for_modifications는 쓰지 않는다(빈 목록이나 null)."""
+    trays: list[ComboTrayOut] | None
+    rationale: str | None
+    evidence_ids: list[str] | None
+    expected: list[RoundExpectationOut] | None
+
+
 class RoundAgent2Draft(_StrictNum):
+    """n차수 에이전트2 초안(슬롯 S18). 옛 경로는 modifications·expected만 쓴다. 새 경로(PAIRED_COMBO)는 조합 쌍
+    초안(tray_pairs)과 연구원 메모에 대한 답변(note_reply)을 더한다. 두 필드는 선택이라 옛 응답 형식은 그대로 받는다."""
     modifications: list[RoundModificationOut]
     expected: list[RoundExpectationOut]
+    tray_pairs: list[ComboPairOut] | None = None
+    note_reply: str | None = None
 
 
 class RoundJudgmentOut(_StrictNum):
@@ -201,7 +221,9 @@ class RoundJudgmentDraft(_StrictNum):
 SCHEMAS = {"screen": ScreeningDraft, "extract": ExtractionDraft, "draft_interpretation": InterpretationDraft,
            "propose_factors": FactorProposalDraft, "propose_modification": Agent2Draft,
            "draft_judgment": JudgmentDraft, "propose_round_modification": RoundAgent2Draft,
-           "draft_round_judgment": RoundJudgmentDraft}
+           "draft_round_judgment": RoundJudgmentDraft,
+           # 새 경로(PAIRED_COMBO) 조합 쌍 초안: 같은 슬롯(S18), 같은 스키마(새 필드 tray_pairs·note_reply를 쓴다)
+           "propose_combo_pairs": RoundAgent2Draft}
 
 
 def schema_field_names(model: type[BaseModel]) -> set[str]:

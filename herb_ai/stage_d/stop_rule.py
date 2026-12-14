@@ -251,6 +251,9 @@ def _budget(b: dict) -> dict:
     need = ("max_runs", "runs_started", "max_rounds", "rounds_designed")
     if any(k not in b for k in need):
         raise ValueError(f"예산 입력에 {need}가 필요하다")
+    if b["max_runs"] is None or b["max_rounds"] is None:
+        # None(상한 없음)은 새 경로(PAIRED_COMBO)에서만 쓴다. 새 경로는 이 함수를 쓰지 않는다
+        raise ValueError("옛 경로 정지 규칙에는 작기·차수 상한(max_runs·max_rounds)이 필요하다(None은 새 경로 전용)")
     B_rem = int(b["max_runs"]) - int(b["runs_started"])
     R_rem = int(b["max_rounds"]) - int(b["rounds_designed"])
     out = {"B_rem": B_rem, "R_rem": R_rem, "R_rem_explore": R_rem, "R_rem_confirm": R_rem,

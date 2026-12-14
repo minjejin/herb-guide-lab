@@ -4,6 +4,9 @@
   연구원이 DESIGN 승인 때 고를 때만 반영된다.
 - D 단계(n차수, 설계 7.1절): `propose_round_modifications`. 후보 처리 수정안과 예상 결과를 내고,
   `check_round_agent2`가 6.2절 필터(호출 객체)까지 검사한다. 채택은 NEXT_ROUND 검수지에서 연구원이 한다.
+- D 새 경로(PAIRED_COMBO, docs/decisions/stage_d_paired_combo.md 6장): `propose_combo_pairs`. 조합 쌍 초안과 이유·근거 ID·
+  예상 결과, 연구원 메모 답변을 내고 `check_combo_pairs`가 같은 하드 필터·방 규칙으로 검사한다. 쌍을 쓸지는 연구원이
+  검수지 edits.tray_assignment(AGENT2:<쌍 ID>)로 정한다.
 예상 결과는 실행 전에 설계와 함께 등록되고, 결과가 나온 뒤 Python이 채점한다.
 """
 from __future__ import annotations
@@ -15,7 +18,7 @@ from pydantic_core import to_jsonable_python
 from herb_ai.agents.common import call
 from herb_ai.domain.round1 import ExpectedOutcome, Modification
 from herb_ai.domain.round_d import RoundExpectation, RoundModification
-from herb_ai.llm.grounding import check_agent2, check_round_agent2
+from herb_ai.llm.grounding import check_agent2, check_combo_pairs, check_round_agent2
 
 
 def propose_modifications(conditions, ranges: dict, reference: list[ExpectedOutcome], key_outcomes: list[str],
@@ -107,3 +110,39 @@ def propose_round_modifications(context: dict, slots: dict, allowed_ids: set[str
     check = {"error": None, "removed": removed, "rejected": rejected,
              "n_modifications": len(draft.modifications), "n_expected": len(draft.expected)}
     return m_out, e_out, check, prov
+
+
+# ---------------------------------------------------------------- D 새 경로(PAIRED_COMBO, 슬롯 S18)
+
+def propose_combo_pairs(context: dict, candidates: dict, factor_codes: list[str], resolve, pair_problem,
+                        allowed_ids: set[str], key_outcomes: set[str], client, source_key: str, *, round_no: int,
+                        max_pairs: int = 3, max_pct: float = 300):
+    """새 경로 조합 쌍 초안(명세 6장). Python 검증 `check_combo_pairs`를 통과한 쌍만 돌려준다.
+
+    context: 에이전트2에게 보일 자료(요인 표, 순위표 두 정렬, 판정 이력 요약, 합친 기준 자료 구성, 가법 벗어남 목록,
+    원장 채점 요약, 정지 권고, 에이전트3 의견, 지난 회차 초안, 연구원 메모 — 메모는 참고 데이터다).
+    candidates·factor_codes·resolve·pair_problem은 `check_combo_pairs` 설명과 같다.
+    돌려주는 값: (pairs, expectations(list[RoundExpectation], status=None), reply, check, Provenance | None).
+    pairs = [{pair_id("A2-R{k}-P{i}", i = 초안 순번 + 1), trays: [{tray_id, candidate_id, factors_on, setpoints}],
+              rationale, evidence_ids}]. 예상의 arm_id는 쌍 트레이 ID(`A2-R{k}-P{i}-T{j}`)다.
+    check = {"error", "removed", "n_pairs"}. 호출이 실패하면 빈 결과와 error(초안 없음으로 진행, H10)."""
+    payload = {**to_jsonable_python(context), "round_no": round_no, "allowed_evidence_ids": sorted(allowed_ids),
+               "key_outcomes": sorted(key_outcomes), "max_pairs": max_pairs, "max_magnitude_pct": max_pct}
+    draft, prov, err = call(client, "propose_combo_pairs", "S18", payload, source_key)
+    if draft is None:
+        return [], [], None, {"error": err, "removed": [], "n_pairs": 0}, prov
+    pairs, reply, removed = check_combo_pairs(draft, candidates, factor_codes, resolve, pair_problem,
+                                              set(allowed_ids), set(key_outcomes), max_pairs=max_pairs,
+                                              max_pct=max_pct)
+    out, exps = [], []
+    for p in pairs:
+        pid = f"A2-R{round_no}-P{int(p['ref'][1:]) + 1}"
+        trays = [{"tray_id": f"{pid}-T{j}", **t} for j, t in enumerate(p["trays"], start=1)]
+        out.append({"pair_id": pid, "trays": trays, "rationale": p["rationale"], "evidence_ids": p["evidence_ids"]})
+        for e in p["expected"]:
+            tray = f"{pid}-{e['arm_id']}"
+            exps.append(RoundExpectation(
+                expectation_id=f"EXP-{tray}-{e['outcome']}", treatment_id=None, arm_id=tray, outcome=e["outcome"],
+                direction=e["direction"], magnitude_pct=e["magnitude_pct"], evidence_ids=e["evidence_ids"]))
+    check = {"error": None, "removed": removed, "n_pairs": len(draft.tray_pairs or [])}
+    return out, exps, reply, check, prov

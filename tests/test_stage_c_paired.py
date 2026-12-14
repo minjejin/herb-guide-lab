@@ -290,9 +290,17 @@ def test_paired_cultivate_analyze_uses_pooled_control(paired_c):
     assert st.approved("INTERPRETATION", 1)
 
 
-def test_next_round_refuses_a_paired_design(paired_c):
+def test_next_round_enters_the_new_path_for_a_paired_design(paired_c):
+    """C 짝 배치면 D는 새 경로(PAIRED_COMBO)로 들어간다(예전의 거부 대신). 여기서는 C 작기 전이라 새 경로 게이트가
+    멈추게 하는 것을 본다: D 입력 없음 → 새 경로의 입력 요구, D 입력 있음 → 새 경로 G0-1(INTERPRETATION v1 필요)."""
     from herb_ai.stage_d.pipeline import StageD
-    from tests.test_stage_d import _client
+    from tests.test_stage_d import DIN, _client
     d = StageD(paired_c.dir, paired_c.dir.parent / "c", _client(), actor="SIMULATED")
-    with pytest.raises(StageError, match="D 단계는 새 C 배치를 아직 받지 않는다"):
+    assert d._paired()
+    with pytest.raises(StageError, match="NEXT_ROUND v2에는 D 입력"):
         d.next_round()
+    with pytest.raises(StageError, match="INTERPRETATION"):
+        d.next_round(DIN)
+    with pytest.raises(StageError, match="REFERENCE_SAMPLE"):
+        d.next_round({**DIN, "intensity_reference": "REFERENCE_SAMPLE"})
+    assert not d._p("d/round2/next_round.json").exists()

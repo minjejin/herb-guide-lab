@@ -58,6 +58,8 @@ class MockLLMClient:
             return _rule_round_agent2(payload), {"model": None}
         if task == "draft_round_judgment":
             return _template_round_judgment(payload), {"model": None}
+        if task == "propose_combo_pairs":
+            return _rule_combo_pairs(payload), {"model": None}
         return ExtractionDraft(publication_answers=[], experiments=[]), {"model": None}
 
 
@@ -293,3 +295,46 @@ def _template_round_judgment(payload: dict):
             feedback_to_agent2=fb.get(j, "CHECK_MORE"),
             statement=text, cited_numbers=cited))
     return RoundJudgmentDraft(records=recs)
+
+
+def _rule_combo_pairs(payload: dict):
+    """새 경로 에이전트2 모의(결정론): 정보 쪽 순위표(예측 sd 큰 순) 1위와, 그것과 요인 집합이 다른 확정 쪽 순위표의 첫 후보를
+    쌍 하나로 낸다(Python 기본 쌍은 확정 쪽 1·2위라 다른 쌍이 되기 쉽다). 근거 ID는 켠 요인들의 허용 근거이고, 예상은
+    payload의 후보 예측 평균(합친 기준 자료 대비 Δlog)을 방향과 % 크기로 옮긴 것이다. 연구원 메모가 있으면 참고 자료로
+    읽었다는 답변을 단다. 하드 필터·방 규칙은 흉내 내지 않는다(검증은 Python이 한다)."""
+    from herb_ai.llm.schemas import ComboPairOut, ComboTrayOut, RoundAgent2Draft, RoundExpectationOut
+    allowed = set(payload.get("allowed_evidence_ids", []))
+    factors = payload.get("factors", {})
+    keys = sorted(payload.get("key_outcomes", []))
+    confirm = list(payload.get("ranking_confirm", []))
+    info = list(payload.get("ranking_info", []))
+    pairs = []
+    first = info[0] if info else (confirm[0] if confirm else None)
+    second = None
+    if first is not None:
+        second = next((c for c in confirm + info if set(c["factors_on"]) != set(first["factors_on"])), None)
+    if first is not None and second is not None:
+        trays = [first, second]
+        ev = sorted({e for c in trays for f in c["factors_on"] for e in factors.get(f, {}).get("evidence_ids", [])
+                     if e in allowed})
+        exps = []
+        for name, c in zip(("T1", "T2"), trays):
+            for k in keys:
+                m = (c.get("pred_log_delta") or {}).get(k)
+                if m is None:
+                    direction, pct = "NONE", None
+                else:
+                    direction = "UP" if m > _MOCK_DIRECTION_EPS else "DOWN" if m < -_MOCK_DIRECTION_EPS else "NONE"
+                    pct = round((math.exp(m) - 1) * 100, 1)
+                    if direction == "NONE":
+                        pct = None
+                exps.append(RoundExpectationOut(arm_id=name, outcome=k, direction=direction, magnitude_pct=pct,
+                                                evidence_ids=ev, rationale="모형 예측 평균의 방향을 옮겼다(모의 규칙).",
+                                                for_modifications=[]))
+        pairs.append(ComboPairOut(
+            trays=[ComboTrayOut(candidate_id=c["candidate_id"], factors_on=None) for c in trays],
+            rationale="정보 쪽 순위 첫 후보와 요인 집합이 다른 확정 쪽 후보를 함께 길러 본다(모의 규칙).",
+            evidence_ids=ev, expected=exps))
+    notes = (payload.get("researcher_notes") or "").strip()
+    reply = ("연구원 메모를 참고 자료로 읽었다. 쌍 초안은 Python 순위표에서만 골랐다(모의 규칙)." if notes else None)
+    return RoundAgent2Draft(modifications=[], expected=[], tray_pairs=pairs, note_reply=reply)

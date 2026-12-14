@@ -17,10 +17,13 @@
   python tools/make_stage_start.py --until B --project DEMO_B
   python tools/make_stage_start.py --until C --project DEMO_C
   python tools/make_stage_start.py --until D --project DEMO_D --variant V1
+  python tools/make_stage_start.py --until D --project DEMO_D_OLD --d-layout crossover   (옛 교차 설계 D 경로)
 
 --until B: A 단계 완료(TARGET v2 승인)          → B 단계 첫 명령은 round0-template
 --until C: B 단계 완료(TARGET v3 CONFIRM 승인)  → C 단계 첫 명령은 round1-template
 --until D: C 단계 완료(근거 DB v2 저장)          → D 단계 첫 명령은 d-template
+  C 1차수 배치는 기본이 짝 배치(PAIRED_SCREEN, 1차수 양식 그대로)이고 D는 새 경로(PAIRED_COMBO)로 간다.
+  `--d-layout crossover`를 주면 C를 옛 교차 설계(CROSSOVER)로 돌려 D가 옛 경로로 간다.
 종료 코드: 0 성공, 1 단계 진행 중 거부, 2 사용법 오류(이미 있는 프로젝트 등).
 """
 from __future__ import annotations
@@ -53,7 +56,7 @@ DEMO_NOTE = """이 프로젝트는 tools/make_stage_start.py로 만든 시연용
 - 가짜 논문 5편, 모의 LLM, 모의 연구원(SIMULATED, 모든 검수지 승인), 가상 재배 시설로 앞 단계를 자동으로 끝냈다.
 - 목적 양식은 시험용 도달 가능 양식(가정값)이다. 실제 연구원이 정한 값이 아니다.
 - 결과는 실제 연구 결과가 아니다. 실제 장비는 쓰지 않았다.
-만든 설정: 시작 단계 {until}, 가상 시설 정답 변형 {variant}, 가상 시설 시드 {seed}
+만든 설정: 시작 단계 {until}, 가상 시설 정답 변형 {variant}, 가상 시설 시드 {seed}, C 1차수 배치 {layout}
 """
 
 NEXT = {
@@ -106,8 +109,10 @@ def _cultivate(open_st, base_args: list[str], run_no: int | None, extra: list[st
     _approve(st, scope.lock_data(), "DATA_LOCK")
 
 
-def build(until: str, project: str, projects_dir: Path, corpus_dir: Path, variant: str, seed: int) -> StageD:
-    """프로젝트를 until 단계의 시작 직전까지 만든다. 거부되면 StageError."""
+def build(until: str, project: str, projects_dir: Path, corpus_dir: Path, variant: str, seed: int,
+          d_layout: str = "paired") -> StageD:
+    """프로젝트를 until 단계의 시작 직전까지 만든다. 거부되면 StageError.
+    d_layout: "paired"면 C를 1차수 양식의 짝 배치 그대로 돌리고(D 새 경로), "crossover"면 옛 교차 설계로 돌린다(D 옛 경로)."""
     pdir, cdir = projects_dir / project, corpus_dir / project
 
     def open_st() -> StageD:
@@ -149,8 +154,8 @@ def build(until: str, project: str, projects_dir: Path, corpus_dir: Path, varian
     # ---- C 단계: 1차수 설계 → 작기별 가상 재배 → 해석 → 근거 표 v2 → 근거 DB v2
     print("C 단계 진행 중(1차수 가상 재배)...")
     round1 = json.loads((templates / f"round1.{crop}.json").read_text(encoding="utf-8"))
-    # D 단계는 아직 짝 배치(PAIRED_SCREEN)를 받지 않는다. 그래서 이 시작점은 옛 교차 설계로 C를 돌린다
-    round1 = {**round1, "layout": "CROSSOVER", "max_runs": 4}
+    if d_layout == "crossover":       # 옛 D 경로를 시연할 때만 C를 옛 교차 설계로 돌린다(작기 수 4는 예시값)
+        round1 = {**round1, "layout": "CROSSOVER", "max_runs": 4}
     _approve(st, st.propose_round1(round1), "DESIGN")
     for run in open_st().design.runs:
         print(f"  C 작기 {run.run_no}")
@@ -173,6 +178,8 @@ def main(argv: list[str] | None = None) -> int:
                     help="가상 시설 정답 변형(가정값, 기본 V1). --until C·D에서 0차수부터 프로젝트에 고정된다")
     ap.add_argument("--seed", type=int, default=7,
                     help="가상 시설 시드(기본 7). 뒤 작기도 같은 --seed로 돌려야 한다")
+    ap.add_argument("--d-layout", default="paired", choices=["paired", "crossover"],
+                    help="C 1차수 배치(기본 paired: 짝 배치 → D 새 경로, crossover: 옛 교차 설계 → D 옛 경로)")
     ap.add_argument("--force", action="store_true", help="같은 이름의 프로젝트가 있으면 지우고 다시 만든다")
     a = ap.parse_args(argv)
 
@@ -186,13 +193,13 @@ def main(argv: list[str] | None = None) -> int:
         shutil.rmtree(pdir, ignore_errors=True)
         shutil.rmtree(cdir, ignore_errors=True)
     try:
-        build(a.until, a.project, projects_dir, corpus_dir, a.variant, a.seed)
+        build(a.until, a.project, projects_dir, corpus_dir, a.variant, a.seed, a.d_layout)
     except (StageError, ValueError, OSError) as e:
         print(f"중단: {e}", file=sys.stderr)
         return 1
     variant = (f"{a.variant}" if a.until != "B" else
                "아직 고정되지 않음(B 단계 첫 가상 재배에서 --truth-variant 값으로 고정, 생략하면 기본 정답)")
-    (pdir / "DEMO_README.txt").write_text(DEMO_NOTE.format(until=a.until, variant=variant, seed=a.seed),
+    (pdir / "DEMO_README.txt").write_text(DEMO_NOTE.format(until=a.until, variant=variant, seed=a.seed, layout=a.d_layout),
                                           encoding="utf-8")
     print(f"\n완료: {pdir} 는 {a.until} 단계 시작 직전 상태다(시연용, 모의 연구원 승인).")
     print("다음 명령:")

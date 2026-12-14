@@ -197,8 +197,10 @@ class StageDInput(_M):
     `factor_steps`(설정 간격, 장비 분해능)와 `safety_rules`(부작용 규칙)는 기본값이 없는 입력 데이터다.
     `combo`는 새 경로(PAIRED_COMBO) 설정이다. 키가 없는 옛 입력 파일은 기본값으로 읽는다.
     """
-    max_runs: int = Field(default=6, ge=2)                # D 작기 상한
-    max_rounds: int = Field(default=2, ge=1)              # D 차수 상한
+    # D 작기·차수 상한(옛 CROSSOVER 경로). None은 상한 없음이며 옛 경로는 받지 않는다(NEXT_ROUND v2에서 거부한다).
+    # 새 경로(PAIRED_COMBO)는 이 두 값을 쓰지 않고 `combo.max_runs`(None이면 상한 없음)를 쓴다
+    max_runs: int | None = Field(default=6, ge=2)
+    max_rounds: int | None = Field(default=2, ge=1)
     deadline: str | None = None                           # 납기(ISO 날짜). 없으면 납기 검사를 하지 않는다
     run_cycle_days: int = Field(default=57, ge=1)
     gcms_turnaround_days: int = Field(default=14, ge=0)
@@ -755,7 +757,17 @@ class RoundReport(_M):
     ledger_check: dict
     warnings: list[str]
     method_trace: list[str]
+    # 새 경로(PAIRED_COMBO)만: 누적 판정(정보용), 합친 기준 자료 구성, 가법 대비, M_P 추적. 옛 경로는 None이고
+    # 직렬화에서 빠진다(옛 보고서 해시가 그대로다)
+    combo: dict | None = None
     is_example: bool = True
+
+    @model_serializer(mode="wrap")
+    def _omit_empty_combo(self, handler):
+        d = handler(self)
+        if isinstance(d, dict) and self.combo is None:
+            d.pop("combo", None)
+        return d
 
 
 class RoundJudgmentRecord(_M):
@@ -920,5 +932,53 @@ class ComboStopEvaluation(_M):
     settings: dict[str, dict]
     rules: list[dict]
     requires_ack: list[str] = []
+    trace: list[str] = []
+    is_example: bool = True
+
+
+class ComboRoundProposal(_M):
+    """새 경로 NEXT_ROUND v(k) 산출물(`d/round{k}/next_round.json`, 명세 6장). 옛 `NextRoundProposal`과 파일 이름이
+    같고 C 설계 layout으로 구분한다. 판정·후보·순위·정지 권고·기본 트레이 쌍은 모두 Python이 계산한 값이다.
+
+    - discussion: 토의 회차 {revision(회차 번호), revise(--revise로 만들었는가), input(DiscussionInput),
+      input_hash, cumulative(앞 차수 승인분을 합친 include_factors·add_interaction), notes_note}
+    - reference: 합친 기준 자료 구성과 해시(DESIGN 승인 때 동결한다)
+    - acceptance_history: 작기별 판정(C 작기 판정 + 승인한 D 차수 판정). 확정 자격은 이것만으로 센다
+    - cumulative: 모든 작기를 합친 누적 판정(정보용) {처리 ID: {acceptance, desirability, ...}}
+    - default_pairs: 메타 옵션별 Python 기본 트레이 쌍("CONTINUE", "CONFIRM_ROUND:<처리 ID>")과 그 처리 칸(pair_arms).
+      기본 쌍의 새 처리는 이 산출물을 만들 때 처리 등록부에 등록한다(DESIGN 단계에서 등록하지 않는다)
+    - approved_assignment·approved_arms: 연구원이 검수지 edits.tray_assignment로 바꾼 트레이(승인 반영 때 채운다)
+    """
+    proposal_id: str
+    round_no: int = Field(ge=2)
+    path: Literal["PAIRED_COMBO"] = "PAIRED_COMBO"
+    d_input_hash: str
+    discussion: dict
+    factors: list[ComboFactor]
+    excluded_factors: list[dict] = []
+    search_space: SearchSpace | None
+    reference: ReferenceComposition
+    treatments_hash: str
+    acceptance_history: list[AcceptanceEntry]
+    cumulative: dict = {}
+    incumbent: dict
+    stop_eval: ComboStopEvaluation
+    gates: dict
+    budget: dict
+    enumeration: dict = {}
+    candidates: list[ComboCandidate] = []
+    ranking: dict[str, list[str]] = {}
+    additive: dict = {}
+    additivity: list[dict] = []
+    ledger_summary: dict = {}
+    agent3_feedback: dict = {}
+    agent2_pairs: list[dict] = []
+    agent2_note_reply: str | None = None
+    agent2_check: dict = {}
+    expected: list[RoundExpectation] = []
+    default_pairs: dict[str, list[TrayAssignment]] = {}
+    pair_arms: dict[str, list[RoundArm]] = {}
+    approved_assignment: list[TrayAssignment] | None = None
+    approved_arms: list[RoundArm] | None = None
     trace: list[str] = []
     is_example: bool = True

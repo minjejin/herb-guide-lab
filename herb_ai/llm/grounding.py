@@ -212,8 +212,9 @@ from typing import Callable as _Callable, Iterable as _Iterable
 
 from herb_ai.domain.round_d import RoundExpectation as _RoundExpectation
 
-# 대조군·현 최적·확인 대상은 에이전트2가 바꿀 수 없다(설계 7.1절 ARM_LOCKED)
-LOCKED_ROLES = frozenset({"CONTROL", "INCUMBENT", "CONFIRM_TARGET"})
+# 대조군·현 최적·확인 대상은 에이전트2가 바꿀 수 없다(설계 7.1절 ARM_LOCKED). 새 경로(PAIRED_COMBO)의 확정 후보
+# 다시 재배(REGROW)도 예측을 미리 등록하고 그대로 다시 기르는 트레이라 바꿀 수 없다. 새 조합(COMBO)은 잠그지 않는다
+LOCKED_ROLES = frozenset({"CONTROL", "INCUMBENT", "CONFIRM_TARGET", "REGROW"})
 
 # 하드 필터 이름(stage_d.space.FILTERS) → 에이전트2 사유 코드. 이미 사유 코드이면 그대로 둔다
 FILTER_REASON = {"RANGE": "OUT_OF_RANGE", "SETPOINTS": "OUT_OF_RANGE", "TRUST": "OUT_OF_TRUST_REGION",
@@ -526,3 +527,163 @@ def check_round_judgments(draft, python: dict[str, dict], allowed_ids: set[str],
         kept.append(r)
         seen.add(r.arm_id)
     return kept, removed
+
+
+# ---------------------------------------------------------------- 새 경로(PAIRED_COMBO) 조합 쌍 초안 검증
+# 명세 docs/decisions/stage_d_paired_combo.md 5·6장. 에이전트2는 순위표 밖 조합도 제안할 수 있지만 같은 필터를 통과해야
+# 하고 수치 예측은 Python이 다시 계산한다. 쌍 하나 = 트레이 두 개. 사유 코드:
+# - PAIR_SIZE(트레이가 두 개가 아님), MISSING_FIELD(트레이에 후보 ID와 요인 목록이 모두 없거나 둘 다 있음),
+#   UNKNOWN_CANDIDATE(순위표에 없는 후보 ID), UNKNOWN_FACTOR(요인 표에 없는 요인), FILTERED_CANDIDATE(하드 필터에 걸린
+#   후보), ALREADY_MEASURED(이미 잰 조합. 확정 후보 다시 재배 대상은 예외), SAME_SETTING(두 트레이가 같은 설정),
+#   ROOM_MISMATCH(같은 방 두 트레이의 방 단위 값이 다름), DUPLICATE_PAIR(같은 쌍을 두 번), TOO_MANY_PAIRS(상한 초과),
+#   EXPECTATION_NO_EVIDENCE·UNKNOWN_EVIDENCE(쌍 근거 ID), NUMBER_IN_RATIONALE(이유 문장에 숫자),
+#   하드 필터 사유(FILTER_REASON 값: OUT_OF_RANGE, SAFETY_RULE, RESOLUTION, TOO_CLOSE_TO_MEASURED 등)
+# - 예상 결과(쌍 안): UNKNOWN_ARM(T1·T2가 아님), UNKNOWN_OUTCOME, MISSING_FIELD, NON_FINITE, MAGNITUDE_OUT_OF_BOUNDS,
+#   DIRECTION_MAGNITUDE_MISMATCH, EXPECTATION_NO_EVIDENCE, UNKNOWN_EVIDENCE, NUMBER_IN_RATIONALE, DUPLICATE_EXPECTATION
+# - 연구원 메모 답변: NUMBER_IN_REPLY(답변에 숫자가 있으면 답변을 버린다. 수치는 Python 표에만 있다)
+COMBO_PAIR_CODES = (
+    "PAIR_SIZE", "MISSING_FIELD", "UNKNOWN_CANDIDATE", "UNKNOWN_FACTOR", "FILTERED_CANDIDATE", "ALREADY_MEASURED",
+    "SAME_SETTING", "ROOM_MISMATCH", "DUPLICATE_PAIR", "TOO_MANY_PAIRS", "EXPECTATION_NO_EVIDENCE",
+    "UNKNOWN_EVIDENCE", "NUMBER_IN_RATIONALE", "UNKNOWN_ARM", "UNKNOWN_OUTCOME", "NON_FINITE",
+    "MAGNITUDE_OUT_OF_BOUNDS", "DIRECTION_MAGNITUDE_MISMATCH", "DUPLICATE_EXPECTATION", "NUMBER_IN_REPLY",
+    *sorted(set(FILTER_REASON.values())))
+
+
+def _combo_expectation_problem(e, keys: set, allowed: set, known, max_pct: float) -> str | None:
+    if e.arm_id not in ("T1", "T2"):
+        return "UNKNOWN_ARM"
+    if e.outcome not in keys:
+        return "UNKNOWN_OUTCOME"
+    if e.direction is None:
+        return "MISSING_FIELD"
+    if e.magnitude_pct is not None and not _finite(e.magnitude_pct):
+        return "NON_FINITE"
+    if e.magnitude_pct is not None and abs(e.magnitude_pct) > max_pct:
+        return "MAGNITUDE_OUT_OF_BOUNDS"
+    if e.magnitude_pct is not None and not (
+            (e.direction == "UP" and e.magnitude_pct > 0) or (e.direction == "DOWN" and e.magnitude_pct < 0)
+            or (e.direction == "NONE" and abs(e.magnitude_pct) <= NONE_MAX_PCT)):
+        return "DIRECTION_MAGNITUDE_MISMATCH"
+    if not e.evidence_ids:
+        return "EXPECTATION_NO_EVIDENCE"
+    if any(x not in allowed for x in e.evidence_ids):
+        return "UNKNOWN_EVIDENCE"
+    if _has_number(e.rationale, known):
+        return "NUMBER_IN_RATIONALE"
+    return None
+
+
+def check_combo_pairs(draft, candidates: dict, factor_codes: _Iterable[str],
+                      resolve: _Callable[[list[str]], tuple[dict | None, str | None]],
+                      pair_problem: _Callable[[dict, dict], str | None], allowed_ids: set[str],
+                      key_outcomes: set[str], *, max_pairs: int = 3, max_pct: float = 300):
+    """새 경로 에이전트2 조합 쌍 초안 검증(명세 5·6장). 어긴 쌍은 버리고 사유 코드를 남긴다. AI 수치를 고쳐 쓰지 않는다.
+
+    candidates: {후보 ID: {"factors_on": [요인 코드], "filtered": 걸린 필터 이름 | None}}(Python 순위표·열거 결과).
+    factor_codes: 요인 표의 요인 코드(순서가 요인 표 순서다).
+    resolve(켜진 요인 코드 목록) → (설정값 전체 | None, 사유 코드 | None): Python이 요인 표로 설정값을 만들고 하드 필터·
+    이미 잰 조합을 검사한다(사유는 FILTER_REASON 값 또는 ALREADY_MEASURED). pair_problem(설정값 a, 설정값 b) →
+    "ROOM_MISMATCH..." | None(방 규칙). max_pairs(예시 3)·max_pct(예시 300 %)는 D 입력의 예시값을 넘긴다.
+
+    돌려주는 값: (pairs, reply, removed)
+    - pairs: [{ref("P0"…, 초안 순번), trays: [{candidate_id | None, factors_on, setpoints}], rationale, evidence_ids,
+               expected: [{ref, arm_id("T1"·"T2"), outcome, direction, magnitude_pct, evidence_ids, rationale}]}]
+    - reply: 연구원 메모 답변(숫자가 있으면 None)
+    - removed: [(ref, 사유 코드)](쌍 순번 → 쌍 안 예상 순번 "P0.X1" 순서, 답변은 "REPLY")"""
+    codes = list(dict.fromkeys(factor_codes))
+    allowed = set(allowed_ids)
+    keys = set(key_outcomes)
+    known = set(candidates) | set(codes) | allowed | keys | {"T1", "T2"}
+    pairs, removed, seen = [], [], set()
+    for i, p in enumerate(draft.tray_pairs or []):
+        ref = f"P{i}"
+        trays = list(p.trays or [])
+        code, out_trays = None, []
+        if len(trays) != 2:
+            code = "PAIR_SIZE"
+        for t in trays if code is None else []:
+            has_c, has_f = t.candidate_id is not None, t.factors_on is not None
+            if has_c == has_f:
+                code = "MISSING_FIELD"
+                break
+            if has_c:
+                c = candidates.get(t.candidate_id)
+                if c is None:
+                    code = "UNKNOWN_CANDIDATE"
+                    break
+                if c.get("filtered"):
+                    code = "FILTERED_CANDIDATE"
+                    break
+                on = list(c["factors_on"])
+            else:
+                bad = [f for f in t.factors_on if f not in codes]
+                if bad or not t.factors_on:
+                    code = "UNKNOWN_FACTOR"
+                    break
+                on = [f for f in codes if f in set(t.factors_on)]
+            sps, why = resolve(on)
+            if sps is None:
+                code = FILTER_REASON.get(why, why) or "FILTERED_CANDIDATE"
+                break
+            out_trays.append({"candidate_id": t.candidate_id, "factors_on": on, "setpoints": sps})
+        if code is None and out_trays[0]["factors_on"] == out_trays[1]["factors_on"]:
+            code = "SAME_SETTING"
+        if code is None:
+            room = pair_problem(out_trays[0]["setpoints"], out_trays[1]["setpoints"])
+            if room:
+                code = "ROOM_MISMATCH"
+        if code is None:
+            key = frozenset(tuple(t["factors_on"]) for t in out_trays)
+            if key in seen:
+                code = "DUPLICATE_PAIR"
+        if code is None and not p.evidence_ids:
+            code = "EXPECTATION_NO_EVIDENCE"
+        if code is None and any(x not in allowed for x in p.evidence_ids):
+            code = "UNKNOWN_EVIDENCE"
+        if code is None and _has_number(p.rationale, known):
+            code = "NUMBER_IN_RATIONALE"
+        if code is None and len(pairs) >= max(0, int(max_pairs)):
+            code = "TOO_MANY_PAIRS"
+        if code is not None:
+            removed.append((ref, code))
+            continue
+        seen.add(frozenset(tuple(t["factors_on"]) for t in out_trays))
+        exps, eseen = [], set()
+        for j, e in enumerate(p.expected or []):
+            eref = f"{ref}.X{j}"
+            c = _combo_expectation_problem(e, keys, allowed, known, max_pct)
+            if c is None and (e.arm_id, e.outcome) in eseen:
+                c = "DUPLICATE_EXPECTATION"
+            if c is not None:
+                removed.append((eref, c))
+                continue
+            eseen.add((e.arm_id, e.outcome))
+            exps.append({"ref": eref, "arm_id": e.arm_id, "outcome": e.outcome, "direction": e.direction,
+                         "magnitude_pct": None if e.magnitude_pct is None else float(e.magnitude_pct),
+                         "evidence_ids": list(e.evidence_ids), "rationale": e.rationale or ""})
+        pairs.append({"ref": ref, "trays": out_trays, "rationale": p.rationale or "",
+                      "evidence_ids": list(p.evidence_ids), "expected": exps})
+    reply = draft.note_reply
+    if reply is not None and _has_number(reply, known):
+        removed.append(("REPLY", "NUMBER_IN_REPLY"))
+        reply = None
+    return pairs, reply, removed
+
+
+def register_combo_expectations(expectations, tray_treatment: dict[str, str | None],
+                                arm_of_treatment: dict[str, str]) -> list[_RoundExpectation]:
+    """새 경로 에이전트2 예상 결과의 등록 상태(DESIGN v(k+1), 명세 7장).
+
+    expectations의 arm_id는 쌍 트레이 ID(`A2-R{k}-P{i}-T{j}`)다. tray_treatment: {쌍 트레이 ID: 그 설정의 처리 ID}
+    (처리 등록부에 없으면 None), arm_of_treatment: {처리 ID: 이번 차수 설계의 처리 칸 ID}.
+    그 트레이 설정이 이번 차수에 실제로 놓인 처리(새 조합 COMBO, 확정 후보 다시 재배 REGROW 모두)와 같으면 REGISTERED이고
+    treatment_id·arm_id를 설계 값으로 채운다. 다르면 NOT_SCORED_CONDITION_MISMATCH(등록만 하고 채점하지 않는다)."""
+    out = []
+    for raw in expectations:
+        e = _RoundExpectation.model_validate(raw)
+        tid = tray_treatment.get(e.arm_id)
+        arm = arm_of_treatment.get(tid) if tid else None
+        out.append(_RoundExpectation.model_validate({
+            **e.model_dump(), "treatment_id": tid if arm else e.treatment_id, "arm_id": arm or e.arm_id,
+            "status": "REGISTERED" if arm else "NOT_SCORED_CONDITION_MISMATCH"}))
+    return out

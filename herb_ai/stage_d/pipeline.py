@@ -12,6 +12,10 @@
 design_review_id까지 확인한다. D 범위에서 산출물을 계산할 수 없으면 승인은 없는 것으로 본다(실패하면 닫는다).
 에이전트 호출은 `slots`를 거쳐서만 한다(11장 #27). 판정·수준·배치·정지 판단은 모두 Python이 한다.
 0차수·C 파일과 A·B·C 승인은 건드리지 않는다. 계수·임계값·횟수·기간은 모두 예시값이다(`StageDInput`).
+
+경로 선택(docs/decisions/stage_d_paired_combo.md 1장): C 설계 layout이 PAIRED_SCREEN이면 새 경로(PAIRED_COMBO,
+작기 단위 조합 토의 반복)다. 새 경로 메서드는 `combo_flow.ComboFlowMixin`에 있고, 아래 공개 메서드와 검수 훅은
+`_paired()`로 위임한다. CROSSOVER(또는 layout 키가 없는 옛 설계)면 이 파일의 옛 경로 그대로다.
 """
 from __future__ import annotations
 
@@ -25,7 +29,7 @@ from pathlib import Path
 from herb_ai.core.composition import is_detected
 from herb_ai.core.hashing import canonical_json, content_hash
 from herb_ai.domain.round0 import GcmsRow, HarvestRow, MeasurementProtocol, Round0Input, Round0Plan
-from herb_ai.domain.round1 import Round1Report
+from herb_ai.domain.round1 import CONTROL_ARM as C_CONTROL_ARM, Round1Report
 from herb_ai.domain.round_d import (
     AROMA_DISTANCE, DESIRABILITY, FRESH_WEIGHT, INTENSITY, AcceptanceEntry, DRun, HandoffE, LedgerPrediction,
     NextRoundProposal, RoundArm, RoundDesign, RoundModification, RoundReport, SafetyRule, SearchSpace, StageDInput,
@@ -45,6 +49,7 @@ from herb_ai.stage_d import space as sp
 from herb_ai.stage_d import stats
 from herb_ai.stage_d import stop_rule as sr
 from herb_ai.stage_d import surrogate as sg
+from herb_ai.stage_d.combo_flow import ComboFlowMixin
 from herb_ai.stage_d.ledger import Ledger, calibration, predictions_hash
 
 CONTROL_ID = "TRT001"                         # 처리 등록부의 대조군 ID(설계 3.1절)
@@ -282,7 +287,7 @@ class DRunScope(_RelockMixin, RunScope):
 
 # ---------------------------------------------------------------- D 단계
 
-class StageD(StageC):
+class StageD(ComboFlowMixin, StageC):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self._memo: dict | None = None
@@ -327,10 +332,13 @@ class StageD(StageC):
     def _reg_map(self) -> dict[str, TreatmentRecord]:
         return {r.treatment_id: r for r in self._registry()}
 
-    def _proposal(self, k: int) -> NextRoundProposal:
+    def _proposal(self, k: int):
+        """차수 k의 다음 행동 제안. 옛 경로는 `NextRoundProposal`, 새 경로는 `ComboRoundProposal`."""
         d = self._read(_rp(k, "next_round"))
         if d is None:
             raise StageError(f"{k}차수 다음 행동 제안(next_round.json)이 없다")
+        if self._paired():
+            return self._combo_proposal_model(d)
         return NextRoundProposal.model_validate(d)
 
     def _snapshot_d(self, k: int) -> SurrogateSnapshot | None:
@@ -606,7 +614,7 @@ class StageD(StageC):
         arms = {a.arm_id: a for a in design.arms}
         reg = self._reg_map()
         base_sp = self._base_setpoints()
-        space = self._space()
+        space = self._proposal(k).search_space if self._paired() else self._space()
         shelf_sp, label = {}, []
         for shelf, arm_id in drun.shelf_arms.items():
             arm = arms[arm_id]
@@ -617,7 +625,10 @@ class StageD(StageC):
             sp_ = {k_: float(v) for k_, v in arm.setpoints.items()}
             if not _same_setpoints(sp_, rec.setpoints):
                 raise StageError(f"작기 {run_no} {arm_id}: 처리 등록부의 {arm.treatment_id} 설정값이 승인된 설계와 다르다")
-            self._check_point(sp_, space, inp, base_sp, tank, f"작기 {run_no} {arm_id}")
+            if self._paired():
+                self._combo_check_point(sp_, space, inp, base_sp, tank, f"작기 {run_no} {arm_id}")
+            else:
+                self._check_point(sp_, space, inp, base_sp, tank, f"작기 {run_no} {arm_id}")
             diff = {k_: v for k_, v in sp_.items() if abs(v - base_sp[k_]) > 1e-9 * max(1.0, abs(base_sp[k_]))}
             if arm.role != "CONTROL" and diff:
                 shelf_sp[shelf] = diff
@@ -641,13 +652,20 @@ class StageD(StageC):
             raise StageError(f"{what}: 하드 필터 {hits}에 걸린다: {details}")
 
     def _shelf_treatments(self, run_no: int) -> dict[str, str]:
-        """선반 ID → 처리 ID(C·D 작기 모두)."""
+        """선반 ID → 처리 ID(C·D 작기 모두). C 작기는 `shelf_arms` 하나로 읽는다(교차·짝 배치 공통):
+        대조(CTL) 트레이는 TRT001, 조건 ID 트레이는 처리 등록부의 그 C 조건(C_CONDITION) 처리다."""
         if self._is_c_run(run_no):
             run = next(r for r in self.design.runs if r.run_no == run_no)
             by_cond = {r.c_condition_id: r.treatment_id for r in self._registry() if r.c_condition_id}
-            if run.condition_id not in by_cond:
-                raise StageError(f"처리 등록부에 C 조건 {run.condition_id}의 처리가 없다")
-            return {run.treatment_shelf: by_cond[run.condition_id], run.control_shelf: CONTROL_ID}
+            out = {}
+            for shelf, arm in run.shelf_arms.items():
+                if arm == C_CONTROL_ARM:
+                    out[shelf] = CONTROL_ID
+                elif arm in by_cond:
+                    out[shelf] = by_cond[arm]
+                else:
+                    raise StageError(f"처리 등록부에 C 조건 {arm}의 처리가 없다")
+            return out
         drun = next((r for r in self._all_d_runs() if r.run_no == run_no), None)
         if drun is None:
             raise StageError(f"작기 {run_no}가 C·D 설계에 없다")
@@ -675,7 +693,13 @@ class StageD(StageC):
             snap = scope._snapshot(rec)
         except StageError as e:
             raise StageError(f"작기 {run_no}: {e}") from None
-        plan = scope.plan
+        return self._rows_from_snapshot(scope.plan, snap, run_no, self._round_of_run(run_no),
+                                        self._shelf_treatments(run_no))
+
+    def _rows_from_snapshot(self, plan: Round0Plan, snap: dict, run_no: int, rnd: int,
+                            tids: dict[str, str]) -> list[dict]:
+        """잠금 사본 하나 → 식물별 행. tids: 선반 ID → 처리 ID. 새 경로는 0차수 잠금 사본(run_no 0, 두 선반 모두
+        대조군 TRT001)도 이 함수로 읽는다."""
         bundle = snap["bundle"]
         h = [HarvestRow.model_validate(x) for x in snap["rows"]["h"]]
         g = [GcmsRow.model_validate(x) for x in snap["rows"]["g"]]
@@ -697,8 +721,6 @@ class StageD(StageC):
             if is_detected(x.conc, x.lod):
                 detected.setdefault(x.plant_id, set()).add(cid)
         shelf_of = {p.plant_id: p.shelf_id for p in plan.plants}
-        tids = self._shelf_treatments(run_no)
-        rnd = self._round_of_run(run_no)
         rows = []
         for x in h:
             if x.plant_id in excl:
@@ -756,18 +778,20 @@ class StageD(StageC):
 
     # ------------------------------------------------------------ 13. NEXT_ROUND
     @_command
-    def next_round(self, inp: StageDInput | dict | None = None) -> Path:
-        """NEXT_ROUND v(k) 검수지(설계 12.4절). k = 2면 inp(D 입력)가 필요하다(이미 있으면 생략 가능)."""
+    def next_round(self, inp: StageDInput | dict | None = None, revise: bool = False) -> Path:
+        """NEXT_ROUND v(k) 검수지(설계 12.4절). k = 2면 inp(D 입력)가 필요하다(이미 있으면 생략 가능).
+        C 설계가 짝 배치(PAIRED_SCREEN)면 새 경로(`_combo_next_round`)다. revise는 새 경로의 토의 회차
+        (`d/round{k}/discussion/input.json`을 읽어 다시 계산)이며 옛 경로에서는 받지 않는다."""
+        if self._paired():
+            return self._combo_next_round(inp, revise=revise)
+        if revise:
+            raise StageError("--revise(토의 회차)는 새 경로(C 짝 배치)에서만 쓴다")
         k = self._current_round()
         nr = self.approved("NEXT_ROUND", k)
         if nr is not None and nr.meta_option in TERMINAL_OPTIONS:
             raise StageError(f"NEXT_ROUND v{k}가 {nr.meta_option}으로 승인되어 D가 끝났다(handoff·stop-report)")
         if self._started_runs_d(k):
             raise StageError(f"{k}차수 작기를 시작한 뒤에는 NEXT_ROUND v{k}를 다시 만들 수 없다")
-        c_design = self._read("round1_design.json")
-        if c_design and c_design.get("round1_input", {}).get("layout", "CROSSOVER") == "PAIRED_SCREEN":
-            # 짝 배치 C 결과(합친 기준 자료)를 D가 해석하는 방식은 아직 설계하지 않았다(사용자와 다음 작업에서 정한다)
-            raise StageError("D 단계는 새 C 배치를 아직 받지 않는다(다음 작업에서 사용자와 설계)")
         self._guard_later(k, f"NEXT_ROUND v{k}")
         new_input = False
         if k == 2 and inp is not None:
@@ -782,6 +806,9 @@ class StageD(StageC):
             raise StageError("D 입력은 NEXT_ROUND v2에서만 넣는다")
         else:
             inp = self.d_input()
+        if inp.max_runs is None or inp.max_rounds is None:
+            raise StageError("옛 경로(C 교차 배치)는 D 작기·차수 상한(max_runs·max_rounds)이 필요하다. 상한 없음(None)은 "
+                             "새 경로(C 짝 배치)에서만 쓴다")
         form = self.form
         # G0-1: 앞 승인 사슬(실패하면 검수지를 만들지 않는다)
         t3 = self._require("TARGET", 3)
@@ -800,6 +827,9 @@ class StageD(StageC):
         # G0-6: 강도 기준점
         if inp.intensity_reference == "REFERENCE_SAMPLE":
             raise StageError("G0-6: 강도 기준점이 기준 시료인데 기준 시료 총함량 입력이 없다")
+        if inp.intensity_reference == "POOLED_REFERENCE":
+            raise StageError("G0-6: 합친 기준 자료(POOLED_REFERENCE)는 새 경로(C 짝 배치) 전용이다. 옛 경로는 같은 차수 "
+                             "대조군(SAME_ROUND_CONTROL)을 쓴다")
         if form.target_aroma.target_type != "COMPONENT_SPEC":
             raise StageError("G0-6: 목표가 성분 사양(COMPONENT_SPEC)이 아니면 같은 차수 대조군을 강도 기준점으로 쓸 수 없다")
         # G0-2·G-k: 작기 잠금, 열린 이상 사건, 원장(정지 규칙 0: 검수지를 만들지 않는다)
@@ -1176,7 +1206,10 @@ class StageD(StageC):
     # ------------------------------------------------------------ 13. NEXT_ROUND 수정 반영
     def _apply_next_round_edits(self, k: int, edits: dict, reviewer: str) -> str:
         """수정안 채택·직접 수정(7.1절). 합친 점을 하드 필터로 다시 검사하고 같은 스냅숏으로 다시 채점한 뒤 등록부와
-        next_round.json을 다시 쓴다. 실패하면 쓰기 전에 StageError(직전 결과 유지)."""
+        next_round.json을 다시 쓴다. 실패하면 쓰기 전에 StageError(직전 결과 유지). 새 경로는 트레이 배정
+        (`_combo_apply_tray_assignment`)이다."""
+        if self._paired():
+            return self._combo_apply_tray_assignment(k, edits, reviewer)
         prop = self._proposal(k)
         snap = self._snapshot_d(k)
         space = prop.search_space
@@ -1319,6 +1352,8 @@ class StageD(StageC):
         """NEXT_ROUND v(k)가 CONTINUE·CONFIRM_ROUND로 승인된 뒤 DESIGN v(k+1) 검수지(배치·측정 계획·사전 등록·
         원장 예측·등록 예상 결과). 지금 NEXT_ROUND 승인으로 만든 DESIGN v(k+1)이 이미 승인되어 있으면 다시 만들지 않고
         그 검수지를 돌려준다(다시 만들면 승인이 무효가 되고 원장에 새 순번 예측이 쌓인다). 다시 만들려면 redo=True."""
+        if self._paired():
+            return self._combo_propose_design(redo)
         k = self._current_round()
         nr = self._require("NEXT_ROUND", k)
         if nr.meta_option not in CONTINUE_OPTIONS:
@@ -1370,6 +1405,8 @@ class StageD(StageC):
         except ValueError as e:
             raise StageError(f"배치를 만들 수 없다: {e}") from None
         started = sum(len(self._started_runs_d(j)) for j in range(2, k))
+        if inp.max_runs is None:
+            raise StageError("옛 경로는 D 작기 상한(max_runs)이 필요하다(None은 새 경로 전용)")
         if started + len(runs) > inp.max_runs:
             raise StageError(f"D 작기 상한 {inp.max_runs}(예시)을 넘는다: 시작 {started} + 이번 {len(runs)}")
         splan = layout.sample_plan(runs, protocol.gcms_plants_per_shelf)
@@ -1473,7 +1510,10 @@ class StageD(StageC):
     # ------------------------------------------------------------ 14. INTERPRETATION v(k)
     @_command
     def analyze_round(self) -> Path:
-        """원장 검증 → 측정 모형 판정(analysis.analyze_round) → 에이전트3 → INTERPRETATION v(k) 검수지."""
+        """원장 검증 → 측정 모형 판정(analysis.analyze_round) → 에이전트3 → INTERPRETATION v(k) 검수지.
+        새 경로는 `_combo_analyze_round`(M_P 작기별·누적 판정)다."""
+        if self._paired():
+            return self._combo_analyze_round()
         k = self._current_round()
         self._guard_later(k, f"{k}차수 보고서·INTERPRETATION v{k}")
         nr = self._require("NEXT_ROUND", k)
@@ -1561,6 +1601,8 @@ class StageD(StageC):
 
     def _recheck_choice(self, k: int, nr) -> dict:
         """승인된 NEXT_ROUND v(k)의 선택을 지금 next_round.json의 정지 평가로 다시 검사한다(8.6절, 실패하면 닫는다)."""
+        if self._paired():
+            return self._combo_recheck_choice(k, nr)
         try:
             return sr.check_choice(self._proposal(k).stop_eval, nr.meta_option, nr.meta_target, nr.reason,
                                    nr.flag_acks or [])
@@ -1570,6 +1612,8 @@ class StageD(StageC):
 
     def _deadline_problem(self, k: int, option: str | None) -> str | None:
         """다음 차수의 시료 상한과 오늘 기준 납기 조건을 다시 검사한다(3.5·8.6절)."""
+        if self._paired():
+            return self._combo_deadline_problem(k, option)
         ev = self._proposal(k).stop_eval
         b = ev.budget or {}
         if option not in CONTINUE_OPTIONS:
@@ -1598,7 +1642,9 @@ class StageD(StageC):
 
     @_command
     def handoff(self) -> Path:
-        """FINALIZE 승인 뒤 E 단계로 넘기는 것(`d/handoff_e.json`, 8.7절)."""
+        """FINALIZE 승인 뒤 E 단계로 넘기는 것(`d/handoff_e.json`, 8.7절). 새 경로는 `_combo_handoff`."""
+        if self._paired():
+            return self._combo_handoff()
         k, nr, choice = self._terminal(("FINALIZE",), "d/handoff_e.json")
         prop = self._proposal(k)
         inp = self.d_input()
@@ -1658,6 +1704,8 @@ class StageD(StageC):
     @_command
     def stop_report(self) -> Path:
         """STOP이면 `d/stop_report.json`(생장 가이드 없음, 명세 B11), ADJUST_TARGET이면 `d/adjust_target.json`."""
+        if self._paired():
+            return self._combo_stop_report()
         name = "d/adjust_target.json" if self._decided_option() == "ADJUST_TARGET" else "d/stop_report.json"
         k, nr, choice = self._terminal(("STOP", "ADJUST_TARGET"), name)
         prop = self._proposal(k)
@@ -1738,7 +1786,10 @@ class StageD(StageC):
         return content_hash(body)
 
     def _next_round_artifact(self, k: int) -> dict:
-        """NEXT_ROUND v(k) 검수 대상(9.1절)."""
+        """NEXT_ROUND v(k) 검수 대상(9.1절). 새 경로는 대리 모델·소급 판정 대신 토의 회차(마지막 회차와 회차 목록 해시)를
+        넣는다(`_combo_next_round_artifact`)."""
+        if self._paired():
+            return self._combo_next_round_artifact(k)
         prev = self._require("INTERPRETATION", 1 if k == 2 else k - 1)
         if k >= 3:
             nr_prev = self._require("NEXT_ROUND", k - 1)
@@ -1844,6 +1895,9 @@ class StageD(StageC):
             if done:
                 raise StageError(f"D 종료 산출물 {sorted(done)}을 만든 뒤에는 NEXT_ROUND v{version}를 다시 결정할 수 없다"
                                  "(모순되는 종료 산출물이 함께 남는다)")
+            if self._paired():
+                self._combo_check_next_round(version, sheet, edits, decision)
+                return super()._check_sheet(kind, version, sheet)
             if set(edits) - set(EDIT_KEYS):
                 raise StageError(f"NEXT_ROUND에서 고칠 수 있는 항목은 {EDIT_KEYS}뿐이다")
             for rows in edits.values():
@@ -1957,9 +2011,16 @@ class StageD(StageC):
             inp = self.d_input()
             started = sum(len(self._started_runs_d(j)) for j in range(2, k))
             designed = sum(1 for j in range(2, k) if has and self.approved("DESIGN", j + 1))
-            d["remaining"] = {"runs": inp.max_runs - started, "rounds": inp.max_rounds - designed}
+            if self._paired():
+                cap = inp.combo.max_runs          # 새 경로는 combo.max_runs만 쓴다(None이면 상한 없음)
+                d["remaining"] = {"runs": None if cap is None else cap - started, "rounds": None}
+            else:
+                d["remaining"] = {"runs": None if inp.max_runs is None else inp.max_runs - started,
+                                  "rounds": None if inp.max_rounds is None else inp.max_rounds - designed}
             if inp.gcms_samples_max is not None:
                 d["remaining"]["gcms_samples"] = inp.gcms_samples_max - started * self._gcms_per_run()
+        if self._paired() and self._p(_rp(2, "next_round")).exists():
+            d["combo"] = self._combo_status(k - 1, has)
         terminal = self._terminal_files()
         if terminal:
             d["terminal"] = {name: {"next_round_review_id": rid, "current": self._terminal_current(name, rid)}

@@ -6,6 +6,8 @@
 - `agent2_round`: 에이전트2(슬롯 S18). 차수마다 1회, NEXT_ROUND v(k) 검수지를 만들기 직전에 부른다.
   CONTINUE가 허용 옵션에 있을 때만 부르는 것은 호출하는 쪽(pipeline)이 정한다.
 - `agent3_round`: 에이전트3(슬롯 S11). INTERPRETATION v(k) 검수지를 만들기 직전에 부른다.
+- `agent2_combo`: 새 경로(PAIRED_COMBO) 에이전트2(슬롯 S18) 조합 쌍 초안과 연구원 메모 답변. NEXT_ROUND v(k) 토의 회차마다
+  부른다. 연구원 메모는 지시가 아니라 참고 데이터로 넘긴다.
 - 실패(LLM 호출 오류, 검증 뒤 전부 제거, 빈 초안)는 예외가 아니라 빈 결과와 `check["status"] == "NO_DRAFT"`,
   `check["reason"]`으로 돌려준다. 흐름은 "초안 없음"으로 계속된다(명세 H10, 결정론 후보·Python 값 그대로).
 - AI가 낸 문자열은 실행하지 않는다. 수치는 grounding의 검증과 6.2절 하드 필터(`point_checker`)가 검사한다.
@@ -14,16 +16,18 @@ from __future__ import annotations
 
 from typing import Callable, Iterable
 
-from herb_ai.agents.agent2_decision import propose_round_modifications
+from herb_ai.agents.agent2_decision import propose_combo_pairs, propose_round_modifications
 from herb_ai.agents.agent3_analysis import draft_round_judgments
 from herb_ai.domain.purpose import PurposeForm
 from herb_ai.domain.round1 import FactorVariable
 from herb_ai.domain.round_d import RoundArm, SearchSpace, StageDInput, TrustBox
-from herb_ai.llm.grounding import FILTER_REASON, LOCKED_ROLES, register_round_expectations
+from herb_ai.llm.grounding import (
+    COMBO_PAIR_CODES, FILTER_REASON, LOCKED_ROLES, register_combo_expectations, register_round_expectations,
+)
 from herb_ai.stage_d.space import point_blocks, room_keys
 
-__all__ = ["FILTER_REASON", "agent2_round", "agent3_round", "judgment_inputs", "point_checker",
-           "register_expectations", "room_factor_codes", "slot_table"]
+__all__ = ["COMBO_PAIR_CODES", "FILTER_REASON", "agent2_combo", "agent2_round", "agent3_round", "judgment_inputs",
+           "point_checker", "register_combo_expectations", "register_expectations", "room_factor_codes", "slot_table"]
 
 # 에이전트2 예상 결과의 등록 상태(DESIGN v(k+1), 설계 7.1절). pipeline은 이 이름으로 쓴다
 register_expectations = register_round_expectations
@@ -54,6 +58,20 @@ def agent2_round(context: dict, slots: dict, allowed_ids: Iterable[str], key_out
         round_no=round_no, max_mods=max_mods, max_pct=max_pct)
     check = _status({**check, "slot_id": "S18", "source_key": source_key}, len(mods) + len(exps))
     return mods, exps, check, prov
+
+
+def agent2_combo(context: dict, candidates: dict, factor_codes: list[str], resolve: Callable,
+                 pair_problem: Callable, allowed_ids: Iterable[str], key_outcomes: Iterable[str], client, round_no: int,
+                 revision: int, *, max_pairs: int = 3, max_pct: float = 300):
+    """새 경로 에이전트2 조합 쌍 초안(명세 6장). 출처 키 `round{k}:agent2:r{회차}`(토의 회차마다 따로 기록한다).
+    돌려주는 값: (pairs, expectations, reply, check, Provenance | None). check에 status(VALIDATED | NO_DRAFT)·reason·
+    slot_id·source_key를 더한다. 쌍이 없어도 답변이 있으면 VALIDATED다."""
+    source_key = f"round{round_no}:agent2:r{revision:02d}"
+    pairs, exps, reply, check, prov = propose_combo_pairs(
+        context, candidates, factor_codes, resolve, pair_problem, set(allowed_ids), set(key_outcomes), client,
+        source_key, round_no=round_no, max_pairs=max_pairs, max_pct=max_pct)
+    check = _status({**check, "slot_id": "S18", "source_key": source_key}, len(pairs) + (1 if reply else 0))
+    return pairs, exps, reply, check, prov
 
 
 def agent3_round(report, allowed_ids: Iterable[str], numbers: dict[str, float], python: dict[str, dict], client, *,

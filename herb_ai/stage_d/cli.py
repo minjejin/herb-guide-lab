@@ -4,6 +4,9 @@
 - 차수 k의 순서: `next-round`(NEXT_ROUND v(k) 검수지) → 검수 → `design`(DESIGN v(k+1) 검수지) → 검수(원장 예측 등록)
   → 작기마다 재배·측정·`lock-data` → 검수 → `analyze`(INTERPRETATION v(k) 검수지) → 검수 → 다음 `next-round`.
 - 2차수 `next-round`에는 D 입력이 필요하다(`d-template`로 초안을 만들어 고친 뒤 `--file`로 넣는다).
+- C 설계가 짝 배치(PAIRED_SCREEN)면 새 경로(PAIRED_COMBO, 차수 하나 = 작기 하나)다. 토의 회차는
+  `d/round<k>/discussion/input.json`(notes·include_factors·fix_factors·add_interaction)을 쓰고 `next-round --revise`로
+  다시 계산한다(회차 수 상한 없음). 트레이 배정은 검수지 edits.tray_assignment에 쓴다. 옛 경로는 --revise를 받지 않는다.
 - 다음 행동(meta_option·meta_target·flag_acks)과 수정 항목(edits)은 명령 인자가 아니라 검수지 파일
   (`reviews/NEXT_ROUND_v<k>.json`)에 쓴다. `review-apply --kind NEXT_ROUND --version <k>`가 그것을 읽어 기록한다.
 - 작기 단위 명령(export-config·import-measurements·lock-data)은 `--run n`으로 C·D 작기를 모두 찾는다.
@@ -64,6 +67,8 @@ def _parser() -> argparse.ArgumentParser:
                     help="해석 승인 뒤 재잠금(lock-data)·측정 자료 재등록(import-measurements). 사유(--reason)가 "
                          "필요하고 하류 승인은 STALE이 된다")
     ap.add_argument("--reason", help="--force-relock의 사유")
+    ap.add_argument("--revise", action="store_true",
+                    help="새 경로 토의 회차(next-round): d/round<k>/discussion/input.json을 읽어 다시 계산한다")
     ap.add_argument("--redo", action="store_true", help="승인된 DESIGN을 다시 만든다(design). 승인이 무효가 된다")
     ap.add_argument("--overwrite", action="store_true", help="이미 있는 D 입력 초안을 덮어쓴다(d-template)")
     ap.add_argument("--kind", choices=KINDS, help="검수 종류(review-apply)")
@@ -135,6 +140,8 @@ def main(argv: list[str] | None = None) -> int:
         if not pdir.is_dir():
             # D는 A·B·C를 거친 프로젝트에서만 쓴다. 없는 프로젝트에 빈 폴더를 만들지 않는다(StageA 생성자는 폴더를 만든다)
             raise StageError(f"프로젝트 폴더가 없다: {pdir}(D 단계는 C 단계를 마친 프로젝트에서 쓴다)")
+        if a.revise and a.command != "next-round":
+            raise StageError("--revise는 next-round에만 쓴다")
         if a.command == "d-template":
             return _template(pdir, a.crop, a.overwrite)
         client = make_client(a.mode) if a.command in LLM_COMMANDS else None
@@ -145,7 +152,7 @@ def main(argv: list[str] | None = None) -> int:
             _run_command(st, a)
         elif a.command == "next-round":
             inp = json.loads(Path(a.file).read_text(encoding="utf-8")) if a.file else None
-            print(st.next_round(inp))
+            print(st.next_round(inp, revise=a.revise))
         elif a.command == "design":
             print(st.propose_design(redo=a.redo))
         elif a.command == "analyze":
