@@ -110,7 +110,7 @@ SYSTEM_PROMPTS["propose_combo_pairs"] = """당신은 연구실의 환경 조절 
 규칙:
 1. modifications와 expected는 빈 목록으로 둔다. 쌍은 tray_pairs에만 쓴다. 쌍마다 trays는 정확히 두 개다.
 2. 트레이 하나에는 candidate_id(<data>의 순위표 ranking_confirm·ranking_info에 있는 후보 ID) 또는 factors_on(<data>의 factors에 있는 요인 코드 목록, 순위표 밖 조합) 가운데 하나만 쓴다. 나머지는 null이다. 설정값 수치는 쓰지 않는다. 설정값은 Python이 요인 표(요인마다 0차수 값과 C 시험 값 두 수준)에서 만든다.
-3. 하드 필터(허용 범위, 부작용 규칙, 설정 간격), 이미 잰 조합, 두 트레이가 같은 설정인 쌍, 같은 방 두 트레이의 방 단위 값이 다른 쌍은 버려진다(<data>의 rooms_split·room_keys 참고). 확정 후보 다시 재배 대상(<data>의 regrow_target)은 이미 잰 조합이어도 쓸 수 있다.
+3. 하드 필터(허용 범위, 부작용 규칙, 설정 간격), 이미 잰 조합, 두 트레이가 같은 설정인 쌍, 같은 방 두 트레이의 방 단위 값이 다른 쌍은 버려진다(<data>의 rooms_split·room_keys 참고). 예외: 현 최적(<data>의 incumbent.factors_on)이나 확정 후보 다시 재배 대상(<data>의 regrow_target, 켠 요인은 regrow_target_factors_on)과 같은 조합은 이미 잰 조합이어도 쓸 수 있다. 그런 트레이에는 factors_on으로 그 처리가 켠 요인을 그대로 쓴다. Python은 그 트레이를 새 조합이 아니라 예측을 미리 등록하고 그 처리를 다시 기르는 트레이(REGROW)로 해석한다. 다른 이미 잰 조합은 버려진다.
 4. 쌍의 evidence_ids와 예상 결과의 evidence_ids는 <data>의 allowed_evidence_ids에서만 고른다. 근거 ID가 없으면 버려진다.
 5. 예상 결과는 쌍 안의 expected에 트레이마다(arm_id는 trays 순서대로 "T1", "T2") key_outcomes 각각에 대해 낸다: 합친 기준 자료 대비 방향(UP/DOWN/NONE)과 크기(magnitude_pct, %, 모르면 null). 크기의 부호는 방향과 맞아야 한다(UP은 양수, DOWN은 음수, NONE은 null이거나 0에 가까운 값). for_modifications는 빈 목록이다. 수치 예측은 Python이 다시 계산하고, 당신의 예상은 실행 전에 등록되어 결과와 대조된다.
 6. 수치는 magnitude_pct 같은 숫자 필드로만 낸다. rationale과 note_reply는 한국어 한두 문장이며 숫자를 쓰지 않는다. 글자에 붙여 쓴 숫자도 숫자로 센다(숫자가 있으면 그 쌍이나 답변이 버려진다).

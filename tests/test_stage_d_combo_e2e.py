@@ -21,6 +21,18 @@ from tests.test_stage_d_combo_flow import (
 
 CASE = "factors3"              # 요인 3개(토의 입력으로 C 미결정 요인을 더한다): 에이전트2 쌍이 생기는 경우
 MAX_ROUNDS = 6                 # 시험 안전장치(흐름이 끝나지 않으면 실패로 본다). 예시값
+# 사용자 가정 B6: 새 경로 산출물에 작기·공간 보정, 그에 관한 경고, 무작위·교대 배치 문구를 남기지 않는다
+B6_WORDS = ("보정", "교대", "무작위", "뒤집", "선반 효과", "작기 효과", "선반×작기", "가반복", "작기 간", "교차", "경고",
+            "B6")
+
+
+def _b6_hits(paths) -> list[tuple[str, str]]:
+    """파일마다 B6 단어가 있으면 (파일 이름, 단어)."""
+    out = []
+    for p in paths:
+        text = p.read_text(encoding="utf-8")
+        out += [(p.name, w) for w in B6_WORDS if w in text]
+    return out
 
 
 @pytest.fixture(scope="module")
@@ -76,9 +88,11 @@ def test_full_flow_regrow_then_finalize_and_handoff(st):
     roles = {a["role"]: a["treatment_id"] for a in approved}
     assert roles["REGROW"] == target and "COMBO" in roles
 
-    seen = []
+    seen, outputs = [], []
     for _ in range(MAX_ROUNDS):
         out = _run_round(st, k)
+        outputs += [st.sheet_path("DESIGN", k + 1), st.sheet_path("INTERPRETATION", k), st._p(f"d/round{k}/report.json"),
+                    st._p(f"d/round{k}/design.json")]
         rep = out["report"]
         assert rep["combo"]["path"] == "PAIRED_COMBO" and rep["combo"]["model"] == "M_P"
         assert {a["arm_id"] for a in rep["arms"]} == {a["arm_id"] for a in out["design"]["arms"]}
@@ -111,9 +125,10 @@ def test_full_flow_regrow_then_finalize_and_handoff(st):
     assert h["predictions_draft"] and all(p["treatment_id"] == final for p in h["predictions_draft"])
     assert len(h["interpretation_chain"]) == k - 1                      # C 해석 + D 차수 해석
     assert h["limitations"]
-    text = json.dumps(h, ensure_ascii=False)
-    for word in ("선반 보정", "작기 보정", "교대", "무작위"):              # B6
-        assert word not in text, word
+    # B6: D 차수 DESIGN·INTERPRETATION 검수지, 보고서·설계 파일, 인계 파일에 보정·경고·무작위 배치 문구가 없다
+    outputs.append(st._p("d/handoff_e.json"))
+    assert all(p.exists() for p in outputs), outputs
+    assert _b6_hits(outputs) == []
     combo = st.status()["D"]["combo"]
     assert combo["path"] == "PAIRED_COMBO" and combo["round"] == k
 

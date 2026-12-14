@@ -92,7 +92,8 @@ def combo_run(arms: list[str], shelves: list[str], run_no: int, round_no: int) -
     """새 경로(PAIRED_COMBO, docs/decisions/stage_d_paired_combo.md 2장)의 작기 하나 배치. 차수 하나 = 작기 하나 = 트레이 두 개.
 
     arms[i]를 정렬된 선반 순서의 i번째 선반에 고정 배정한다(C `paired_screen_runs`와 같은 규칙). 같은 처리를 두 트레이에
-    두는 것(식물 수 늘림)도 받는다. 무작위화·교대·뒤집기는 하지 않는다(사용자 가정 B6).
+    두는 것(식물 수 늘림)도 받는다. 무작위화·교대·뒤집기는 하지 않는다(사용자 가정 B6). 배치 기록(산출물)의 rule 문구는
+    "정렬된 선반 순서로 고정 배정한다"까지만 쓴다(하지 않는 일과 그 이유를 산출물에 적지 않는다).
     돌려주는 값은 `youden_runs`·`confirm_runs`와 같은 형식이다: ([DRun 하나], 배치 기록)."""
     if len(shelves) != 2 or len(set(shelves)) != 2:
         raise ValueError("새 경로 배치는 서로 다른 선반 2개를 가정한다")
@@ -107,7 +108,7 @@ def combo_run(arms: list[str], shelves: list[str], run_no: int, round_no: int) -
                run_dir=f"d/run{run_no}/")
     info = {"design": "COMBO_RUN_FIXED", "round_no": round_no, "table": [{"run_no": run_no, **run.shelf_arms}],
             "same_treatment_both_trays": arms[0] == arms[1],
-            "rule": "정렬된 선반 순서로 고정 배정한다. 무작위화·교대·뒤집기는 하지 않는다(사용자 가정 B6)"}
+            "rule": "정렬된 선반 순서로 고정 배정한다"}
     return [run], info
 
 

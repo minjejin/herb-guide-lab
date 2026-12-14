@@ -161,8 +161,8 @@ def initial_incumbent(entries: Iterable[AcceptanceEntry], qualified: Iterable[st
 
 def next_incumbent(current: str | None, status: str, round_results: dict[str, str], comparison,
                    pooled_D: dict[str, float | None], *, history: Iterable[AcceptanceEntry], m_req: int = 2,
-                   control_id: str = CONTROL_ID, in_space: Iterable[str] | None = None
-                   ) -> tuple[str | None, str, list[str]]:
+                   control_id: str = CONTROL_ID, in_space: Iterable[str] | None = None,
+                   incumbent_grade: str | None = None) -> tuple[str | None, str, list[str]]:
     """차수 k 판정 뒤 현 최적 갱신(4.4절, 위에서부터 처음 맞는 것). 동결된 판정만 쓴다.
 
     current: 지금 현 최적 처리 ID(None 또는 대조군 ID면 CONTROL), status: 지금 상태.
@@ -170,6 +170,8 @@ def next_incumbent(current: str | None, status: str, round_results: dict[str, st
     pooled_D: {처리 ID: 합동 바람직도(2차 추정)}, history: 이번 차수를 포함한 동결 판정 이력.
     in_space: 탐색 공간 안 처리 ID(`space.in_space_ids`). 주면 새 현 최적은 그 안에서만 고른다. 탐색 공간 밖
     요인을 바꾼 C 조건이 현 최적이 되면 다음 차수 설계가 RANGE 필터에 늘 걸리기 때문이다(검토 stop-F3).
+    incumbent_grade: 현 최적이 이번 차수 판정(round_results)에 없을 때 규칙 2의 등급 비교에 쓸 현 최적 등급. 새 경로는
+    동결된 작기별 판정 이력의 최신 판정을 넘긴다(현 최적은 보통 이번 작기에 없다). None이면 HELD(옛 경로 동작 그대로).
     1. 비대조군 현 최적이 이번 차수 FAILS(또는 FAILS 이력)면 강등: FAILS 이력이 없고 최근 판정이 MEETS·BORDERLINE인
        탐색 공간 안 측정 비대조군 가운데 합동 바람직도 최대, 없으면 CONTROL.
     2. 후보 대 현 최적 비교가 BETTER, 등급(후보) ≥ 등급(현 최적), 후보가 FAILS·HELD가 아니면 후보로 바꾼다.
@@ -209,9 +211,14 @@ def next_incumbent(current: str | None, status: str, round_results: dict[str, st
                 and _in(t)]
         return done(_best(pool, pooled_D), 1, f"현 최적 {cur}가 FAILS(이력)라 강등, 후보군 {sorted(pool)}")
     if cur is not None:
+        cur_grade = round_results.get(cur) or incumbent_grade or "HELD"
+        if cur_grade not in GRADE:
+            raise ValueError(f"알 수 없는 현 최적 등급: {cur_grade}")
+        if cur not in round_results and incumbent_grade is not None:
+            trace.append(f"현 최적 {cur}는 이번 차수에 없어 등급은 동결된 작기별 판정의 최신 값 {cur_grade}로 비교한다")
         ok = [c for c in cands if _cmp_result(comparison, c, cur) == "BETTER"
               and round_results[c] not in ("FAILS", "HELD")
-              and GRADE[round_results[c]] >= GRADE.get(round_results.get(cur, "HELD"), 0)]
+              and GRADE[round_results[c]] >= GRADE[cur_grade]]
         if ok:
             return done(_best(ok, pooled_D), 2, f"현 최적 대비 BETTER이고 등급이 같거나 높은 후보 {ok}")
     else:

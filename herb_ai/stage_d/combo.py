@@ -53,7 +53,8 @@ from herb_ai.stage_d.surrogate import UndefinedAromaScore, desirability_array, m
 REFERENCE = "REF"            # M_P·M_A에서 합친 기준 자료 집단 이름(θ_기준 = 0)
 CONTROL_ID = "TRT001"        # 처리 등록부의 대조군 ID(설계 3.1절)
 SCORE_CHUNK = 256            # 채점할 때 한 번에 계산하는 후보 수(메모리 관리용 계산 설정이며 판단 기준이 아니다)
-METHOD_NOTE = ("새 경로 식물 단위 모형 M_P: 합친 기준 자료 대비, 작기·선반 차이는 보정하지 않는다(사용자 가정 B6)")
+# 산출물(보고서 method_trace·적합 trace)에 들어가는 문구. 작기·선반 차이를 다루지 않는다는 문구도 넣지 않는다(사용자 가정 B6)
+METHOD_NOTE = "새 경로 식물 단위 모형 M_P: 합친 기준 자료 대비"
 
 
 class ComboError(ValueError):
@@ -1101,11 +1102,14 @@ def combo_settings_summary(history: Iterable[AcceptanceEntry], settings: ComboSe
 
 
 def _combo_stagnation(history: list[AcceptanceEntry]) -> int:
-    """최근 D 작기부터 거꾸로, 새 조합(COMBO)의 현 최적 대비 비교에 BETTER가 없는(HELD도 없는) 연속 작기 수."""
+    """최근 D 작기부터 거꾸로, 새 조합(COMBO)의 현 최적 대비 비교에 BETTER가 없는(HELD도 없는) 연속 작기 수.
+    새 조합이 없는 작기(다시 재배·대조·현 최적만 기른 작기)는 새 조합을 시험하지 않았으므로 세지도 끊지도 않고 건너뛴다."""
     rounds = sorted({e.round_no for e in history if e.round_no >= 2}, reverse=True)
     n = 0
     for r in rounds:
         cmps = [e.comparison for e in history if e.round_no == r and e.role == "COMBO"]
+        if not cmps:
+            continue
         if any(c in ("BETTER", "HELD") for c in cmps):
             break
         n += 1
@@ -1123,8 +1127,9 @@ def combo_stop_evaluate(history: Iterable[AcceptanceEntry], settings: ComboSetti
     3 CONFIRM_ROUND: 현 최적의 최신 작기별 판정이 MEETS·BORDERLINE이고 자격 미달(다음 작기 {REGROW, 새 조합}), 작기 남음
     4 CONTINUE: 남은 후보 있음, 작기 남음(`combo.max_runs`가 None이면 상한 없음), 정체 아님
     5 STOP: BUDGET(작기 상한), STAGNATION(정체), NO_CANDIDATE(후보 없음)
-    정체 = `stop.stagnation_rounds` 작기 연속으로 새 조합이 현 최적보다 BETTER가 아니고, 남은 후보의 예측 ΔD 최대가
-    `stop.delta_min`(예시) 미만(옛 경로 정체 규칙의 예측 개선 조건을 그대로 쓴다).
+    정체 = 새 조합을 기른 D 작기 가운데 최근 `stop.stagnation_rounds` 작기 연속으로 새 조합이 현 최적보다 BETTER가 아니고
+    (HELD 비교가 있는 작기에서 끊긴다, 새 조합이 없는 작기는 건너뛴다), 남은 후보의 예측 ΔD 최대가 `stop.delta_min`(예시)
+    미만(옛 경로 정체 규칙의 예측 개선 조건을 그대로 쓴다, 명세 8장).
     candidates: 채점한 남은 후보(필터에 걸린 것은 세지 않는다). runs_started: 시작한 D 작기 수.
     권고는 기본값이고 연구원이 다르게 고르면 사유가 override로 남는다(검사는 파이프라인)."""
     history = list(history)

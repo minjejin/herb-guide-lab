@@ -21,6 +21,7 @@
 """
 from __future__ import annotations
 
+import json
 import math
 import re
 from datetime import date, timedelta
@@ -86,6 +87,15 @@ def _disc(k: int, name: str) -> str:
 
 def _same_setpoints(a: dict, b: dict) -> bool:
     return set(a) == set(b) and all(abs(float(a[k]) - float(b[k])) <= 1e-9 * max(1.0, abs(float(b[k]))) for k in a)
+
+
+def _latest_status(history, treatment_id: str) -> str | None:
+    """동결된 작기별 판정 이력에서 처리의 최신 작기 판정(같은 작기에 둘 이상이면 낮은 등급). 이력에 없으면 None."""
+    mine = [e for e in history if e.treatment_id == treatment_id]
+    if not mine:
+        return None
+    last = max(e.round_no for e in mine)
+    return min((e.status for e in mine if e.round_no == last), key=lambda s: sr.GRADE[s])
 
 
 def _group_fn(ref_keys):
@@ -395,12 +405,29 @@ class ComboFlowMixin:
                 "hard": hard, "candidates": {c.candidate_id: c for c in prop.candidates}, "agent2_trays": trays,
                 "agent2_pairs": {p["pair_id"]: p for p in prop.agent2_pairs},
                 "incumbent": prop.incumbent.get("treatment_id"),
+                "regrow_target": (prop.stop_eval.target_treatment
+                                  if prop.stop_eval.recommendation == "CONFIRM_ROUND" else None),
                 "d_keys": sorted({c.setpoint_key for c in self.design.conditions})}
+
+    def _combo_agent2_same(self, setpoints: dict, ctx: dict, regm: dict, option: str | None,
+                           target: str | None) -> str | None:
+        """에이전트2 트레이 설정이 이미 등록된 처리와 같은가: 대조군 설정이면 대조군 ID, 현 최적·이번 선택의 확정 대상
+        (CONFIRM_ROUND meta_target)·정지 권고의 확정 대상과 같으면 그 처리 ID(REGROW로 해석), 아니면 None(새 조합).
+        에이전트2 스키마에는 트레이 역할이 없어 "현 최적 다시 재배"도 조합(요인 목록)으로 적기 때문이다."""
+        if CONTROL_ID in regm and _same_setpoints(setpoints, regm[CONTROL_ID].setpoints):
+            return CONTROL_ID
+        for t in dict.fromkeys([ctx["incumbent"], target if option == "CONFIRM_ROUND" else None,
+                                ctx.get("regrow_target")]):
+            if t is not None and t != CONTROL_ID and t in regm and _same_setpoints(setpoints, regm[t].setpoints):
+                return t
+        return None
 
     def _combo_resolve(self, k: int, rows, ctx: dict, reg, option: str, target: str | None):
         """트레이 배정 두 줄 → (정렬된 선반 순서의 처리 칸 두 개, 선반을 채운 배정, 새 등록부). 새 조합(RANK·AGENT2)은
         하드 필터(RANGE·SAFETY·SETPOINTS·DUPLICATE)·이미 잰 조합·방 규칙을 다시 검사하고 처리 등록부에 등록한다.
         REGROW는 측정한 비대조군 처리, INCUMBENT는 지금 현 최적이어야 한다. CONFIRM_ROUND면 대상의 REGROW가 있어야 한다.
+        AGENT2 트레이는 설정값으로 역할을 정한다(`_combo_agent2_same`): 현 최적·확정 대상과 같으면 REGROW, 대조 설정이면
+        대조, 그 밖은 새 조합. AGENT2 ref가 쌍 ID면 두 줄 모두 같은 쌍 ID여야 한다(한 줄이면 트레이 ID를 쓴다).
         실패하면 StageError(등록부는 바꾸지 않는다: 새 등록부를 돌려줄 뿐 쓰지 않는다)."""
         shelves = self._combo_shelves()
         try:
@@ -424,7 +451,7 @@ class ComboFlowMixin:
         for i, row in enumerate(filled):
             what = f"트레이 {row.shelf_id}({row.source}{':' + row.ref if row.ref else ''})"
             mod: list[str] = []
-            src = None
+            src, tid = None, None
             if row.source == "RANK":
                 c = ctx["candidates"].get(row.ref)
                 if c is None or c.filtered_reason or c.p_meet is None:
@@ -433,26 +460,41 @@ class ComboFlowMixin:
             elif row.source == "AGENT2":
                 tray = ctx["agent2_trays"].get(row.ref)
                 if tray is None and row.ref in ctx["agent2_pairs"]:
-                    tray = {**ctx["agent2_pairs"][row.ref]["trays"][i], "pair_id": row.ref}   # 쌍 ID면 같은 순번 트레이
+                    # 쌍 ID는 두 줄 모두 같은 쌍 ID일 때만 받는다(정렬된 선반 순서로 T1·T2). 한 줄이면 트레이를 정할 수 없다
+                    if sum(1 for r in filled if r.source == "AGENT2" and r.ref == row.ref) != 2:
+                        raise StageError(f"{what}: 쌍 ID {row.ref}는 두 줄 모두 같은 쌍 ID일 때만 쓴다. 한 줄에만 에이전트2 "
+                                         f"트레이를 쓰려면 트레이 ID({row.ref}-T1 또는 {row.ref}-T2)를 쓴다")
+                    tray = {**ctx["agent2_pairs"][row.ref]["trays"][i], "pair_id": row.ref}
                 if tray is None:
                     raise StageError(f"{what}: 검증을 통과한 에이전트2 쌍 트레이가 아니다")
-                sps, role, src, mod = dict(tray["setpoints"]), "COMBO", "D_MODIFIED", [tray["pair_id"]]
+                sps = dict(tray["setpoints"])
+                # 에이전트2 트레이의 역할은 설정값으로 정한다: 대조 설정이면 대조, 현 최적이나 확정 대상(다시 기를 처리)과
+                # 같은 설정이면 예측을 미리 등록하고 다시 기르는 REGROW, 그 밖은 새 조합(COMBO)
+                tid = self._combo_agent2_same(sps, ctx, regm, option, target)
+                if tid == CONTROL_ID:
+                    role = "CONTROL"
+                elif tid is not None:
+                    role = "REGROW"
+                else:
+                    role, src, mod = "COMBO", "D_MODIFIED", [tray["pair_id"]]
             elif row.source == "REGROW":
-                t = row.ref or target
-                if t is None or t == CONTROL_ID or t not in ctx["measured"] or t not in regm:
-                    raise StageError(f"{what}: 다시 기를 처리는 이미 잰 비대조군 처리여야 한다: {t}")
-                if t not in ctx["on_of"]:
-                    raise StageError(f"{what}: {t}는 요인 표의 두 수준 조합으로 표현할 수 없어 다시 기르지 않는다")
-                sps, role = dict(regm[t].setpoints), "REGROW"
+                sps, role, tid = None, "REGROW", row.ref or target
             elif row.source == "INCUMBENT":
                 inc = ctx["incumbent"]
                 if inc is None or inc == CONTROL_ID:
                     raise StageError(f"{what}: 현 최적이 대조군이라 INCUMBENT 트레이를 쓸 수 없다(CTL을 쓴다)")
                 if row.ref is not None and row.ref != inc:
                     raise StageError(f"{what}: 지금 현 최적은 {inc}다")
-                sps, role = dict(regm[inc].setpoints), "INCUMBENT"
+                sps, role, tid = dict(regm[inc].setpoints), "INCUMBENT", inc
             else:
-                sps, role = dict(regm[CONTROL_ID].setpoints), "CONTROL"
+                sps, role, tid = dict(regm[CONTROL_ID].setpoints), "CONTROL", CONTROL_ID
+            if role == "REGROW":
+                t = tid
+                if t is None or t == CONTROL_ID or t not in ctx["measured"] or t not in regm:
+                    raise StageError(f"{what}: 다시 기를 처리는 이미 잰 비대조군 처리여야 한다: {t}")
+                if t not in ctx["on_of"]:
+                    raise StageError(f"{what}: {t}는 요인 표의 두 수준 조합으로 표현할 수 없어 다시 기르지 않는다")
+                sps = dict(regm[t].setpoints)
             if role == "COMBO":
                 hits = ctx["hard"](sps) if ctx["hard"] is not None else ["NO_FACTOR"]
                 if hits:
@@ -464,10 +506,10 @@ class ComboFlowMixin:
                     raise StageError(f"{what}: 이미 잰 조합이다(다시 기르려면 REGROW)")
             else:
                 self._combo_check_point(sps, space, inp, base, ctx["tank"], what)
-            plan.append((row, role, sps, src, mod))
+            plan.append((row, role, sps, src, mod, tid))
         if all(p[1] == "CONTROL" for p in plan):
             raise StageError("두 트레이가 모두 대조면 판정할 처리가 없다")
-        if option == "CONFIRM_ROUND" and not any(p[1] == "REGROW" and (p[0].ref or target) == target for p in plan):
+        if option == "CONFIRM_ROUND" and not any(p[1] == "REGROW" and p[5] == target for p in plan):
             raise StageError(f"CONFIRM_ROUND({target})에는 그 처리를 다시 기르는 REGROW 트레이가 있어야 한다")
         room = self._combo_room_ok(plan[0][2], plan[1][2])
         if room:
@@ -475,7 +517,7 @@ class ComboFlowMixin:
         arms_by_tid: dict[str, RoundArm] = {}
         counts: dict[str, int] = {}
         out = []
-        for row, role, sps, src, mod in plan:
+        for row, role, sps, src, mod, tid in plan:
             if role == "COMBO":
                 try:
                     rec, reg = sp.register(reg, sps, round_no=k, source=src, modified_by=mod, steps=inp.factor_steps,
@@ -485,7 +527,6 @@ class ComboFlowMixin:
                 if rec.treatment_id in ctx["measured"]:
                     raise StageError(f"트레이 {row.shelf_id}: 이미 잰 처리 {rec.treatment_id}와 같은 설정이다(REGROW를 쓴다)")
             else:
-                tid = {"CONTROL": CONTROL_ID, "INCUMBENT": ctx["incumbent"]}.get(role) or (row.ref or target)
                 rec = {r.treatment_id: r for r in reg}[tid]
             arm = arms_by_tid.get(rec.treatment_id)
             if arm is not None and arm.role != role:
@@ -534,7 +575,10 @@ class ComboFlowMixin:
         # 토의 회차 입력
         revs = self._combo_revisions(k)
         if revise:
-            raw = self._read(_disc(k, "input.json"))
+            try:
+                raw = self._read(_disc(k, "input.json"))
+            except json.JSONDecodeError as e:
+                raise StageError(f"토의 입력 {_disc(k, 'input.json')}의 JSON 형식 오류: {e}") from None
             if raw is None:
                 raise StageError(f"토의 입력 {_disc(k, 'input.json')}이 없다. notes·include_factors·fix_factors·"
                                  "add_interaction을 쓰고 다시 실행한다")
@@ -667,11 +711,15 @@ class ComboFlowMixin:
         else:
             prev = self._proposal(k - 1)
             rep = self._report_d(k - 1)
+            prev_inc = prev.incumbent.get("treatment_id")
+            # 현 최적은 보통 이번 작기에 없다. 등급 비교에는 동결된 작기별 판정 이력의 최신 판정을 쓴다
+            inc_grade = (_latest_status(history, prev_inc)
+                         if prev_inc is not None and prev_inc != CONTROL_ID else None)
             try:
                 inc, inc_status, inc_trace = sr.next_incumbent(
-                    prev.incumbent.get("treatment_id"), prev.incumbent.get("status"),
+                    prev_inc, prev.incumbent.get("status"),
                     {a.treatment_id: a.acceptance for a in rep.arms}, rep.comparison, pooled_D, history=history,
-                    m_req=m_req, in_space=set(fit["on_of"]) | {CONTROL_ID})
+                    m_req=m_req, in_space=set(fit["on_of"]) | {CONTROL_ID}, incumbent_grade=inc_grade)
             except ValueError as e:
                 raise StageError(f"현 최적을 갱신할 수 없다: {e}") from None
         trace += inc_trace
@@ -795,12 +843,14 @@ class ComboFlowMixin:
         regrow_target = ev.target_treatment if ev.recommendation == "CONFIRM_ROUND" else None
         if set(ev.allowed_options) & set(sr.CONTINUE_OPTIONS) and rank["confirm"]:
             ev_by, allowed_ids = self._combo_evidence(factors, k)
-            regrow_on = ctx["on_of"].get(regrow_target) if regrow_target else None
+            # 현 최적·확정 대상과 같은 조합은 이미 잰 조합이어도 받는다(트레이 배정에서 REGROW로 해석한다)
+            regrow_ons = {frozenset(ctx["on_of"][t]) for t in (regrow_target, inc)
+                          if t is not None and t != CONTROL_ID and ctx["on_of"].get(t)}
             hard_nodup = self._combo_filter_nodup(space, inp, base, tank)
 
             def resolve(on):
                 s = frozenset(on)
-                if regrow_on is not None and s == frozenset(regrow_on):
+                if s in regrow_ons:
                     sps = cb.combo_setpoints(on, factors, base)
                     hits = hard_nodup(sps)
                     return (None, hits[0]) if hits else (sps, None)
@@ -831,7 +881,9 @@ class ComboFlowMixin:
                 "stop": {"recommendation": ev.recommendation, "reason_code": ev.reason_code,
                          "target": ev.target_treatment, "allowed_options": ev.allowed_options},
                 "incumbent": {"treatment_id": inc, "factors_on": sorted(inc_on)},
-                "regrow_target": regrow_target, "rooms_split": rooms_split, "room_keys": sorted(sp.room_keys(form)),
+                "regrow_target": regrow_target,
+                "regrow_target_factors_on": sorted(ctx["on_of"].get(regrow_target) or []) if regrow_target else None,
+                "rooms_split": rooms_split, "room_keys": sorted(sp.room_keys(form)),
                 "researcher_notes": disc.notes, "agent3_feedback": fb, "previous_draft": prev_draft,
                 "past_expectation_scoring": past}
             cmap = {c.candidate_id: {"factors_on": list(c.factors_on), "filtered": c.filtered_reason} for c in scored}
@@ -1072,6 +1124,8 @@ class ComboFlowMixin:
         try:
             runs, rand = layout.combo_run([a.arm_id for a in by_shelf], shelves, run_no, k)
             splan = layout.sample_plan(runs, protocol.gcms_plants_per_shelf)
+            # 새 경로 산출물에는 배치 순서 문구를 넣지 않는다(사용자 가정 B6). 식물 선택·분석 순서는 작기 계획이 정한다
+            splan["rule"] = "한 작기의 시료는 같은 GC-MS 배치에서 분석한다(식물 선택·분석 순서는 작기 계획이 정한다)"
         except ValueError as e:
             raise StageError(f"배치를 만들 수 없다: {e}") from None
         # M_A를 NEXT_ROUND 때와 같은 자료로 다시 맞춘다(모형 버전·합친 기준 자료 해시가 같아야 한다)
@@ -1085,6 +1139,12 @@ class ComboFlowMixin:
         need = set(self._targets()) | {FRESH_WEIGHT, INTENSITY}
         ok_model = ma is not None and need <= set(ma.outcomes)
         metrics = (self._outcomes() + [AROMA_DISTANCE, DESIRABILITY]) if ok_model else []
+        regrow = [a.arm_id for a in arms if a.role == "REGROW"]
+        if regrow and not metrics:
+            # REGROW 트레이는 "예측을 미리 등록한 다시 재배"라서 확정 자격에 센다. 원장 예측이 없으면 그 뜻이 성립하지 않는다
+            raise StageError(f"다시 기르는 트레이 {regrow}가 있는데 예측 모형 M_A가 없거나 맞추지 못한 결과가 있어 원장 예측을 "
+                             "등록할 수 없다. 예측을 미리 등록하지 않은 다시 재배는 확정 자격에 셀 수 없으므로 설계하지 않는다"
+                             "(NEXT_ROUND를 다시 열어 토의 입력이나 트레이 배정을 바꾼다)")
         inc = prop.incumbent.get("treatment_id")
         inc_arm = next((a.arm_id for a in arms if a.treatment_id == inc), None)
         primary = [[a.arm_id, inc_arm or (inc or cb.REFERENCE)] for a in arms if a.role == "COMBO"]

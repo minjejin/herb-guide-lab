@@ -809,11 +809,13 @@ def acceptance_entries(report: RoundReport, design: RoundDesign, registry: Itera
                        lock_review_ids: Iterable[str] = ()) -> list[AcceptanceEntry]:
     """INTERPRETATION v(k) 승인과 함께 동결할 판정 이력 항목(처리마다 1개).
     comparison은 그 처리가 a인 비교(여럿이면 b가 대조군이 아닌 것), preregistered는 INC·확인 대상(새 경로는
-    확정 후보 다시 재배 REGROW도)이면 True,
+    확정 후보 다시 재배 REGROW도)이면 True다. 새 경로(설계 kind COMBO_RUN)는 그 처리의 원장 예측이 설계에 실제로 있을
+    때만 True다(예측 없는 다시 재배를 "미리 등록"으로 세지 않는다).
     surprise는 그 처리의 원장 채점에 SURPRISE가 있으면 True다."""
     reg = {t.treatment_id: t for t in registry}
     ctl = {a.treatment_id for a in report.arms if a.role == "CONTROL"}
     locks = list(lock_review_ids)
+    predicted = {p.treatment_id for p in design.predictions}
     out = []
     for a in report.arms:
         if a.treatment_id not in reg:
@@ -825,7 +827,8 @@ def acceptance_entries(report: RoundReport, design: RoundDesign, registry: Itera
         out.append(AcceptanceEntry(
             treatment_id=a.treatment_id, setting_key=reg[a.treatment_id].setting_key, round_no=report.round_no,
             role=a.role, status=a.acceptance, comparison=mine[0].result if mine else None,
-            preregistered=a.role in ("INCUMBENT", "CONFIRM_TARGET", "REGROW"), surprise=surprise,
+            preregistered=a.role in ("INCUMBENT", "CONFIRM_TARGET", "REGROW") and (
+                design.kind != "COMBO_RUN" or a.treatment_id in predicted), surprise=surprise,
             counts_toward_meeting=True, lock_review_ids=locks, frozen_in_review_id=frozen_in_review_id))
     return out
 

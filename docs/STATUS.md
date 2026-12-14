@@ -82,8 +82,8 @@
 | 가상 재배 시설 정답 변형 V0~V3, 성분별 잡음, 시설 시드 고정 | `virtual_farm/` | MOCK_TESTED | 가정값. 변형을 고르지 않으면 C 출력은 그대로 |
 | 운영 특성 시뮬레이션 도구 | `tools/oc_stage_d.py` | MOCK_TESTED | 결과는 검토 기록 5.2절 |
 | 단계 시작점 만들기(시연용 B·C·D 시작 프로젝트) | `tools/make_stage_start.py`, `docs/windows_anaconda_guide.md` | MOCK_TESTED | 가짜 논문·모의 연구원·가상 시설. `--until D` 기본은 C 짝 배치 → D 새 경로, `--d-layout crossover`는 옛 경로. Windows에서는 미실행. [기록](reviews/2026-12-13-windows-guide.md) |
-| 13~15 새 경로 PAIRED_COMBO(C 짝 배치일 때): NEXT_ROUND 토의 회차(`next-round --revise`)·트레이 배정(`edits.tray_assignment`)·고정 배치 DESIGN·M_P 판정·M_A 예측·인계 | `stage_d/combo_flow.py`, `stage_d/combo.py`, `stage_d/pipeline.py`, `stage_d/cli.py` | MOCK_TESTED | 가상 시설 정답 변형 V4·가짜 논문만. [임시 결정 P1~P4] 연구원 확인 전. [기록](reviews/2026-12-13-d-paired-combo-flow.md) |
-| 13 새 경로 에이전트2 조합 쌍 초안·메모 답(S18 `propose_combo_pairs`) → Python 검증 | `agents/agent2_decision.py`, `llm/grounding.py`, `stage_d/slots.py` | MOCK_TESTED | 실제 API 시험 `tests/live_api/test_stage_d_combo_live.py`는 아직 실행하지 않음 |
+| 13~15 새 경로 PAIRED_COMBO(C 짝 배치일 때): NEXT_ROUND 토의 회차(`next-round --revise`)·트레이 배정(`edits.tray_assignment`)·고정 배치 DESIGN·M_P 판정·M_A 예측·인계 | `stage_d/combo_flow.py`, `stage_d/combo.py`, `stage_d/pipeline.py`, `stage_d/cli.py` | MOCK_TESTED | 가상 시설 정답 변형 V4·가짜 논문만. [임시 결정 P1~P4] 연구원 확인 전. [기록](reviews/2026-12-13-d-paired-combo-flow.md), [반박 검수 수정 기록](reviews/2026-12-14-d-paired-combo-fix.md) |
+| 13 새 경로 에이전트2 조합 쌍 초안·메모 답(S18 `propose_combo_pairs`) → Python 검증 | `agents/agent2_decision.py`, `llm/grounding.py`, `stage_d/slots.py` | MOCK_TESTED | 실제 API 시험 `tests/live_api/test_stage_d_combo_live.py`는 한 번 실패했다(에이전트2가 현 최적 다시 재배를 요인 목록으로 적어 Python이 새 조합으로 보고 DUPLICATE로 막음). 트레이 역할 해석을 고친 뒤 다시 돌리지 않았다. [기록](reviews/2026-12-14-d-paired-combo-fix.md) |
 
 ## E 단계 (확인 재배, 합격 판정과 생장 가이드·보고서, 지식 DB, 단계안 16~18번)
 
