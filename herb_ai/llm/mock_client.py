@@ -371,8 +371,8 @@ _E_SENTENCES = {
     "overview": [("생장 가이드 {{v:guide_id}}는 품종 {{v:cultivar}}, 재배 방식 {{v:cultivation_method}}의 연구실 결과다.",
                   ("v:guide_id", "v:cultivar", "v:cultivation_method")),
                  ("제공 상태는 {{v:delivery_status}}이다.", ("v:delivery_status",))],
-    "setpoints": [("설정값은 아래 표를 따른다. 광량 설정은 {{q:setpoint_ppfd_umol_m2_s}}이다.",
-                   ("q:setpoint_ppfd_umol_m2_s",))],
+    "setpoints": [("설정값은 아래 표를 따른다. {{v:setpoint_ppfd_umol_m2_s_label}} 설정은 {{q:setpoint_ppfd_umol_m2_s}}이다.",
+                   ("v:setpoint_ppfd_umol_m2_s_label", "q:setpoint_ppfd_umol_m2_s"))],
     "expected": [("다음 작기 주당 생체중 예측 구간은 {{q:expected_fresh_weight_g_per_plant_lo}}~"
                   "{{q:expected_fresh_weight_g_per_plant_hi}}이다. 예측이며 보장이 아니다.",
                   ("q:expected_fresh_weight_g_per_plant_lo", "q:expected_fresh_weight_g_per_plant_hi"))],

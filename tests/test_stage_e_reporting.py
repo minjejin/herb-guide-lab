@@ -112,3 +112,14 @@ def test_agent3_draft_with_numbers_is_rejected():
     doc, chk, _ = draft_report(mode="GUIDE", values=VALUES, allowed_ids=ALLOWED, context={}, client=client,
                                source_key="U")
     assert doc is None and chk["error"].startswith("H10")
+
+
+def test_variable_names_with_digits_need_label_slots():
+    """실제 API 시험(2026-12-14)에서 S15 설정값 절이 변수 키·단위의 숫자(m2, co2) 때문에 버려졌다.
+    변수 이름은 이름 슬롯(v:setpoint_<키>_label)으로 쓰면 통과하고, 직접 쓰면 걸린다."""
+    from herb_ai.stage_e.slot_table import VARIABLE_LABELS
+    vals = {"q:setpoint_ppfd_umol_m2_s": "250", "v:setpoint_ppfd_umol_m2_s_label": VARIABLE_LABELS["ppfd_umol_m2_s"]}
+    ok = slotcheck.text_problems("{{v:setpoint_ppfd_umol_m2_s_label}} 설정은 {{q:setpoint_ppfd_umol_m2_s}}이다.", vals, "GUIDE")
+    bad = slotcheck.text_problems("ppfd_umol_m2_s 설정은 {{q:setpoint_ppfd_umol_m2_s}}이다.", vals, "GUIDE")
+    assert ok == [] and bad == ["LITERAL_NUMBER"]
+    assert all(k in VARIABLE_LABELS for k in ("ppfd_umol_m2_s", "co2_ppm", "ec_ms_cm"))

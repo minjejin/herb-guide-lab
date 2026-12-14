@@ -83,7 +83,7 @@
 | 운영 특성 시뮬레이션 도구 | `tools/oc_stage_d.py` | MOCK_TESTED | 결과는 검토 기록 5.2절 |
 | 단계 시작점 만들기(시연용 B·C·D 시작 프로젝트) | `tools/make_stage_start.py`, `docs/windows_anaconda_guide.md` | MOCK_TESTED | 가짜 논문·모의 연구원·가상 시설. `--until D` 기본은 C 짝 배치 → D 새 경로, `--d-layout crossover`는 옛 경로. Windows에서는 미실행. [기록](reviews/2026-12-13-windows-guide.md) |
 | 13~15 새 경로 PAIRED_COMBO(C 짝 배치일 때): NEXT_ROUND 토의 회차(`next-round --revise`)·트레이 배정(`edits.tray_assignment`)·고정 배치 DESIGN·M_P 판정·M_A 예측·인계 | `stage_d/combo_flow.py`, `stage_d/combo.py`, `stage_d/pipeline.py`, `stage_d/cli.py` | MOCK_TESTED | 가상 시설 정답 변형 V4·가짜 논문만. [임시 결정 P1~P4] 연구원 확인 전. [기록](reviews/2026-12-13-d-paired-combo-flow.md), [반박 검수 수정 기록](reviews/2026-12-14-d-paired-combo-fix.md) |
-| 13 새 경로 에이전트2 조합 쌍 초안·메모 답(S18 `propose_combo_pairs`) → Python 검증 | `agents/agent2_decision.py`, `llm/grounding.py`, `stage_d/slots.py` | MOCK_TESTED | 실제 API 시험 `tests/live_api/test_stage_d_combo_live.py`는 한 번 실패했다(에이전트2가 현 최적 다시 재배를 요인 목록으로 적어 Python이 새 조합으로 보고 DUPLICATE로 막음). 트레이 역할 해석을 고친 뒤 다시 돌리지 않았다. [기록](reviews/2026-12-14-d-paired-combo-fix.md) |
+| 13 새 경로 에이전트2 조합 쌍 초안·메모 답(S18 `propose_combo_pairs`) → Python 검증 | `agents/agent2_decision.py`, `llm/grounding.py`, `stage_d/slots.py` | REAL_TESTED(가상 시설 데이터) | 실제 API 2026-12-14 2회: 1회째 쌍 1개가 "현 최적 다시 재배"를 설정값으로 적어 DUPLICATE로 걸림(설계 빈틈, [수정 기록](reviews/2026-12-14-d-paired-combo-fix.md)) → 수정 뒤 재시험 통과(쓸 수 있는 쌍 2/2), 에이전트3 판정 기록 VALIDATED |
 
 ## E 단계 (확인 재배, 합격 판정과 생장 가이드·보고서, 지식 DB, 단계안 16~18번)
 
@@ -102,7 +102,7 @@
 | 17 종합 판정(조건 모두 참일 때만 E_CONFIRMED)·낮추기만 | `stage_e/verdict.py` | MOCK_TESTED | 조건 진리표 단위 시험 |
 | 17 생장 가이드 조립(JSON + Markdown)·보고서만 요약·TEST_ONLY 규칙 | `stage_e/guide.py`, `domain/guide.py` | MOCK_TESTED | 변형 1개, 단계 WHOLE_CYCLE 1개 |
 | 17 결과 문서 S14·S15(슬롯 값 표, `re.sub` 채우기, 검사 8규칙, 연구원 직접 작성) | `reporting/`, `stage_e/slot_table.py` | MOCK_TESTED | |
-| 17 에이전트3 S14 보고서(`draft_e_report`)·S15 설명문(`draft_guide_text`) | `agents/agent3_analysis.py`, `llm/schemas.py`, `llm/prompts.py`, `stage_e/slots.py` | MOCK_TESTED | 실제 API 시험 `tests/live_api/test_stage_e_live.py`는 아직 실행하지 않음 |
+| 17 에이전트3 S14 보고서(`draft_e_report`)·S15 설명문(`draft_guide_text`) | `agents/agent3_analysis.py`, `llm/schemas.py`, `llm/prompts.py`, `stage_e/slots.py` | REAL_TESTED(가상 시설 데이터) | 실제 API 2026-12-14 2회: S14는 1회째부터 통과, S15는 1회째 설정값 절이 변수 키·단위 속 숫자로 버려짐 → 변수 이름 슬롯(`v:setpoint_<키>_label`)과 프롬프트 규칙 추가 뒤 재시험 S14·S15 모두 통과(E_CONFIRMED, TEST_ONLY) |
 | 17 GUIDE_RELEASE v1(낮추기만, TEST_ONLY 확인, 문서 필수) | `stage_e/pipeline.py`, `domain/review.py`, `stage_a/pipeline.py` | MOCK_TESTED | 승인자 1명 |
 | 18 지식 DB(해시 사슬, EXPERIMENT·VERDICT·GUIDE/REPORT, TEST_ONLY 표시) | `knowledge/store.py` | MOCK_TESTED | 동시 쓰기 잠금 없음 |
 | 명령줄 | `stage_e/cli.py`, `docs/stage_e_guide.md` | MOCK_TESTED | |
@@ -176,6 +176,11 @@ MEETS → TEST_ONLY 가이드·지식 DB, FAILS → 보고서만·올리기 거�
 - **REAL_TESTED(2026-12-14, claude-opus-5-5, A~D 기존 경로 실제 API 시험 4개 통과, 5분 15초)** — `HERB_LIVE_API=1 python -m pytest -q -s tests/live_api`.
   - 처음에는 anthropic 패키지가 설치되지 않아 모두 건너뛰어졌고, 설치 뒤 다시 돌렸다.
   - C 시험(`tests/live_api/test_stage_c_live.py`)은 `tests/test_stage_c.py`의 `R1`(`layout: CROSSOVER`, `max_runs: 4`)을 쓴다. 짝 배치 기본값 변경(2026-12-13) 뒤 처음 돈 실제 확인이지만, 시험한 것은 옛 교차 설계 경로다. 짝 배치(PAIRED_SCREEN) 경로는 실제 API로 아직 시험하지 않았다(MOCK_TESTED).
+- **REAL_TESTED(2026-12-14, claude-opus-5-5, 새 경로: C 짝 배치·D 조합·E 문서)** — `HERB_LIVE_API=1 python -m pytest -q -s tests/live_api/test_stage_c_paired_live.py tests/live_api/test_stage_d_combo_live.py tests/live_api/test_stage_e_live.py`.
+  - C 짝 배치(PAIRED_SCREEN): 에이전트2·에이전트3 호출 모두 검증 통과(`runs/live_stage_c_paired.json`).
+  - D 새 경로: 1회째 실패(에이전트2가 현 최적 다시 재배를 설정값으로 적어 Python이 DUPLICATE로 막음; 모의 시험에서 보이지 않던 설계 빈틈) → 수정(커밋 694b2a8) 뒤 통과. 쓸 수 있는 쌍 2/2, 에이전트3 VALIDATED.
+  - E: 1회째 S15 실패(설정값 절의 변수 키·단위 속 숫자) → 변수 이름 슬롯 추가 뒤 통과. S14·S15 모두 슬롯 검사 통과, 서버 대체 모델 사용 없음.
+  - 연구원 검수는 모의(SIMULATED), 측정 자료는 가상 재배 시설(정답 변형 V4)이다.
 
 ## A 단계 재점검 (2026-12-12)
 

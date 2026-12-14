@@ -23,6 +23,15 @@ def _num(x) -> str | None:
     return f"{float(x):.4g}"
 
 
+# 설정값 변수의 표시 이름(단위 포함). 변수 키·단위에 숫자가 들어 있어(예: m2, co2) 에이전트3이 직접 쓰면
+# 슬롯 밖 숫자 검사(LITERAL_NUMBER)에 걸린다. 그래서 이름도 값 슬롯(v:setpoint_<키>_label)으로 준다(E 실제 API 시험 2026-12-14).
+VARIABLE_LABELS = {
+    "ppfd_umol_m2_s": "광량(PPFD, μmol m⁻² s⁻¹)", "photoperiod_h": "광주기(시간)", "far_red_ratio": "원적색 비율",
+    "air_temp_day_c": "낮 기온(℃)", "air_temp_night_c": "밤 기온(℃)", "rh_pct": "상대습도(%)",
+    "co2_ppm": "이산화탄소 농도(ppm)", "ec_ms_cm": "양액 전기전도도(mS/cm)", "ph": "양액 pH",
+}
+
+
 def _key(s: str) -> str:
     return re.sub(r"[^A-Za-z0-9_.\-]", "_", str(s))[:60]
 
@@ -94,7 +103,9 @@ def slot_values(*, verdict: EVerdict, gate: EGateResult, sensory: SensoryResult,
         for s in var.stage_recipe:
             for k, x in s.setpoints.items():
                 q(f"setpoint_{k}", x.value)
+                v(f"setpoint_{k}_label", VARIABLE_LABELS.get(k, k))
         for r in var.equipment_requirements:
+            v(f"equipment_{r.variable}_label", VARIABLE_LABELS.get(r.variable, r.variable))
             q(f"equipment_{r.variable}_lo", r.required_range[0])
             q(f"equipment_{r.variable}_hi", r.required_range[1])
         q("field_gcms_samples", guide.field_validation.gcms_samples)
