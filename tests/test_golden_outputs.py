@@ -109,7 +109,7 @@ def test_golden_is_self_contained():
     (`shutil.os.system`)."""
     files = sorted(GOLDEN_DIR.rglob("*.py"))
     assert {p.name for p in files} >= {"__init__.py", "__main__.py", "clock.py", "scenarios.py", "manifest.py",
-                                       "tamper.py", "sheets.py", "cli_matrix.py"}
+                                       "tamper.py", "sheets.py", "cli_matrix.py", "harvest_llm.py", "resolve.py"}
     bad = []
     for path in files:
         rel = path.relative_to(GOLDEN_DIR.parent.parent).as_posix()

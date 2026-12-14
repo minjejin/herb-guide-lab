@@ -352,7 +352,7 @@ tests/         golden/(장치·동결 입력·기대값), support/(상수·세�
 | `d_stop_example` | 예시 양식, ADJUST_TARGET 권고를 STOP으로(사유 포함), stop_report | 78 / 117 / 1.4초 | 기본 |
 | `edits` | C DESIGN v2 수정안 채택, D NEXT_ROUND 수정안 채택과 연구원 직접 수정(`set_candidate_value`), 확인 플래그 동의 | 117 / 168 / 5.2초 | `--all` |
 
-시간은 `python -m tests.golden check --all`의 시나리오별 실측이다(같은 기계). 계수기는 시나리오 끝의 값(시각 호출 + LLM `structured` 호출)이다. pytest에서는 골든·시각 출처 시험 10개가 약 16초(d_finalize 11.0초, c_only 2.2초, d_stop_example 1.4초, b_only 0.4초, 나머지 1초 미만)를 더한다. 전체 시험은 385개 통과·4개 건너뜀, 약 140초다(새 시험을 뺀 375개는 약 127초). SP-01a 뒤에는 보조 기록기 시험 1개가 더해져 386개다. 시간이 문제가 되면 d_finalize만 기본 시험에서 빼는 방안을 사용자에게 묻는다(9장 질문 1).
+시간은 `python -m tests.golden check --all`의 시나리오별 실측이다(같은 기계). 계수기는 시나리오 끝의 값(시각 호출 + LLM `structured` 호출)이다. pytest에서는 골든·시각 출처 시험 10개가 약 16초(d_finalize 11.0초, c_only 2.2초, d_stop_example 1.4초, b_only 0.4초, 나머지 1초 미만)를 더한다. 전체 시험은 385개 통과·4개 건너뜀, 약 140초다(새 시험을 뺀 375개는 약 127초). SP-01a 뒤에는 보조 기록기 시험 1개가 더해져 386개다. SP-01b 뒤에는 LLM 계약 3개, LLM 특성 11개, LLM 검증기 갈래 23개, H10 특성 9개, 이음매 18개가 더해져 450개다(새 시험은 모두 합쳐 약 6초). 시간이 문제가 되면 d_finalize만 기본 시험에서 빼는 방안을 사용자에게 묻는다(9장 질문 1).
 
 **manifest 내용** (`tests/golden/expected/<시나리오>.json`)
 - `scenario`, `baseline_commit`(58d9997), 환경(`python`, `numpy`, `pydantic`, `pydantic_core`, OpenBLAS 실행 커널 `blas_core`), `clock`
@@ -385,13 +385,14 @@ tests/         golden/(장치·동결 입력·기대값), support/(상수·세�
    - D: 없는 프로젝트 폴더, `d-template`, `lock-data --force-relock`에 `--reason` 없음, `lock-data --force-relock --reason`(표준 오류의 재잠금 미리보기. 세 꼴을 저마다 돌린다: 하류 승인 목록(C 복구 경로, NEXT_ROUND v2 승인 직전 사본), 목록과 "복구 불가"(D 끝 상태), "없음"(INTERPRETATION v2 승인 직전 사본, 하류 승인 없는 강제 재잠금 성공)), `review-apply` NEXT_ROUND(표준 오류의 "다음:"), `ledger-verify`(표준 오류의 "주의:"), `status`, `--mode MOCK`의 LLM 명령(표준 출력 "LLM 모드:").
    - 가상 시설: 잘못된 고장 인자, 진실 변형 오류(지금은 트레이스백, 7.3).
    - 묶음 51개, 행 75개, 약 15초다(SP-01 실측).
-4. **LLM 계약·특성 시험**(기록 플러그인은 만들지 않는다).
-   - `tests/test_llm_contracts.py`: 작업마다 `SYSTEM_PROMPTS[task]`의 sha256, `prompt_hash(task)`, `PROMPT_VERSION`, `SCHEMAS[task].model_json_schema()`의 정규 JSON 해시를 기대값 표와 비교한다(약 20줄).
-   - `tests/golden/llm_cases.json` + `tests/test_llm_characterization.py`: 기준 커밋에서 한 번만 `tests/golden/harvest_llm.py`로 시험을 돌리며 `grounding.py`의 공개 검증 함수(`check_`로 시작) 전부, `register_round_expectations`, `render_input`의 입력(인자를 JSON으로)과 출력을 모은다. 함수마다 입력 해시로 중복을 빼고 출력이 다른 것을 우선해 최대 30건을 남긴다. 특성 시험은 시험을 다시 돌리지 않고, **논리 이름 → 호출 대상 표**(예: `"check_round_agent2": "herb_ai.llm.grounding:check_round_agent2"`, 인자마다 pydantic 모델 이름)로 이 사례를 재생해 출력을 비교한다. 함수를 옮기는 조각은 이 표의 경로 문자열만 고치고 기대값은 그대로 둔다.
+4. **LLM 계약·특성 시험**(조각마다 전체 시험을 기록해 비교하는 플러그인은 두지 않는다. 수집기는 기준 커밋에서 한 번만 `-p`로 부른다).
+   - `tests/test_llm_contracts.py`: 작업마다 `SYSTEM_PROMPTS[task]`의 sha256, `prompt_hash(task)`, `PROMPT_VERSION`, `SCHEMAS[task].__name__`(provenance의 `schema_name`), `SCHEMAS[task].model_json_schema()`의 정규 JSON(키 정렬, 공백 없음) 해시를 기대값 표와 비교한다. JSON 스키마에 나오지 않는 검증 설정(`Field(strict=True)`, `ConfigDict(allow_inf_nan=False)`, `extra`)은 **검증 설정 해시**(출력 스키마에서 닿는 모델마다 `model_config`와 `repr(FieldInfo)`)로 따로 본다(SP-01b 검증 지적. `tests/test_stage_d_review_fixes_b.py`의 F08·F11도 지킨다). 검증 설정은 응답을 받는 쪽의 검사라 실제 API 재검증 기준(4.3)에는 넣지 않는다. 스키마 해시와 검증 설정 해시는 pydantic 버전이 기준(2.13.5, 2.46.5)과 다르면 이유를 밝혀 건너뛴다.
+   - `tests/golden/llm_cases.json` + `tests/test_llm_characterization.py`: 기준 커밋에서 한 번만 `tests/golden/harvest_llm.py`로 시험을 돌리며(`python -m pytest -q -p tests.golden.harvest_llm -p no:cacheprovider`) `grounding.py`의 공개 검증 함수(`check_`로 시작) 전부, `register_round_expectations`, `render_input`의 입력(인자를 이름별 JSON으로)과 출력을 모은다. 함수마다 입력 해시로 중복을 빼고, 출력 모양(사유 코드·판정 값 집합, `render_input`은 작업 이름)이 다른 것 → 고정 사례(모듈 전역 `HARVEST_PIN = True`인 시험 파일 `tests/test_llm_validator_branches.py`가 부른 입력) → 출력이 다른 것 → 나머지 순서로 고르되 같은 무리 안에서는 작은 사례를 먼저 골라 최대 30건을 남긴다. 출력 모양마다 하나와 고정 사례는 늘 담고(담지 못하면 쓰지 않는다), 그 밖은 함수마다 파일에 더하는 크기 상한(약 20KB, 같은 blob은 한 번) 안에서만 더한다(SP-01b 검증 2회차 반영 뒤 실측: 파일 352KB, 사례 173건, blob 90개). 수집 중에는 키 환경 변수를 지우고 문헌 검색의 네트워크 함수(`search._get`)를 `SearchUnavailable`을 올리는 함수로 바꿔 끼워, 네트워크가 열린 환경에서 다시 모아도 결과가 같다. 기본 파일에는 `testpaths` 전체를 거르지 않고 돈 수집만 쓴다. 시험 경로·노드 인자가 `testpaths`와 다르거나, `-k`·`-m`·`--collect-only`·`--ignore`가 있거나, 특성 시험 밖의 시험을 뺐으면(`--deselect`, `--lf` 등) 쓰지 않는다(일부만 돈 수집은 사례를 조용히 줄인다. 그런 실행은 `GOLDEN_LLM_OUT`으로 다른 파일에 쓴다). 쓰기 전에 고른 사례를 JSON 왕복 뒤 원래 함수로 다시 불러 출력이 같은지 확인한다. 특성 시험은 시험을 다시 돌리지 않고, **논리 이름 → 호출 대상 표**(예: `"check_round_agent2": "herb_ai.llm.grounding:check_round_agent2"`, 인자마다 pydantic 모델 경로)로 이 사례를 재생해 출력을 비교한다. 인자 안의 모델은 그 모델의 필드 주석에서 닿는 모델·Enum으로 `model_construct`해 되살리고(검증 없이 값 그대로. NaN을 담은 초안도 재생된다), 호출 객체 인자(`point_check`)는 수집 때 기록한 (인자 → 결과) 표로 되살린다(기록에 없는 인자로 불리면 실패). 함수를 옮기는 조각은 이 표의 경로 문자열만 고치고 기대값은 그대로 둔다. 표의 모듈은 `importlib` 없이 이미 불러 둔 모듈(`sys.modules`)에서 찾는다(`inspect_code`가 시험의 `importlib`를 허용 목록 밖 위험 호출로 본다). 새 모듈이 `herb_ai.stage_d.pipeline`과 함께 불리지 않으면 시험 머리에 import를 더한다.
+   - 사례는 시험이 부른 입력에서만 나온다. 기준 커밋의 기존 시험은 A·B·C 검증기의 거부 갈래 여럿을 한 번도 부르지 않아, `grounding.py` 함수 본문의 대문자 사유 코드 리터럴 91곳 가운데 17곳(A·B·C 함수 45곳 가운데 17곳: `check_factor_proposals` 3, `check_agent2` 4, `check_judgments` 4, `check_interpretation` 1, `check_answer`·`_list_ok` 5)을 바꿔도 특성 시험이 잡지 못했다(SP-01b 검증 지적). D 단계 경계 셋(`NONE_MAX_PCT` 5→6, 다음 행동 표현 "계속 탐색" 삭제, `_strip_ids`의 정렬 방향)도 마찬가지였다. 그래서 `tests/test_llm_validator_branches.py`(갈래마다 최소 입력, 우선순위, 경계값, 단어 목록의 단어마다 한 문장, D 경계 셋)를 더하고 그 입력을 고정 사례로 모았다. SP-28이 텍스트 규칙 모듈로 옮기는 경계(숫자 대조에서 빼는 ID 토큰 정규식의 갈래: B·C `_ID_TOKEN`의 `\d+번`·`[-_]?`, D `_D_ID_TOKEN`의 접두어·`[CMX]\d+`·`\s*` 등. `_code_in`의 밑줄 경계, D NO_CHANGE의 `<`, `_GRID_TOL` 값, 해석문 버린 비율 기본값 0.3)도 처음에는 전체 시험 어디에서도 지켜지지 않아(SP-01b 검증 2회차 지적) 갈래마다 고정 입력을 더했다. 판정 코드·표현 단어 목록 가운데 갈래 시험이 문장을 두지 않았던 값(B 판정 코드·표현 전부, D 판정 코드 가운데 시험의 자기 값이던 POSITIVE·MEETS·BETTER)도 함께 더했다. 다시 돌린 탐침의 결과는 단계 0 기록 4.2·4.6·4.7에 있다. 남은 한계: 같은 출력 모양 안의 값에만 따라 달라지는 변화와, 고정 사례 밖의 입력에만 나타나는 변화는 담은 사례에 따라 잡히거나 잡히지 않는다(단계 0 기록 4.4).
    - `render_input`과 프롬프트의 정상 경로는 골든의 `provenance.jsonl`(작업 8개 모두의 prompt_hash·input_hash·output_hash·schema_name)이 함께 지킨다.
 5. **H10 특성 시험**(`tests/test_llm_failure_contract.py`). 실패하는 가짜 클라이언트로 다음을 단언한다. `draft_baseline_interpretation`의 반환값이 `(None, {'passed': False, 'reason': 'H10:<kind>', 'kept': [], 'removed': []}, None)`이고 dict 키 순서가 그대로다(`list(d)` 비교). `agents.common.call`이 `(None, None, 'H10:<kind>')`를 돌려준다. A의 에이전트1 호출(`screen_publication`, `extract_publication`)은 `LLMFailure`를 그대로 올린다.
-6. **이음매 시험**(`tests/test_seams.py`). 시험이 바꿔 끼우는 이름(부록 C)이 그 모듈 속성으로 남아 있는지 `hasattr`로 보고, 제품 코드가 그 이름을 `from 모듈 import 이름`으로 따로 가져가지 않는지 AST로 본다(예: `search._get_json`은 모듈 전역 `_get`을 부른다).
-7. **해석 지도**(`resolve`). StageA·StageB·StageC·StageD·RunScope·CRunScope·DRunScope에서 공개·비공개 이름마다 MRO로 찾은 함수의 AST 해시(docstring 제외 `ast.dump`)와, 지정한 모듈의 함수별 AST 해시를 출력한다. 옮기기만 하는 조각(SP-29의 함수 이동, 선택 단계의 SP-26·37b·38a)에서 앞 커밋과 이 조각의 출력을 비교한다.
+6. **이음매 시험**(`tests/test_seams.py`). 시험이 바꿔 끼우는 이름(부록 C)이 그 모듈 속성으로 남아 있는지 `hasattr`로 보고, 제품 코드가 그 이름을 `from 모듈 import 이름`(또는 `*`)으로 따로 가져가지 않는지 AST로 본다(예: `search._get_json`은 모듈 전역 `_get`을 부른다). import 시점에 이음매를 붙잡는 곳(모듈 수준·클래스 본문의 식, 함수의 기본 인자·데코레이터에서 이음매를 읽는 것. 예: `_X = search._get`, `def f(c=make_client)`)이 없는지도 본다. SP-01b 검증 지적을 반영해 셋을 더 본다. (가) 점 없는 이음매마다 제품 함수 본문 어딘가가 그 경로로 읽는다(그 모듈 안의 맨 이름 `make_client(…)`, 다른 모듈의 모듈 속성 `S.crossref_status(…)`). (나) 다른 모듈에서 가져온 이음매(`make_client`, `StageD`, `cholesky_jitter`, `analyze_condition`, `select_conditions`, `date`)는 그 모듈의 함수 본문이 원래 대상을 다른 경로(`_cli.make_client`, 별칭 import)로 읽지 않는다. (다) 그 모듈에서 정의한 이음매(`DEFINED_HERE`: `search._get`, `search.crossref_status`, `Ledger.append`, `lab.VARIANT_DIR`)는 최상위 정의가 그 모듈에 남고 import로 묶이지 않는다(정의를 새 모듈로 옮기고 가져오게 하면 옮긴 모듈 안의 호출이 이음매를 거치지 않는다). 읽는 곳 여럿 가운데 일부만 이음매 밖 경로로 옮기는 것과 문자열 `getattr`은 보지 못한다(단계 0 기록 4.4).
+7. **해석 지도**(`resolve`). StageA·StageB·StageC·StageD·RunScope·CRunScope·DRunScope에서 공개·비공개 이름마다 MRO로 찾은 정의(소유 클래스)와 그 AST 해시(docstring 제외 `ast.dump`. 클래스 본문의 값 정의는 그 문장)와, 지정한 모듈(기본: herb_ai, virtual_farm의 모든 .py)의 함수별 AST 해시를 출력한다. 모듈 수준과 클래스 본문의 값 정의(대입문)도 `=이름`(`클래스.=이름`) 키로 값 식의 해시를 출력한다(SP-01b 검증 지적: 옮기기 조각에서 상수 값이 바뀌는 것, 예: `NONE_MAX_PCT`, SP-29의 `_GRID_TOL`·`_STEP_TOL` → `core/grid.py`의 `STEP_TOL`). 출력에는 시각·경로·커밋이 없어 같은 코드면 바이트가 같다. 옮기기만 하는 조각(SP-29의 함수 이동, 선택 단계의 SP-26·37b·38a)에서 앞 커밋과 이 조각의 출력을 `--compare`로 비교한다(없어진 함수·값과 해시·이름이 같은 새 것은 "옮김", 이름이 다르고 값 해시가 같은 새 값 정의는 "옮김(이름 바뀜, 값 같음)"으로 묶는다). 모듈 수준 `if`·`try` 안의 문장과 import가 가리키는 대상은 보지 않는다.
 
 **명령** (작업 폴더는 저장소 밖 임시 폴더)
 
@@ -405,7 +406,8 @@ python -m tests.golden tamper --check [--quick] [--shard K/N]   # 변조 행렬(
 python -m tests.golden tamper --write --shard K/N --out <조각 K>  # 전체 기대값을 나눠 만들고 --merge <조각 0..N-1>로 합친다
 python -m tests.golden sheets --check                # 검수지 변조 행렬
 python -m tests.golden cli --check                   # 명령줄 행렬
-python -m tests.golden resolve --out <파일>          # 해석 지도
+python -m tests.golden resolve --out <파일> [--compare <앞 커밋 출력>]   # 해석 지도
+python -m pytest -q -p tests.golden.harvest_llm -p no:cacheprovider   # LLM 특성 사례 수집(기준 커밋에서 한 번만)
 ```
 
 **환경 버전**
@@ -429,8 +431,8 @@ python -m tests.golden resolve --out <파일>          # 해석 지도
 | 변조 행렬 | 빠른 모드 `tamper --check --quick`, 전체 `tamper --check`(둘 다 `--shard K/N`으로 프로세스 4개에 나눠 돌린다) | 빠른 모드: 제품 코드 조각. 전체: SP-12~SP-21, SP-37a(선택 단계는 SP-37b, SP-38a) | 4분 / 10분(프로세스 4개) |
 | 검수지 변조 행렬 | `python -m tests.golden sheets --check` | SP-12~SP-16, SP-18(선택 단계는 SP-34) | 40초 |
 | 명령줄 행렬 | `python -m tests.golden cli --check` | SP-07, SP-12, SP-21, SP-37a, 가상 시설·명령줄을 건드리는 조각 | 15초 |
-| LLM 계약·특성 | 기본 확인에 포함(`test_llm_contracts.py`, `test_llm_characterization.py`, `test_llm_failure_contract.py`) | llm·agents·slots·도메인 어휘 조각 | 포함 |
-| 예외 동등성 | 앞 커밋 worktree의 옛 함수와 새 함수를 경계 입력(df None·0, 모양 불일치, 특이 공분산, NaN, 빈 입력)으로 불러 예외 형과 `str(e)`가 같은지, 예외가 없으면 **반환값이 같은지**(float는 `repr`까지) 저장소 밖 스크립트로 비교하고 결과를 기록에 붙인다. 술어·대체값을 바꿔 끼우는 조각은 검출 경계 입력(농도가 검출 한계와 같음, 농도 0, 농도 None, 검출 한계 None·0)도 넣는다. 골든 시나리오에는 이런 경계 행이 없다(가상 시설은 검출 한계 미만을 None으로 낸다). 정지 규칙·납기 재검사의 GC-MS 시료 비교(`stop_rule.py:268·270·527`, `stage_d/pipeline.py:1584`)를 옮기거나 바꿔 끼우는 조각은 잔여 시료가 필요량과 같은 경계 입력도 넣는다(골든은 527만 지킨다, 4.1). 같게 만들 수 없으면 옛 함수를 남긴다 | 구현을 바꿔 끼우는 조각(SP-05, SP-06, SP-22, 선택 단계 SP-23~25·33) | 10분 |
+| LLM 계약·특성 | 기본 확인에 포함(`test_llm_contracts.py`, `test_llm_characterization.py`, `test_llm_validator_branches.py`, `test_llm_failure_contract.py`). 검증기를 다시 짜는 조각(SP-28)은 갈래 시험 파일을 고치지 않는다(단어 목록도 값으로 적어 두었다) | llm·agents·slots·도메인 어휘 조각 | 포함 |
+| 예외 동등성 | 앞 커밋 worktree의 옛 함수와 새 함수를 경계 입력(df None·0, 모양 불일치, 특이 공분산, NaN, 빈 입력)으로 불러 예외 형과 `str(e)`가 같은지, 예외가 없으면 **반환값이 같은지**(float는 `repr`까지) 저장소 밖 스크립트로 비교하고 결과를 기록에 붙인다. 술어·대체값을 바꿔 끼우는 조각은 검출 경계 입력(농도가 검출 한계와 같음, 농도 0, 농도 None, 검출 한계 None·0)도 넣는다. 골든 시나리오에는 이런 경계 행이 없다(가상 시설은 검출 한계 미만을 None으로 낸다). 정지 규칙·납기 재검사의 GC-MS 시료 비교(`stop_rule.py:268·270·527`, `stage_d/pipeline.py:1584`)를 옮기거나 바꿔 끼우는 조각은 잔여 시료가 필요량과 같은 경계 입력도 넣는다(골든은 527만 지킨다, 4.1). 같게 만들 수 없으면 옛 함수를 남긴다 | 구현을 바꿔 끼우는 조각(SP-05, SP-06, SP-22, SP-28의 텍스트 규칙 함수, 선택 단계 SP-23~25·33) | 10분 |
 | 해석 지도 | `resolve --out`을 앞 커밋과 이 조각에서 돌려 비교. 옮긴 이름 외 차이 0 | 옮기기 조각(SP-29, 선택 단계 SP-26·37b·38a) | 1분 |
 | 수집 이름 | `python -m pytest --collect-only -q`의 함수 이름 집합(파일 경로를 뗀 것)이 같은지 | 시험 이동 조각 | 1분 |
 | 해시 시드 | `PYTHONHASHSEED=1`과 `2`로 `check --all`(수동) | SP-00, 집합·dict 순서를 건드리는 조각 | 1분 |
@@ -471,7 +473,7 @@ python -m tests.golden resolve --out <파일>          # 해석 지도
 |---|---|---|---|---|---|---|---|
 | **단계 0: 측정** | | | | | | | |
 | SP-00 | 골든 장치 본체: 계수기 고정 시계, 자립 시나리오, 동결 입력, manifest, 시각 출처 시험(TST-01, SDD-00, BAS-01) | `tests/golden/{__init__,__main__,clock,scenarios,manifest}.py`, `tests/golden/inputs/*.json`, `tests/golden/expected/*.json`, `tests/golden/constraints.txt`, `tests/golden/baseline_product.json`, `tests/test_golden_outputs.py`, `tests/test_clock_sources.py` | 시험만 바뀜 | 시험 +550(실측: 코드 약 1,050줄, docstring·주석 포함 1,500줄(검증 지적 반영 뒤)), 기대·입력 JSON | 경로 길이가 다른 두 폴더와 해시 시드 1·2에서 `write` 결과가 같음. 자립 시험 통과. 기본 확인 | 시각 지점 누락 → 시각 출처 시험 | 없음 |
-| SP-01 | 보조 기록기와 특성 시험: 변조 행렬(확장), 검수지 변조 행렬, 명령줄 행렬, LLM 계약·특성, H10 특성, 이음매, 해석 지도(MCH-01, BAS-02, LLM-00). 커밋 둘(SP-01a·SP-01b, 6장) | `tests/golden/{tamper,sheets,cli_matrix,resolve,harvest_llm}.py`, `tests/golden/expected/{tamper,sheets,cli}.json`, `tests/golden/llm_cases.json`, `tests/test_llm_contracts.py`, `tests/test_llm_characterization.py`, `tests/test_llm_failure_contract.py`, `tests/test_seams.py` | 시험만 바뀜 | 시험 +700 | 각 기록기를 두 번 돌린 결과가 같음. 이 커밋을 기대값 기준으로 기록. 기본 확인 | 프로세스 밖 실행 금지 | SP-00 |
+| SP-01 | 보조 기록기와 특성 시험: 변조 행렬(확장), 검수지 변조 행렬, 명령줄 행렬, LLM 계약·특성, H10 특성, 이음매, 해석 지도(MCH-01, BAS-02, LLM-00). 커밋 둘(SP-01a·SP-01b, 6장) | `tests/golden/{tamper,sheets,cli_matrix,resolve,harvest_llm}.py`, `tests/golden/expected/{tamper,sheets,cli}.json`, `tests/golden/llm_cases.json`, `tests/test_llm_contracts.py`, `tests/test_llm_characterization.py`, `tests/test_llm_validator_branches.py`, `tests/test_llm_failure_contract.py`, `tests/test_seams.py` | 시험만 바뀜 | 시험 +700 | 각 기록기를 두 번 돌린 결과가 같음. 이 커밋을 기대값 기준으로 기록. 기본 확인 | 프로세스 밖 실행 금지 | SP-00 |
 | **단계 1: 바닥 정리** | | | | | | | |
 | SP-02 | 시각 한 곳(BAS-03) | `core/clock.py`(새), `core/audit.py`, `llm/client.py`, `agents/{common,agent1_research,agent3_analysis}.py`, `stage_{a,c,d}/pipeline.py`, `tests/test_stage_d_review_fixes_b.py`(날짜 대역 5곳), `tests/test_clock_sources.py`(기대 목록) | 바이트 동일 | 제품 +10 | 기본 확인, 전체 시나리오, 시각 출처 시험 (a)(b) | 이름 import가 남으면 고정이 샌다 | SP-01 |
 | SP-03 | 죽은 코드(MCH-21의 1·8, SDD-01, SDD-11의 `plan_all`, LLM-07, BAS-14의 `by_id`, BAS-18의 import, TST-03) | `stage_c/pipeline.py`, `stage_d/{acquire,space,stats,analysis,slots}.py`, `llm/{prompts,client}.py`, `agents/*`, `knowledge/criteria.py`, `tools/oc_stage_d.py`, 시험 4개, 12.7 대응표 #8 | 바이트 동일 | 제품 −70, 시험 −35 | 기본 확인(지운 시험 목록 기록), 전체 시나리오 | 12.7 대응 시험(#5는 보류) | SP-01 |
@@ -497,8 +499,8 @@ python -m tests.golden resolve --out <파일>          # 해석 지도
 | **단계 4: 결정론 모듈·LLM** (단계 3과 독립. SP-22는 SP-05 뒤) | | | | | | | |
 | SP-22 | 미검출·조성 규칙 한 곳(BAS-06, SDD-23, BAS-18 나머지) | `core/composition.py`, `domain/catalog.py`, `stage_c/pipeline.py`, `stage_d/{pipeline,stats}.py`, `stage_b/analysis.py`(165행 술어만), `feasibility/assess.py`, `tools/oc_stage_d.py` | 바이트 동일(도구 포함. 총합 0 예외 유지) | 제품 −50 | 기본 확인, 전체 시나리오, 빠른 변조 행렬, 예외 동등성 | 중간(합 순서, B 규칙은 넣지 않음) | SP-05 |
 | SP-27 | LLM 호출 한 벌, 작업 표, 모의 규칙 표, 이름 충돌, import 정리(LLM-04, 05, 06, 12, 01) | `agents/*`, `llm/{client,mock_client,schemas,grounding}.py`, `stage_a/pipeline.py`, 새 일치 시험 | 바이트 동일 | 제품 −45 | 기본 확인, 전체 시나리오, LLM 계약·특성, H10 특성, 시각 호출 개수·순서 불변 | 낮음(A의 LLMFailure 전파 유지, E-26) | SP-01, SP-04 |
-| SP-28 | 텍스트 규칙 모듈, 검증기 반복 모양, 작은 정리(LLM-02, 03, 11, 10) | `llm/{text_rules(새),grounding}.py`, `agents/{agent2_decision,agent3_analysis}.py`, `stage_d/slots.py`, 시험 import 2곳 | 바이트 동일 | 제품 ±0 | 같음 | 중간(사유 코드 순서) | SP-27 |
-| SP-29 | 예상 등록을 결정론 모듈로, 격자 허용 오차 한 곳(LLM-09 일부, LLM-17) | `stage_d/{analysis,slots,space}.py`, `llm/{grounding,mock_client}.py`, `core/grid.py`(새), `tests/golden/llm_cases` 호출 대상 표 | 바이트 동일 | 제품 −5 | 같음 + 해석 지도 | 낮음 | SP-28 |
+| SP-28 | 텍스트 규칙 모듈, 검증기 반복 모양, 작은 정리(LLM-02, 03, 11, 10) | `llm/{text_rules(새),grounding}.py`, `agents/{agent2_decision,agent3_analysis}.py`, `stage_d/slots.py`, 시험 import 2곳 | 바이트 동일 | 제품 ±0 | 같음(갈래 시험 `test_llm_validator_branches.py` 포함) + 해석 지도로 옮긴 상수·단어 목록이 "옮김"으로만 나옴(값 해시 같음) + 텍스트 규칙 함수의 예외 동등성(갈래 시험의 경계 입력, 6장) | 중간(사유 코드 순서) | SP-27 |
+| SP-29 | 예상 등록을 결정론 모듈로, 격자 허용 오차 한 곳(LLM-09 일부, LLM-17) | `stage_d/{analysis,slots,space}.py`, `llm/{grounding,mock_client}.py`, `core/grid.py`(새), `tests/test_llm_characterization.py` 호출 대상 표 | 바이트 동일 | 제품 −5 | 같음 + 해석 지도 | 낮음 | SP-28 |
 
 ### 5.2 (나) 선택 구조 정리 — 15조각. 핵심이 끝나고 E 구현 뒤에 하거나, 그 파일의 결함을 고칠 때 첫 커밋으로 함께 한다
 
@@ -553,9 +555,9 @@ python -m tests.golden resolve --out <파일>          # 해석 지도
 - `tests/golden/tamper.py`: `run_tamper(root, *, quick, shard, progress) -> dict`(머리, 출발 상태 해시, 시나리오별 기준 관찰과 사례별로 달라진 관찰). 원형 `mch/tamper.py`에서 출발해 변조 방식과 관찰 항목을 4.1대로 넓힌다. 결과는 `expected/tamper.json`(전체 모드, 조각은 `merge_shards`로 합친다).
 - `tests/golden/sheets.py`: `run_sheet_matrix(tmp, progress) -> dict`(머리, 사본 해시, 행 이름, 행 목록 [대상, 변조, 결과, 문구, 바뀐 파일]). 시나리오 hook으로 열린 검수지 순간의 사본을 잡고 4.1의 변조를 적용해 (예외 형, 문구, 바뀐 파일 해시)를 기록한다.
 - `tests/golden/cli_matrix.py`: `run_cli_matrix(tmp, progress) -> dict`(머리, 상태 해시, 행 목록). 4.1의 행 정의. 원형 `BAS/cli_matrix.py`에서 출발해 표준 출력·표준 오류 전체를 기록한다.
-- `tests/golden/resolve.py`: 해석 지도 출력.
-- `tests/golden/harvest_llm.py`(기준 커밋에서 한 번만 실행) → `tests/golden/llm_cases.json`. `tests/test_llm_characterization.py`는 논리 이름 → 호출 대상 표로 재생한다.
-- `tests/test_llm_contracts.py`(프롬프트·스키마 해시), `tests/test_llm_failure_contract.py`(H10, 4.1-5), `tests/test_seams.py`(부록 C).
+- `tests/golden/resolve.py`: 해석 지도 출력(`resolve --out`, `--module`, `--compare`).
+- `tests/golden/harvest_llm.py`(기준 커밋에서 한 번만 `python -m pytest -q -p tests.golden.harvest_llm -p no:cacheprovider`로 실행. 사례 파일을 읽는 특성 시험은 그 실행에서 뺀다) → `tests/golden/llm_cases.json`. `tests/test_llm_characterization.py`는 논리 이름 → 호출 대상 표로 재생한다.
+- `tests/test_llm_contracts.py`(프롬프트·스키마·검증 설정 해시), `tests/test_llm_validator_branches.py`(검증기 거부 갈래·우선순위·경계·단어 목록, 모듈 전역 `HARVEST_PIN`으로 수집기가 늘 담는다, 4.1-4), `tests/test_llm_failure_contract.py`(H10, 4.1-5), `tests/test_seams.py`(부록 C).
 - **끝 조건**: 각 기록기를 두 번 돌린 결과가 같다. 새 시험이 기준 제품 코드에서 통과한다. 이 커밋 해시를 기대값 기준으로 기록에 적는다.
 
 ### SP-02 시각 한 곳
@@ -748,12 +750,13 @@ python -m tests.golden resolve --out <파일>          # 해석 지도
 - `propose_round_modifications`는 `codes = dict(removed)`를 한 번만 만든다.
 - slots·agent3는 진입점에서 `RoundReport.model_validate`로 맞추고 `_get` 두 벌을 지운다. `_significant` 하나로 쓴다.
 - 시험 import 2곳(`G._has_number`, `_strip_ids`)을 새 이름으로 바꾼다.
+- **끝 조건**: 기본 확인(갈래 시험·특성 시험은 고치지 않고 통과). 해석 지도에서 옮긴 정규식 상수(`_ID_TOKEN`, `_D_ID_TOKEN`)와 단어 목록은 "옮김" 또는 "옮김(이름 바뀜, 값 같음)"으로만 나온다. 이름이 바뀌는 함수(`_strip_ids` → `strip_known_ids`, `_code_in` → `code_in`, `_mod_problem` 안의 비교)는 해석 지도에서 "없어짐/새로 생김"으로만 보이므로, 그 안의 인라인 정규식(`_code_in`의 `(?<![A-Za-z_])`·`(?![A-Za-z_])`)과 비교(`_mod_problem`의 NO_CHANGE `< step / 2`, RESOLUTION `> _GRID_TOL`)는 갈래 시험의 경계 입력과 그 고정 사례가 지킨다(`BC_ID_SHAPES`, `D_ID_SHAPES`, 코드 경계 `X_FAILS`·`FAILS_X`·`XFAILS`·`FAILSX`·`X_STOP`·`STOP_X`, 정확히 반 칸, 격자 어긋남 1e-5·1e-7·정확히 1e-6 칸, 버린 비율 7/23, 단계 0 기록 4.7). 예외 동등성 확인(4.2)에서도 앞 커밋의 옛 함수와 새 텍스트 규칙 함수를 이 입력으로 불러 반환값이 같은지 본다.
 
 ### SP-29 예상 등록을 결정론 모듈로, 격자 허용 오차 한 곳
 - `grounding.register_round_expectations`(`grounding.py:430`)의 본문을 `stage_d/analysis.py`로 옮긴다(도메인만 쓰는 순수 함수). `slots.register_expectations`는 새 위치를 재내보낸다. grounding의 옛 정의는 지운다(시험 0곳). LLM 특성 시험의 호출 대상 표 경로만 고친다.
 - `core/grid.py`(새): `STEP_TOL = 1e-6  # 예시값`, `on_step(value, step, origin)`. `space._STEP_TOL`·`space.on_step`, `grounding._GRID_TOL`(252행), `mock_client`의 같은 값이 이것을 쓴다. `space.on_step`은 시험이 쓰면 import로 남긴다. `_mod_problem`의 OUT_OF_RANGE 우선 순서는 유지한다.
 - `tests/test_architecture.py`의 결정론 확인이 `analysis`에 대해 계속 통과해야 한다.
-- **끝 조건**: 해석 지도에서 옮긴 함수의 AST가 같다. 기본 확인.
+- **끝 조건**: 해석 지도에서 옮긴 함수의 AST가 같고, 옮긴 허용 오차 상수(`grounding._GRID_TOL`, `space._STEP_TOL` → `core.grid.STEP_TOL`)가 "옮김(이름 바뀜, 값 같음)"으로만 나온다. 기본 확인.
 
 ### 선택 단계 조각 (요약. 시작할 때 그 시점 코드로 파일:줄을 다시 적는다)
 

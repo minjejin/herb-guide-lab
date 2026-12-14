@@ -38,7 +38,17 @@
   전체 기대값도 나눠 만들 수 있다: `tamper --write --shard K/N --out <조각 K>`를 K = 0..N-1로 따로 돌린 뒤
   `tamper --write --merge <조각 0> … <조각 N-1>`로 합친다(합친 결과는 한 번에 돈 결과와 바이트가 같다. 머리 필드·출발
   상태·기준 관찰이 다르거나 빠진 조각이 있으면 거부한다).
-- --work: 작업 폴더(비어 있거나 없는 폴더. 실행 뒤에도 남는다). 없으면 임시 폴더를 쓰고 지운다. 진행 상황은 표준 오류에 쓴다.
+- --work: 작업 폴더(비어 있거나 없는 폴더. 실행 뒤에도 남는다). 없으면 임시 폴더를 쓰고 지운다. 진행 상황은
+  표준 오류에 쓴다.
+
+해석 지도(SP-01b, 계획 4.1-7, `resolve.py`):
+
+    python -m tests.golden resolve [--out 파일] [--module 모듈 ...] [--compare 앞 커밋 출력]
+
+- 단계 클래스 7개의 이름마다 MRO로 찾은 정의와 그 AST 해시, 지정한 모듈(기본: herb_ai, virtual_farm 전부)의 함수별
+  AST 해시와 값 정의(모듈 수준·클래스 본문의 대입문, `=이름` 키)의 해시를 쓴다(`--out`이 없으면 표준 출력).
+  기대값 파일은 없다. 옮기기만 하는 조각에서 앞 커밋 worktree의 출력과 이 조각의 출력을 `--compare`로 비교한다
+  (종료 코드 0 같음, 1 다름. 차이는 표준 출력에 쓴다).
 """
 from __future__ import annotations
 
@@ -164,6 +174,33 @@ def cmd_check(args) -> int:
 
 
 RECORDERS = ("tamper", "sheets", "cli")
+
+
+def cmd_resolve(args) -> int:
+    from tests.golden.resolve import compare_maps, dumps_map, resolve_map
+    try:
+        doc = resolve_map(args.module)
+    except ValueError as e:
+        _err(f"resolve: {e}")
+        return EXIT_USAGE
+    text = dumps_map(doc)
+    if args.out:
+        Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+        Path(args.out).write_text(text, encoding="utf-8")
+    elif not args.compare:
+        sys.stdout.write(text)
+    if not args.compare:
+        return EXIT_OK
+    try:
+        old = json.loads(Path(args.compare).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        _err(f"resolve: 비교할 출력을 읽을 수 없다({e})")
+        return EXIT_USAGE
+    lines = compare_maps(old, doc)
+    for line in lines:
+        print(line)
+    print(f"해석 지도: {'다름(' + str(len(lines)) + '줄)' if lines else '같음'}")
+    return EXIT_DIFF if lines else EXIT_OK
 
 
 def _parse_shard(text: str | None) -> tuple[int, int] | None:
@@ -341,7 +378,14 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("--out", help="실제 결과를 쓸 파일(--write면 기대값 대신)")
         p.add_argument("--work", help="작업 폴더(비어 있거나 없는 폴더, 실행 뒤에도 남는다)")
         p.add_argument("--force", action="store_true", help="제품 코드·환경이 기준과 달라도 쓴다(--write)")
+    p = sub.add_parser("resolve", help="해석 지도: 단계 클래스 이름별 정의와 모듈 함수·값 정의별 AST 해시")
+    p.add_argument("--out", help="출력 파일(없으면 표준 출력)")
+    p.add_argument("--module", action="append",
+                   help="이 모듈의 함수만(여러 번 줄 수 있다. 기본: herb_ai, virtual_farm 전부)")
+    p.add_argument("--compare", metavar="파일", help="앞 커밋의 resolve 출력과 비교한다")
     args = parser.parse_args(argv)
+    if args.command == "resolve":
+        return cmd_resolve(args)
     if args.command in RECORDERS:
         return cmd_recorder(args)
     return cmd_write(args) if args.command == "write" else cmd_check(args)
