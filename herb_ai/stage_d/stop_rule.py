@@ -33,6 +33,8 @@ SURPRISE_ON_FINALIST = "SURPRISE_ON_FINALIST"     # 최근 차수 SURPRISE가 �
 # 여는 선택(CONTINUE·CONFIRM_ROUND)을 할 때 확인(flag_acks, 사유)이 필요하다(검토 safety-F13)
 SAFETY_RULES_MISSING = "SAFETY_RULES_MISSING"
 INCUMBENT_STATUSES = ("CONFIRMABLE", "PROVISIONAL", "CONTROL")
+CONTINUE_OPTIONS = ("CONTINUE", "CONFIRM_ROUND")         # 다음 차수를 여는 메타 옵션(옛 경로·새 경로 공통)
+TERMINAL_OPTIONS = ("FINALIZE", "STOP", "ADJUST_TARGET")  # D를 끝내는 메타 옵션(옛 경로·새 경로 공통)
 
 # 규칙 번호 → 사유 코드(설계 8.6절). CONFIRMED_NO_CANDIDATE는 상한·정체가 아니라 후보가 없어 규칙 5에 온 경우다
 REASON_CODES: dict[int, tuple[str, ...]] = {
@@ -159,8 +161,8 @@ def initial_incumbent(entries: Iterable[AcceptanceEntry], qualified: Iterable[st
 
 def next_incumbent(current: str | None, status: str, round_results: dict[str, str], comparison,
                    pooled_D: dict[str, float | None], *, history: Iterable[AcceptanceEntry], m_req: int = 2,
-                   control_id: str = CONTROL_ID, in_space: Iterable[str] | None = None
-                   ) -> tuple[str | None, str, list[str]]:
+                   control_id: str = CONTROL_ID, in_space: Iterable[str] | None = None,
+                   incumbent_grade: str | None = None) -> tuple[str | None, str, list[str]]:
     """차수 k 판정 뒤 현 최적 갱신(4.4절, 위에서부터 처음 맞는 것). 동결된 판정만 쓴다.
 
     current: 지금 현 최적 처리 ID(None 또는 대조군 ID면 CONTROL), status: 지금 상태.
@@ -168,6 +170,8 @@ def next_incumbent(current: str | None, status: str, round_results: dict[str, st
     pooled_D: {처리 ID: 합동 바람직도(2차 추정)}, history: 이번 차수를 포함한 동결 판정 이력.
     in_space: 탐색 공간 안 처리 ID(`space.in_space_ids`). 주면 새 현 최적은 그 안에서만 고른다. 탐색 공간 밖
     요인을 바꾼 C 조건이 현 최적이 되면 다음 차수 설계가 RANGE 필터에 늘 걸리기 때문이다(검토 stop-F3).
+    incumbent_grade: 현 최적이 이번 차수 판정(round_results)에 없을 때 규칙 2의 등급 비교에 쓸 현 최적 등급. 새 경로는
+    동결된 작기별 판정 이력의 최신 판정을 넘긴다(현 최적은 보통 이번 작기에 없다). None이면 HELD(옛 경로 동작 그대로).
     1. 비대조군 현 최적이 이번 차수 FAILS(또는 FAILS 이력)면 강등: FAILS 이력이 없고 최근 판정이 MEETS·BORDERLINE인
        탐색 공간 안 측정 비대조군 가운데 합동 바람직도 최대, 없으면 CONTROL.
     2. 후보 대 현 최적 비교가 BETTER, 등급(후보) ≥ 등급(현 최적), 후보가 FAILS·HELD가 아니면 후보로 바꾼다.
@@ -207,9 +211,14 @@ def next_incumbent(current: str | None, status: str, round_results: dict[str, st
                 and _in(t)]
         return done(_best(pool, pooled_D), 1, f"현 최적 {cur}가 FAILS(이력)라 강등, 후보군 {sorted(pool)}")
     if cur is not None:
+        cur_grade = round_results.get(cur) or incumbent_grade or "HELD"
+        if cur_grade not in GRADE:
+            raise ValueError(f"알 수 없는 현 최적 등급: {cur_grade}")
+        if cur not in round_results and incumbent_grade is not None:
+            trace.append(f"현 최적 {cur}는 이번 차수에 없어 등급은 동결된 작기별 판정의 최신 값 {cur_grade}로 비교한다")
         ok = [c for c in cands if _cmp_result(comparison, c, cur) == "BETTER"
               and round_results[c] not in ("FAILS", "HELD")
-              and GRADE[round_results[c]] >= GRADE.get(round_results.get(cur, "HELD"), 0)]
+              and GRADE[round_results[c]] >= GRADE[cur_grade]]
         if ok:
             return done(_best(ok, pooled_D), 2, f"현 최적 대비 BETTER이고 등급이 같거나 높은 후보 {ok}")
     else:
@@ -249,6 +258,9 @@ def _budget(b: dict) -> dict:
     need = ("max_runs", "runs_started", "max_rounds", "rounds_designed")
     if any(k not in b for k in need):
         raise ValueError(f"예산 입력에 {need}가 필요하다")
+    if b["max_runs"] is None or b["max_rounds"] is None:
+        # None(상한 없음)은 새 경로(PAIRED_COMBO)에서만 쓴다. 새 경로는 이 함수를 쓰지 않는다
+        raise ValueError("옛 경로 정지 규칙에는 작기·차수 상한(max_runs·max_rounds)이 필요하다(None은 새 경로 전용)")
     B_rem = int(b["max_runs"]) - int(b["runs_started"])
     R_rem = int(b["max_rounds"]) - int(b["rounds_designed"])
     out = {"B_rem": B_rem, "R_rem": R_rem, "R_rem_explore": R_rem, "R_rem_confirm": R_rem,

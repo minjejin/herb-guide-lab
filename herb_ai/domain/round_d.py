@@ -12,9 +12,9 @@ from __future__ import annotations
 from datetime import date
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_serializer, model_validator
 
-from herb_ai.domain.review import MetaOption
+from herb_ai.domain.review import NextRoundOption as MetaOption
 from herb_ai.domain.round0 import VARIABLES
 
 FRESH_WEIGHT = "FRESH_WEIGHT"        # log 주당 생체중(g)
@@ -25,7 +25,9 @@ DESIRABILITY = "DESIRABILITY"        # 바람직도(파생값)
 # 분산 사전의 결과 묶음. 목표 성분은 모두 "aroma"다
 VARIANCE_CLASSES = ("aroma", "fresh_weight", "intensity")
 
-Role = Literal["CONTROL", "INCUMBENT", "CANDIDATE", "CONFIRM_TARGET"]
+# COMBO·REGROW는 새 경로(PAIRED_COMBO, docs/decisions/stage_d_paired_combo.md)의 역할이다.
+# COMBO = 새 조합 트레이, REGROW = 확정 후보를 예측을 미리 등록하고 다시 기른 트레이
+Role = Literal["CONTROL", "INCUMBENT", "CANDIDATE", "CONFIRM_TARGET", "COMBO", "REGROW"]
 AcceptanceStatus = Literal["MEETS", "BORDERLINE", "FAILS", "HELD"]
 ComparisonResult = Literal["BETTER", "WORSE", "UNDETERMINED", "HELD"]
 EffectJudgment = Literal["POSITIVE", "NEGATIVE", "UNDETERMINED"]
@@ -165,13 +167,40 @@ class SafetyRule(_M):
         return all(c.holds(setpoints) for c in self.conditions)
 
 
+class ComboSettings(_M):
+    """새 경로(PAIRED_COMBO, docs/decisions/stage_d_paired_combo.md) 설정. 옛 CROSSOVER 경로는 이 값을 읽지 않는다.
+
+    `[결정 P1~P4]` 값은 연구원이 확정한 값(2026-12-14)이며 이 클래스 한 곳에서만 읽는다(코드에 같은 값을 따로 두지 않는다).
+    - tray_default: [결정 P1] 연구원 확정(2026-12-14). 차수(작기 하나, 트레이 두 개)의 기본 트레이 구성.
+      TWO_NEW = {새 조합 a, 새 조합 b}(확정 후보가 있으면 {확정 후보 다시 재배, 새 조합}),
+      CONTROL_PLUS_NEW = {대조, 새 조합}, INCUMBENT_PLUS_NEW = {현 최적 다시 재배, 새 조합}.
+    - regrow_before_finalize: [결정 P2] 연구원 확정(2026-12-14). True면 첫 MEETS 뒤의 충족은 예측을 미리 등록한 REGROW 트레이여야
+      하고 횟수는 목적 양식 `rounds_meeting_required`가 정한다. False면 MEETS 한 번으로 FINALIZE를 권고한다.
+    - include_undetermined: [결정 P3] 연구원 확정(2026-12-14). NO = C POSITIVE만, RESEARCHER_CHOICE = UNDETERMINED는 연구원이
+      토의 입력 include_factors로 더할 때만, ALL_BUT_NEGATIVE = NEGATIVE가 아닌 모든 판정.
+    - level_mode: [결정 P4] 연구원 확정(2026-12-14). C_TESTED = 요인마다 {0차수 값, C 시험 값} 두 수준(켜짐/꺼짐).
+      GRID는 예약값이고 아직 구현하지 않았다.
+    - max_factors·max_runs: 요인 수 상한과 D 작기 상한. None이면 상한이 없다(요인 수와 차수 수는 변수다).
+    """
+    tray_default: Literal["TWO_NEW", "CONTROL_PLUS_NEW", "INCUMBENT_PLUS_NEW"] = "TWO_NEW"   # [결정 P1]
+    regrow_before_finalize: bool = True                                                    # [결정 P2]
+    include_undetermined: Literal["NO", "RESEARCHER_CHOICE", "ALL_BUT_NEGATIVE"] = "RESEARCHER_CHOICE"  # [결정 P3]
+    level_mode: Literal["C_TESTED", "GRID"] = "C_TESTED"                                    # [결정 P4]
+    max_factors: int | None = Field(default=None, ge=1)
+    max_runs: int | None = Field(default=None, ge=1)
+    is_example: bool = True
+
+
 class StageDInput(_M):
     """D 단계 입력(`d/d_input.json`). NEXT_ROUND v2 승인 대상이다. 기본값은 설계 12.2절 표 그대로이며 모두 예시값이다.
 
     `factor_steps`(설정 간격, 장비 분해능)와 `safety_rules`(부작용 규칙)는 기본값이 없는 입력 데이터다.
+    `combo`는 새 경로(PAIRED_COMBO) 설정이다. 키가 없는 옛 입력 파일은 기본값으로 읽는다.
     """
-    max_runs: int = Field(default=6, ge=2)                # D 작기 상한
-    max_rounds: int = Field(default=2, ge=1)              # D 차수 상한
+    # D 작기·차수 상한(옛 CROSSOVER 경로). None은 상한 없음이며 옛 경로는 받지 않는다(NEXT_ROUND v2에서 거부한다).
+    # 새 경로(PAIRED_COMBO)는 이 두 값을 쓰지 않고 `combo.max_runs`(None이면 상한 없음)를 쓴다
+    max_runs: int | None = Field(default=6, ge=2)
+    max_rounds: int | None = Field(default=2, ge=1)
     deadline: str | None = None                           # 납기(ISO 날짜). 없으면 납기 검사를 하지 않는다
     run_cycle_days: int = Field(default=57, ge=1)
     gcms_turnaround_days: int = Field(default=14, ge=0)
@@ -203,10 +232,20 @@ class StageDInput(_M):
         "aroma_ref_multiple": 2.0,    # 향 점수 0이 되는 거리 = 대조군 거리 × 이 값(C와 같음)
         "yield_ref_ratio": 1.2,       # 수량 점수 1이 되는 생체중 = 대조군 × 이 값(C와 같음)
     })
-    intensity_reference: Literal["SAME_ROUND_CONTROL", "REFERENCE_SAMPLE"] = "SAME_ROUND_CONTROL"
+    # POOLED_REFERENCE: 새 경로의 합친 기준 자료 대비 강도비. 옛 경로 기본값은 SAME_ROUND_CONTROL 그대로다
+    intensity_reference: Literal["SAME_ROUND_CONTROL", "REFERENCE_SAMPLE", "POOLED_REFERENCE"] = "SAME_ROUND_CONTROL"
     safety_rules: list[SafetyRule]
     seed: int = Field(default=20261214, ge=0)
+    combo: ComboSettings = Field(default_factory=ComboSettings)
     is_example: bool = True
+
+    @model_serializer(mode="wrap")
+    def _omit_default_combo(self, handler):
+        """combo가 기본값이면 직렬화에서 뺀다. 옛 입력 파일과 그 해시(NEXT_ROUND의 d_input_hash)가 그대로 유지된다."""
+        d = handler(self)
+        if isinstance(d, dict) and self.combo == ComboSettings():
+            d.pop("combo", None)
+        return d
 
     @field_validator("factor_steps")
     @classmethod
@@ -280,7 +319,8 @@ class SearchDimension(_M):
     control_value: float                   # 0차수 설정값(z = 0)
     tested_levels: list[float] = []
     source_condition_ids: list[str] = []
-    origin: Literal["C_POSITIVE"] = "C_POSITIVE"
+    # C_UNDETERMINED: 새 경로에서 연구원이 토의 입력 include_factors로 더한 C UNDETERMINED 요인
+    origin: Literal["C_POSITIVE", "C_UNDETERMINED"] = "C_POSITIVE"
     added_in_round: int = Field(ge=1)
 
     @model_validator(mode="after")
@@ -501,10 +541,10 @@ class AcceptanceEntry(_M):
     treatment_id: str
     setting_key: str
     round_no: int = Field(ge=1)
-    role: Literal["CONTROL", "INCUMBENT", "CANDIDATE", "CONFIRM_TARGET", "C_CONDITION"]
+    role: Literal["CONTROL", "INCUMBENT", "CANDIDATE", "CONFIRM_TARGET", "C_CONDITION", "COMBO", "REGROW"]
     status: AcceptanceStatus
     comparison: ComparisonResult | None = None
-    preregistered: bool                    # INC·확인 대상으로 사전 등록된 D 차수인가(P(s))
+    preregistered: bool                    # INC·확인 대상(새 경로는 REGROW)으로 사전 등록된 D 차수인가(P(s))
     surprise: bool = False                 # 그 차수 원장 예측에 SURPRISE가 있었는가
     counts_toward_meeting: bool = True     # 충족 차수로 세는가(C 1차수는 G0-4 통과 때만)
     lock_review_ids: list[str] = []
@@ -595,13 +635,16 @@ class NextRoundProposal(_M):
 
 
 class LedgerPrediction(_M):
-    """예측 원장 항목(설계 8.4절). 같은 차수 대조군 대비 대비와 바람직도만 예측한다(절대 수준은 예측하지 않는다)."""
+    """예측 원장 항목(설계 8.4절). 같은 차수 대조군 대비 대비와 바람직도만 예측한다(절대 수준은 예측하지 않는다).
+    새 경로(PAIRED_COMBO)는 `reference_basis = "POOLED_REFERENCE"`(합친 기준 자료 대비)로 적는다."""
     prediction_id: str                     # PRD-R{k}-{TRT}-{지표}
     round_no: int = Field(ge=2)
     treatment_id: str
     arm_id: str
     metric: str
     scale: Literal["LOG", "LINEAR"]        # LOG = Δlog(대조군 대비), LINEAR = 바람직도
+    # 기준: 옛 경로는 같은 차수 대조군, 새 경로(PAIRED_COMBO)는 합친 기준 자료(POOLED_REFERENCE). scale과 다른 뜻이다
+    reference_basis: Literal["SAME_ROUND_CONTROL", "POOLED_REFERENCE"] = "SAME_ROUND_CONTROL"
     mean: float
     sd: float = Field(ge=0)
     lo80: float
@@ -618,12 +661,20 @@ class LedgerPrediction(_M):
             raise ValueError("80% 구간 하한이 상한보다 크다")
         return self
 
+    @model_serializer(mode="wrap")
+    def _omit_default_basis(self, handler):
+        """reference_basis가 기본값(SAME_ROUND_CONTROL)이면 직렬화에서 뺀다. 옛 원장 항목과 예측 묶음 해시가 그대로다."""
+        d = handler(self)
+        if isinstance(d, dict) and self.reference_basis == "SAME_ROUND_CONTROL":
+            d.pop("reference_basis", None)
+        return d
+
 
 class RoundDesign(_M):
     """DESIGN v(k+1) 산출물(`d/round{k}/design.json`)."""
     design_id: str                         # DSN-R{k}-001
     round_no: int = Field(ge=2)
-    kind: Literal["EXPLORE", "CONFIRM"]
+    kind: Literal["EXPLORE", "CONFIRM", "COMBO_RUN"]   # COMBO_RUN: 새 경로의 작기 하나(트레이 두 개)
     next_round_review_id: str
     arms: list[RoundArm]
     runs: list[DRun]
@@ -706,7 +757,17 @@ class RoundReport(_M):
     ledger_check: dict
     warnings: list[str]
     method_trace: list[str]
+    # 새 경로(PAIRED_COMBO)만: 누적 판정(정보용), 합친 기준 자료 구성, 가법 대비, M_P 추적. 옛 경로는 None이고
+    # 직렬화에서 빠진다(옛 보고서 해시가 그대로다)
+    combo: dict | None = None
     is_example: bool = True
+
+    @model_serializer(mode="wrap")
+    def _omit_empty_combo(self, handler):
+        d = handler(self)
+        if isinstance(d, dict) and self.combo is None:
+            d.pop("combo", None)
+        return d
 
 
 class RoundJudgmentRecord(_M):
@@ -736,4 +797,188 @@ class HandoffE(_M):
     stop_eval_hash: str
     interpretation_chain: list[str]
     limitations: list[str]
+    is_example: bool = True
+
+
+# ---------------------------------------------------------------- 새 경로(PAIRED_COMBO): 작기 단위 조합 토의 반복
+# 명세 docs/decisions/stage_d_paired_combo.md. 옛 CROSSOVER 경로는 아래 모델을 쓰지 않는다.
+# 작기·선반(공간) 차이는 보정하지 않고 경고도 내지 않는다(사용자 가정 B6).
+
+class TrayAssignment(_M):
+    """NEXT_ROUND 검수지 `edits.tray_assignment`의 트레이 하나(명세 6장 3번). 연구원이 고르거나 Python 기본 쌍이 채운다.
+
+    source: RANK(순위표 후보, ref = 후보 ID), AGENT2(에이전트2 쌍 초안, ref = 쌍 ID), REGROW(확정 후보 다시 재배,
+    ref = 처리 ID), CTL(대조), INCUMBENT(현 최적 다시 재배, ref = 처리 ID). shelf_id가 None이면 정렬된 선반 순서로 채운다."""
+    shelf_id: str | None = None
+    source: Literal["RANK", "AGENT2", "REGROW", "CTL", "INCUMBENT"]
+    ref: str | None = None
+    reason: str = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _ref(self) -> "TrayAssignment":
+        if self.source in ("RANK", "AGENT2") and not self.ref:
+            raise ValueError(f"트레이 출처 {self.source}에는 ref(후보 ID 또는 쌍 ID)가 필요하다")
+        if self.source == "CTL" and self.ref is not None:
+            raise ValueError("대조(CTL) 트레이에는 ref를 주지 않는다")
+        return self
+
+
+class IncludeFactor(_M):
+    """토의 입력: 요인 표에 더할 요인(C UNDETERMINED 요인, [결정 P3])."""
+    factor_code: str = Field(min_length=1)
+    reason: str = Field(min_length=1)
+
+
+class FixFactor(_M):
+    """토의 입력: 조합 열거에서 켜짐(on=True) 또는 꺼짐(on=False)으로 고정할 요인."""
+    factor_code: str = Field(min_length=1)
+    on: bool
+    reason: str = Field(min_length=1)
+
+
+class AddInteraction(_M):
+    """토의 입력: 예측 모형 M_A에 더할 두 요인의 상호작용 열(연구원 승인)."""
+    factors: list[str] = Field(min_length=2, max_length=2)
+    reason: str = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _distinct(self) -> "AddInteraction":
+        if self.factors[0] == self.factors[1]:
+            raise ValueError("상호작용은 서로 다른 두 요인이어야 한다")
+        return self
+
+
+class DiscussionInput(_M):
+    """토의 회차 입력(`d/round{k}/discussion/input.json`, 명세 6장 2번). 연구원 메모는 지시가 아니라 참고 데이터다."""
+    notes: str = ""
+    include_factors: list[IncludeFactor] = []
+    fix_factors: list[FixFactor] = []
+    add_interaction: list[AddInteraction] = []
+
+    @model_validator(mode="after")
+    def _unique(self) -> "DiscussionInput":
+        fixed = [f.factor_code for f in self.fix_factors]
+        if len(set(fixed)) != len(fixed):
+            raise ValueError("같은 요인을 두 번 고정했다")
+        inc = [f.factor_code for f in self.include_factors]
+        if len(set(inc)) != len(inc):
+            raise ValueError("같은 요인을 두 번 더했다")
+        pairs = [tuple(sorted(a.factors)) for a in self.add_interaction]
+        if len(set(pairs)) != len(pairs):
+            raise ValueError("같은 상호작용을 두 번 더했다")
+        return self
+
+
+class ReferenceEntry(_M):
+    """합친 기준 자료 구성 한 줄(명세 3장). run_no 0은 0차수 트레이다."""
+    run_no: int = Field(ge=0)
+    shelf_id: str
+    n_plants: int = Field(ge=0)
+    lock_id: str | None = None
+
+
+class ReferenceComposition(_M):
+    """합친 기준 자료 구성과 해시(`next_round.json`에 남기고 DESIGN 승인 때 동결한다). 해시는 `stage_d.combo`가 만든다."""
+    entries: list[ReferenceEntry]
+    hash: str
+
+    @model_validator(mode="after")
+    def _unique(self) -> "ReferenceComposition":
+        keys = [(e.run_no, e.shelf_id) for e in self.entries]
+        if len(set(keys)) != len(keys):
+            raise ValueError("합친 기준 자료 구성에 같은 작기·선반이 두 번 있다")
+        return self
+
+
+class ComboFactor(_M):
+    """조합 요인 표 한 줄(명세 5장). C_TESTED 수준([결정 P4])에서 요인은 켜짐(tested_value)/꺼짐(control_value)이다.
+    c_desirability_gain = C 보고서의 바람직도 차이(처리 − 대조군, 계산할 수 없으면 None)."""
+    factor_code: str
+    condition_id: str
+    setpoint_key: str
+    unit: str
+    control_value: float
+    tested_value: float
+    origin: Literal["C_POSITIVE", "C_UNDETERMINED"]
+    include_reason: str | None = None
+    room_level: bool = False
+    treatment_id: str | None = None        # 그 C 조건의 처리 ID(등록부를 받으면 채운다)
+    c_desirability_gain: float | None = None
+
+
+class ComboCandidate(_M):
+    """조합 후보 하나(명세 5장). 하드 필터에 걸리면 filtered_reason만 채우고 점수는 None이다.
+    pred_delta_d = 현 최적 대비 예측 바람직도 차이 평균, p_better = P(ΔD > 0)(동률 표본은 반씩),
+    pred_sd = 판정 결과별 예측 log sd의 최댓값(정보 쪽 정렬 기준)."""
+    candidate_id: str
+    factors_on: list[str]
+    setpoints: dict[str, float]
+    p_meet: float | None = Field(default=None, ge=0, le=1)
+    pred_delta_d: float | None = None
+    p_better: float | None = Field(default=None, ge=0, le=1)
+    pred_sd: float | None = Field(default=None, ge=0)
+    pred: dict = {}
+    filtered_reason: str | None = None
+
+
+class ComboStopEvaluation(_M):
+    """새 경로 정지 규칙 평가(명세 8장). 권고는 기본값일 뿐이고 연구원이 다르게 고르면 사유가 override로 남는다."""
+    recommendation: MetaOption | None      # BLOCKED면 None
+    reason_code: str
+    target_treatment: str | None = None
+    allowed_options: list[MetaOption]
+    eligible: list[str]
+    incumbent_id: str | None
+    settings: dict[str, dict]
+    rules: list[dict]
+    requires_ack: list[str] = []
+    trace: list[str] = []
+    is_example: bool = True
+
+
+class ComboRoundProposal(_M):
+    """새 경로 NEXT_ROUND v(k) 산출물(`d/round{k}/next_round.json`, 명세 6장). 옛 `NextRoundProposal`과 파일 이름이
+    같고 C 설계 layout으로 구분한다. 판정·후보·순위·정지 권고·기본 트레이 쌍은 모두 Python이 계산한 값이다.
+
+    - discussion: 토의 회차 {revision(회차 번호), revise(--revise로 만들었는가), input(DiscussionInput),
+      input_hash, cumulative(앞 차수 승인분을 합친 include_factors·add_interaction), notes_note}
+    - reference: 합친 기준 자료 구성과 해시(DESIGN 승인 때 동결한다)
+    - acceptance_history: 작기별 판정(C 작기 판정 + 승인한 D 차수 판정). 확정 자격은 이것만으로 센다
+    - cumulative: 모든 작기를 합친 누적 판정(정보용) {처리 ID: {acceptance, desirability, ...}}
+    - default_pairs: 메타 옵션별 Python 기본 트레이 쌍("CONTINUE", "CONFIRM_ROUND:<처리 ID>")과 그 처리 칸(pair_arms).
+      기본 쌍의 새 처리는 이 산출물을 만들 때 처리 등록부에 등록한다(DESIGN 단계에서 등록하지 않는다)
+    - approved_assignment·approved_arms: 연구원이 검수지 edits.tray_assignment로 바꾼 트레이(승인 반영 때 채운다)
+    """
+    proposal_id: str
+    round_no: int = Field(ge=2)
+    path: Literal["PAIRED_COMBO"] = "PAIRED_COMBO"
+    d_input_hash: str
+    discussion: dict
+    factors: list[ComboFactor]
+    excluded_factors: list[dict] = []
+    search_space: SearchSpace | None
+    reference: ReferenceComposition
+    treatments_hash: str
+    acceptance_history: list[AcceptanceEntry]
+    cumulative: dict = {}
+    incumbent: dict
+    stop_eval: ComboStopEvaluation
+    gates: dict
+    budget: dict
+    enumeration: dict = {}
+    candidates: list[ComboCandidate] = []
+    ranking: dict[str, list[str]] = {}
+    additive: dict = {}
+    additivity: list[dict] = []
+    ledger_summary: dict = {}
+    agent3_feedback: dict = {}
+    agent2_pairs: list[dict] = []
+    agent2_note_reply: str | None = None
+    agent2_check: dict = {}
+    expected: list[RoundExpectation] = []
+    default_pairs: dict[str, list[TrayAssignment]] = {}
+    pair_arms: dict[str, list[RoundArm]] = {}
+    approved_assignment: list[TrayAssignment] | None = None
+    approved_arms: list[RoundArm] | None = None
+    trace: list[str] = []
     is_example: bool = True

@@ -20,9 +20,9 @@ _spec.loader.exec_module(mss)
 CROP = mss.REACHABLE_FORM["crop_profile_id"]
 
 
-def _make(tmp_path, until, project="DEMO"):
+def _make(tmp_path, until, project="DEMO", extra=()):
     dirs = ["--projects-dir", str(tmp_path / "projects"), "--corpus-dir", str(tmp_path / "corpus")]
-    code = mss.main(["--until", until, "--project", project] + dirs)
+    code = mss.main(["--until", until, "--project", project] + dirs + list(extra))
     return code, ["--project", project] + dirs, tmp_path / "projects" / project
 
 
@@ -52,9 +52,13 @@ def test_until_c_then_round1_template_and_propose(tmp_path, capsys):
     assert (pdir / "reviews" / "DESIGN_v2.json").exists()
 
 
-def test_until_d_then_d_template_and_next_round(tmp_path, capsys):
-    code, args, pdir = _make(tmp_path, "D")
+@pytest.mark.parametrize("layout,path", [(None, "PAIRED_COMBO"), ("crossover", None)])
+def test_until_d_then_d_template_and_next_round(tmp_path, capsys, layout, path):
+    """기본은 짝 배치 C → D 새 경로(PAIRED_COMBO), --d-layout crossover는 옛 교차 설계 C → D 옛 경로."""
+    code, args, pdir = _make(tmp_path, "D", extra=["--d-layout", layout] if layout else [])
     assert code == 0
+    c_layout = json.loads((pdir / "round1_design.json").read_text(encoding="utf-8"))["round1_input"]["layout"]
+    assert c_layout == ("CROSSOVER" if layout == "crossover" else "PAIRED_SCREEN")
     st = _status(c_cli, capsys, args)
     assert st["INTERPRETATION"] is True and st["EVIDENCE_TABLE_v2"] is True and st["evidence_db_v2"] is True
     # 정답 변형은 0차수부터 V1로 고정되어 뒤 가상 재배 명령이 같은 변형을 쓴다
@@ -63,6 +67,10 @@ def test_until_d_then_d_template_and_next_round(tmp_path, capsys):
     assert d_cli.main(["next-round", "--mode", "MOCK", "--file", str(pdir / "d_input.draft.json")] + args) == 0
     sheet = json.loads((pdir / "reviews" / "NEXT_ROUND_v2.json").read_text(encoding="utf-8"))
     assert sheet["recommendation"] in sheet["allowed_options"]
+    d = _status(d_cli, capsys, args)["D"]
+    assert d.get("combo", {}).get("path") == path
+    if path:                       # 새 경로 검수지에는 트레이 배정 수정 항목이 있다
+        assert sheet["edits"] == {"tray_assignment": []}
 
 
 def test_existing_project_refused_without_force(tmp_path, capsys):

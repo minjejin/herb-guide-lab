@@ -2,7 +2,7 @@
 
 | 항목 | 내용 |
 |---|---|
-| 상태 | **설계 초안이다. 구현 전이고 사용자가 아직 확인하지 않았다.** 11장 잠정 결정 가운데 ★ 표시는 구현 전에 꼭 묻는다. 명세(`docs/ARCHITECTURE.md`)와 단계안에는 반영하지 않았다 |
+| 상태 | **B6 아래 개정은 `docs/decisions/stage_e_paired.md`가 우선한다(2026-12-14 구현, 그 문서 1장에 바꾼 장치 표).** 아래는 그 전 설계 초안이며 사용자가 아직 확인하지 않았다. 11장 잠정 결정 가운데 ★ 표시는 구현 전에 꼭 묻는다. 명세(`docs/ARCHITECTURE.md`)와 단계안에는 반영하지 않았다. 부록 B(`docs/decisions/lab_workflow_stages.md`, 2026-12-13) 이전 초안이다. B6과 R2·FIXED_2 근거(선반 교락)가 맞는지 연구원 확인 필요: `docs/reviews/2026-12-14-의사결정-필요.md` E1 |
 | 작성일 | 2026-12-13 |
 | 기준 | `docs/decisions/lab_workflow_stages.md` 3장 E(16~18번)·6·7장, 명세 0.1~0.5(0.1 가이드 생성 규칙, 0.2 B1·B3·B4·B9·B11·B12·B17·B18·B20·B21, 0.3 AG3·AG6·AG11·AG16·AG18, 0.4 AG23), 4.7·4.8, 6.4·6.7·6.9, 7.6, 8.1·8.2, 9.9, 12.5·12.6, `docs/decisions/stage_d_design.md` 8.7(E 인계)·9장·11장 #25, 브랜치 `claude/stage-a-preparation` 작업 트리(HEAD `9eceeea`)의 코드(읽기만 함) |
 | D 의존 | D는 PR #8에서 재검수 중이다. 그래서 E가 기대는 D 접점이 바뀔 수 있다. **[D 안정]**은 E가 직접 기대도 되는 접점이다: `d/handoff_e.json`의 `HandoffE`, `d/stop_report.json`, `herb_ai/stage_d/acceptance.py` 판정 함수(`acceptance_status`, `hold_reason`, `control_intensity`), 승인 사슬 규칙(실패하면 닫음, 확인할 때마다 다시 해시, 멱등, 시작 뒤 재제안 거부, 종료 뒤 재결정 거부). **[D 변경 가능]**은 재검수로 바뀔 수 있는 D 내부다. 이런 호출은 새 모듈 `herb_ai/stage_e/d_adapter.py` 한 곳에 모은다. D 재검수를 반영하면 12.8의 E 회귀 시험을 다시 돌린다 |

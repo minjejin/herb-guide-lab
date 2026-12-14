@@ -108,7 +108,7 @@ def test_v0_equals_base_truth(tmp_path):
 
 
 def test_variants_are_assumed_values_and_deterministic():
-    assert list_variants(CROP) == ["V0", "V1", "V2", "V3"]
+    assert list_variants(CROP) == ["V0", "V1", "V2", "V3", "V4"]
     for v in list_variants(CROP):
         doc = json.loads(vlab.variant_path(CROP, v).read_text(encoding="utf-8"))
         assert doc["is_example"] is True and doc["source"] == "ASSUMED" and doc["description"]

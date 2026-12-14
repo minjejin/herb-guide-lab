@@ -58,6 +58,10 @@ class MockLLMClient:
             return _rule_round_agent2(payload), {"model": None}
         if task == "draft_round_judgment":
             return _template_round_judgment(payload), {"model": None}
+        if task == "propose_combo_pairs":
+            return _rule_combo_pairs(payload), {"model": None}
+        if task in ("draft_e_report", "draft_guide_text"):
+            return _template_e_document(payload), {"model": None}
         return ExtractionDraft(publication_answers=[], experiments=[]), {"model": None}
 
 
@@ -293,3 +297,100 @@ def _template_round_judgment(payload: dict):
             feedback_to_agent2=fb.get(j, "CHECK_MORE"),
             statement=text, cited_numbers=cited))
     return RoundJudgmentDraft(records=recs)
+
+
+def _rule_combo_pairs(payload: dict):
+    """새 경로 에이전트2 모의(결정론): 정보 쪽 순위표(예측 sd 큰 순) 1위와, 그것과 요인 집합이 다른 확정 쪽 순위표의 첫 후보를
+    쌍 하나로 낸다(Python 기본 쌍은 확정 쪽 1·2위라 다른 쌍이 되기 쉽다). 근거 ID는 켠 요인들의 허용 근거이고, 예상은
+    payload의 후보 예측 평균(합친 기준 자료 대비 Δlog)을 방향과 % 크기로 옮긴 것이다. 연구원 메모가 있으면 참고 자료로
+    읽었다는 답변을 단다. 하드 필터·방 규칙은 흉내 내지 않는다(검증은 Python이 한다)."""
+    from herb_ai.llm.schemas import ComboPairOut, ComboTrayOut, RoundAgent2Draft, RoundExpectationOut
+    allowed = set(payload.get("allowed_evidence_ids", []))
+    factors = payload.get("factors", {})
+    keys = sorted(payload.get("key_outcomes", []))
+    confirm = list(payload.get("ranking_confirm", []))
+    info = list(payload.get("ranking_info", []))
+    pairs = []
+    first = info[0] if info else (confirm[0] if confirm else None)
+    second = None
+    if first is not None:
+        second = next((c for c in confirm + info if set(c["factors_on"]) != set(first["factors_on"])), None)
+    if first is not None and second is not None:
+        trays = [first, second]
+        ev = sorted({e for c in trays for f in c["factors_on"] for e in factors.get(f, {}).get("evidence_ids", [])
+                     if e in allowed})
+        exps = []
+        for name, c in zip(("T1", "T2"), trays):
+            for k in keys:
+                m = (c.get("pred_log_delta") or {}).get(k)
+                if m is None:
+                    direction, pct = "NONE", None
+                else:
+                    direction = "UP" if m > _MOCK_DIRECTION_EPS else "DOWN" if m < -_MOCK_DIRECTION_EPS else "NONE"
+                    pct = round((math.exp(m) - 1) * 100, 1)
+                    if direction == "NONE":
+                        pct = None
+                exps.append(RoundExpectationOut(arm_id=name, outcome=k, direction=direction, magnitude_pct=pct,
+                                                evidence_ids=ev, rationale="모형 예측 평균의 방향을 옮겼다(모의 규칙).",
+                                                for_modifications=[]))
+        pairs.append(ComboPairOut(
+            trays=[ComboTrayOut(candidate_id=c["candidate_id"], factors_on=None) for c in trays],
+            rationale="정보 쪽 순위 첫 후보와 요인 집합이 다른 확정 쪽 후보를 함께 길러 본다(모의 규칙).",
+            evidence_ids=ev, expected=exps))
+    notes = (payload.get("researcher_notes") or "").strip()
+    reply = ("연구원 메모를 참고 자료로 읽었다. 쌍 초안은 Python 순위표에서만 골랐다(모의 규칙)." if notes else None)
+    return RoundAgent2Draft(modifications=[], expected=[], tray_pairs=pairs, note_reply=reply)
+
+
+# ---------------------------------------------------------------- E 단계 결과 문서(S14·S15) 틀 초안
+# 문장 후보마다 쓰는 슬롯 키가 있다. 슬롯 값 표에 키가 모두 있을 때만 그 문장을 쓴다(숫자는 슬롯으로만).
+_E_SENTENCES = {
+    "summary": [("확정 대상 처리 {{v:finalist_id}}의 E 작기 판정은 {{v:e_acceptance}}이고 종합 판정은 {{v:outcome}}이다.",
+                 ("v:finalist_id", "v:e_acceptance", "v:outcome")),
+                ("판정 규칙은 {{v:final_rule}}이다.", ("v:final_rule",))],
+    "judgment": [("향 거리 구간은 {{q:e_aroma_distance_lo}}~{{q:e_aroma_distance_hi}}이고 기준 상한은 "
+                  "{{q:criteria_aroma_distance_max}}이다.",
+                  ("q:e_aroma_distance_lo", "q:e_aroma_distance_hi", "q:criteria_aroma_distance_max")),
+                 ("주당 생체중 구간은 {{q:e_fresh_weight_g_per_plant_lo}}~{{q:e_fresh_weight_g_per_plant_hi}}이고 기준 하한은 "
+                  "{{q:criteria_yield_min}}이다.",
+                  ("q:e_fresh_weight_g_per_plant_lo", "q:e_fresh_weight_g_per_plant_hi", "q:criteria_yield_min")),
+                 ("강도비 구간은 {{q:e_intensity_ratio_vs_reference_lo}}~{{q:e_intensity_ratio_vs_reference_hi}}이다.",
+                  ("q:e_intensity_ratio_vs_reference_lo", "q:e_intensity_ratio_vs_reference_hi"))],
+    "sensory": [("관능평가 역할은 {{v:sensory_role}}이고 상태는 {{v:sensory_status}}이다.",
+                 ("v:sensory_role", "v:sensory_status")),
+                ("품질 점수 차 구간은 {{q:sensory_quality_lo}}~{{q:sensory_quality_hi}}이고 이취 점수 차 구간은 "
+                 "{{q:sensory_offflavor_lo}}~{{q:sensory_offflavor_hi}}이다.",
+                 ("q:sensory_quality_lo", "q:sensory_quality_hi", "q:sensory_offflavor_lo", "q:sensory_offflavor_hi"))],
+    "reference": [("합친 기준 자료 보류 사유는 {{v:reference_hold}}이다.", ("v:reference_hold",)),
+                  ("E 대조 트레이와 기준 자료의 생체중 로그 비는 {{q:ctl_vs_ref_FRESH_WEIGHT_mean}}이다.",
+                   ("q:ctl_vs_ref_FRESH_WEIGHT_mean",))],
+    "conditions": [("E 작기 충족은 {{v:cond_E_RUN_MEETS}}, 기준 자료 조건은 {{v:cond_REFERENCE_OK}}, 관능 관문은 "
+                    "{{v:cond_SENSORY_GATE}}이다.", ("v:cond_E_RUN_MEETS", "v:cond_REFERENCE_OK", "v:cond_SENSORY_GATE")),
+                   ("승인 사슬은 {{v:cond_CHAIN_VALID}}, 설정값 대조는 {{v:cond_SETPOINT_HASH}}, 충족 작기 수 조건은 "
+                    "{{v:cond_MEETS_COUNT}}이다.", ("v:cond_CHAIN_VALID", "v:cond_SETPOINT_HASH", "v:cond_MEETS_COUNT"))],
+    "overview": [("생장 가이드 {{v:guide_id}}는 품종 {{v:cultivar}}, 재배 방식 {{v:cultivation_method}}의 연구실 결과다.",
+                  ("v:guide_id", "v:cultivar", "v:cultivation_method")),
+                 ("제공 상태는 {{v:delivery_status}}이다.", ("v:delivery_status",))],
+    "setpoints": [("설정값은 아래 표를 따른다. {{v:setpoint_ppfd_umol_m2_s_label}} 설정은 {{q:setpoint_ppfd_umol_m2_s}}이다.",
+                   ("v:setpoint_ppfd_umol_m2_s_label", "q:setpoint_ppfd_umol_m2_s"))],
+    "expected": [("다음 작기 주당 생체중 예측 구간은 {{q:expected_fresh_weight_g_per_plant_lo}}~"
+                  "{{q:expected_fresh_weight_g_per_plant_hi}}이다. 예측이며 보장이 아니다.",
+                  ("q:expected_fresh_weight_g_per_plant_lo", "q:expected_fresh_weight_g_per_plant_hi"))],
+    "field": [("농장 시설에서는 현장 확인 작기 {{q:field_cycles}}회를 거치고 GC-MS 시료 {{q:field_gcms_samples}}개를 잰다.",
+               ("q:field_cycles", "q:field_gcms_samples"))],
+}
+_E_FALLBACK = "이 절의 값은 Python 표를 따른다."
+
+
+def _template_e_document(payload: dict):
+    from herb_ai.llm.schemas import EDocumentDraft
+    slots = payload.get("slots") or {}
+    out = []
+    for sec in payload.get("sections") or []:
+        sid = sec.get("section_id")
+        body = " ".join(t for t, keys in _E_SENTENCES.get(sid, []) if all(k in slots for k in keys)) or _E_FALLBACK
+        cited = []
+        if sid == "judgment" and "c:locks" in slots:
+            cited = [x.strip() for x in slots["c:locks"].split(",") if x.strip()]
+        out.append({"section_id": sid, "body": body, "cited_ids": cited})
+    return EDocumentDraft(sections=out, open_questions=[])

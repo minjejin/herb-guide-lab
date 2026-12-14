@@ -1,0 +1,29 @@
+{
+ "project_id": "PROJECT_ID",
+ "cultivation_method": "",
+ "panel": [
+  {"panelist_id": "P01", "trained": true}, {"panelist_id": "P02", "trained": true},
+  {"panelist_id": "P03", "trained": true}, {"panelist_id": "P04", "trained": true},
+  {"panelist_id": "P05", "trained": true}, {"panelist_id": "P06", "trained": true},
+  {"panelist_id": "P07", "trained": true}, {"panelist_id": "P08", "trained": true}
+ ],
+ "sensory": {"score_min": 1.0, "score_max": 9.0, "plants_per_sample": 2, "is_example": true},
+ "provisional": {
+  "e_run_layout": "CFM_PLUS_CTL",
+  "reference_includes_e_control": false,
+  "regrow_on_hold": "NONE",
+  "sensory_role": "FOLLOW_FORM",
+  "sensory_quality_margin": -1.0,
+  "sensory_offflavor_margin": 1.0,
+  "sensory_ci": 0.95,
+  "sensory_min_panelists": 5,
+  "final_rule": "E_RUN_ONLY",
+  "count_d_runs_toward_required": true,
+  "guide_format": "JSON_MARKDOWN",
+  "guide_status_rule": "CSV_ONLY_DELIVERABLE",
+  "guide_release_approvers": 1,
+  "is_example": true
+ },
+ "seed": 20261214,
+ "is_example": true
+}

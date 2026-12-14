@@ -3,11 +3,11 @@
 상태 단계: NOT_STARTED → IMPLEMENTED → MOCK_TESTED → REAL_TESTED. 코드를 썼다는 것만으로 완료라고 하지 않는다.
 기준 문서: 단계안 `docs/decisions/lab_workflow_stages.md` 3장 A(준비 1~4번)와 5장(실현 가능성 1·2차), 명세와 다른 점은 그 문서 8.1.
 
-마지막 갱신: 2026-12-13 (브랜치 `claude/stage-a-preparation`, E 단계 설계 초안, `claude/stage-d-check`의 D 단계 재검수 병합)
+마지막 갱신: 2026-12-14 (브랜치 `claude/d-paired-combo`, E 단계 구현: 모의 모드·가상 재배 시설만)
 
 ## 범위
 
-지금 구현한 것은 **A 단계(준비), B 단계(0차수 기준 재배), C 단계(1차수 대표 논문 조건 재현), D 단계(2차수~ 조합 최적화)의 세로 조각**이다. 명세 M0~M6의 나머지(오케스트레이터·전이표·슬롯 18개, 근거 영향 검사 EI, 공백 조사, 승인 12종 상태 기계, 명세 9장 전체 시뮬레이터, E 단계)는 NOT_STARTED다. D 단계의 잠정 결정(설계 11장)은 사용자가 아직 확인하지 않았다.
+지금 구현한 것은 **A 단계(준비), B 단계(0차수 기준 재배), C 단계(1차수 대표 논문 조건 재현), D 단계(2차수~ 조합 최적화), E 단계(확인 재배·합격 판정과 생장 가이드·보고서·지식 DB, D 새 경로 뒤)의 세로 조각**이다. 명세 M0~M6의 나머지(오케스트레이터·전이표·슬롯 18개 가운데 S14·S15 밖, 근거 영향 검사 EI, 공백 조사, 승인 12종 상태 기계, 명세 9장 전체 시뮬레이터, 농장 맞춤판)는 NOT_STARTED다. D 단계의 잠정 결정(설계 11장)은 사용자가 아직 확인하지 않았다.
 
 ## A 단계 구성 요소
 
@@ -34,7 +34,7 @@
 
 | 구성 요소 | 위치 | 상태 | 비고 |
 |---|---|---|---|
-| 5 0차수 입력(설정값, 시설 배치, 측정 절차서, 감시 허용 폭)과 계획서(범위 검사, 층화 무작위 시료, 무작위 수확·분석 순서) | `herb_ai/domain/round0.py`, `stage_b/design.py`, 양식 틀 `knowledge/templates/round0.*.json` | MOCK_TESTED | 시설: 방 1개·선반 2개·선반당 12주, 품종 1개(사용자 결정) |
+| 5 0차수 입력(설정값, 시설 배치, 측정 절차서, 감시 허용 폭)과 계획서(범위 검사, 층화 무작위 시료, 무작위 수확·분석 순서) | `herb_ai/domain/round0.py`, `stage_b/design.py`, 양식 틀 `knowledge/templates/round0.*.json` | MOCK_TESTED | 시설: 트레이(선반) 2개, 선반당 12주. 두 트레이는 독립 공간(템플릿 S1→방 R1, S2→방 R2, 2026-12-13). 품종 1개(사용자 결정) |
 | 5 제어기 설정 파일 내보내기 | `stage_b/design.py` | MOCK_TESTED | 내보내기 전용. 실제 장비에 적용하지 않는다 |
 | 6 이상 감시와 보정안(설정값 복귀만) → OPERATION_EVENT | `stage_b/monitor.py`, `stage_b/pipeline.py` | MOCK_TESTED | 가상 재배 시설의 냉방 고장 주입으로 시험 |
 | 6 가상 재배 시설(하루 단위, 계수 ASSUMED) | `virtual_farm/` | MOCK_TESTED | 명세 9장의 축소판. 검증된 작물 모델이 아니다. herb_ai는 import하지 않는다 |
@@ -54,7 +54,7 @@
 | 9 교차 설계(요인마다 2작기, 선반 교대). 옛 방식으로 남김(D 단계가 받음) | `stage_c/select.py` | MOCK_TESTED | |
 | 9 에이전트2 수정안·예상 결과(근거 ID·단위·범위 검사, 연구원이 고를 때만 반영) → DESIGN v2 | `agents/agent2_decision.py`, `stage_c/pipeline.py` | REAL_TESTED(가상 시설·가짜 논문 근거) | 수정안 채택 경로는 모의로 시험 |
 | 10 작기별 실행 범위 `RunScope`(파일은 `c/run<k>/`, 선반별 처리 설정값·선반별 양액 탱크, 검수된 B 단계 감시·보정·잠금 재사용) | `stage_c/pipeline.py`, `virtual_farm/` | MOCK_TESTED | 가상 재배 시설만. 이상 사건 번호는 작기 k에서 k×100+n, 잠금 버전은 프로젝트 전체에서 하나씩 늘어난다 |
-| 11 효과(처리+선반+작기 최소제곱, 95% 신뢰구간), 재현 판정, 바람직도, 예상 결과 채점, Python 판정 | `stage_c/analysis.py` | MOCK_TESTED | 선반×작기 상호작용 없음 가정 |
+| 11 효과: 짝 배치는 처리 트레이 대 합친 기준 자료의 두 집단 log 비교(작기·공간 차이 보정·경고 없음, 사용자 가정 2026-12-13). 교차 설계(옛 경로)는 처리+선반+작기 최소제곱(95% 신뢰구간). 재현 판정, 바람직도, 예상 결과 채점, Python 판정 | `stage_c/analysis.py` | MOCK_TESTED | 교차 설계: 선반×작기 상호작용 없음 가정 |
 | 11 에이전트3 판정 기록 초안(판정 값 일치·ID·숫자·인과 표현 검증) → INTERPRETATION | `agents/agent3_analysis.py` | REAL_TESTED(가상 시설 데이터) | |
 | 12 근거 비중 갱신(별도 층) → EVIDENCE_TABLE v2 → 근거 DB v2 | `stage_c/evidence_update.py` | MOCK_TESTED | |
 | 9~12 승인 사슬(DESIGN v2 ← TARGET v3 CONFIRM, INTERPRETATION ← DESIGN v2 + 작기별 잠금 승인, EVIDENCE_TABLE v2 ← INTERPRETATION + 근거 DB v1 승인) | `stage_c/pipeline.py` | MOCK_TESTED | 검수된 A·B 단계와 같은 방식: 승인 뒤 내용·앞 승인이 바뀌면 무효. 작기를 시작하면 설계 재승인 불가 |
@@ -81,11 +81,39 @@
 | 명령줄 | `stage_d/cli.py`, `docs/stage_d_guide.md` | MOCK_TESTED | |
 | 가상 재배 시설 정답 변형 V0~V3, 성분별 잡음, 시설 시드 고정 | `virtual_farm/` | MOCK_TESTED | 가정값. 변형을 고르지 않으면 C 출력은 그대로 |
 | 운영 특성 시뮬레이션 도구 | `tools/oc_stage_d.py` | MOCK_TESTED | 결과는 검토 기록 5.2절 |
-| 단계 시작점 만들기(시연용 B·C·D 시작 프로젝트) | `tools/make_stage_start.py`, `docs/windows_anaconda_guide.md` | MOCK_TESTED | 가짜 논문·모의 연구원·가상 시설. Windows에서는 미실행. [기록](reviews/2026-12-13-windows-guide.md) |
+| 단계 시작점 만들기(시연용 B·C·D 시작 프로젝트) | `tools/make_stage_start.py`, `docs/windows_anaconda_guide.md` | MOCK_TESTED | 가짜 논문·모의 연구원·가상 시설. `--until D` 기본은 C 짝 배치 → D 새 경로, `--d-layout crossover`는 옛 경로. Windows에서는 미실행. [기록](reviews/2026-12-13-windows-guide.md) |
+| 13~15 새 경로 PAIRED_COMBO(C 짝 배치일 때): NEXT_ROUND 토의 회차(`next-round --revise`)·트레이 배정(`edits.tray_assignment`)·고정 배치 DESIGN·M_P 판정·M_A 예측·인계 | `stage_d/combo_flow.py`, `stage_d/combo.py`, `stage_d/pipeline.py`, `stage_d/cli.py` | MOCK_TESTED | 가상 시설 정답 변형 V4·가짜 논문만. [결정 P1~P4] 연구원 확정(2026-12-14). [기록](reviews/2026-12-13-d-paired-combo-flow.md), [반박 검수 수정 기록](reviews/2026-12-14-d-paired-combo-fix.md) |
+| 13 새 경로 에이전트2 조합 쌍 초안·메모 답(S18 `propose_combo_pairs`) → Python 검증 | `agents/agent2_decision.py`, `llm/grounding.py`, `stage_d/slots.py` | REAL_TESTED(가상 시설 데이터) | 실제 API 2026-12-14 2회: 1회째 쌍 1개가 "현 최적 다시 재배"를 설정값으로 적어 DUPLICATE로 걸림(설계 빈틈, [수정 기록](reviews/2026-12-14-d-paired-combo-fix.md)) → 수정 뒤 재시험 통과(쓸 수 있는 쌍 2/2), 에이전트3 판정 기록 VALIDATED |
 
-## E 단계 (확인 재배와 마무리, 단계안 16~18번)
+## E 단계 (확인 재배, 합격 판정과 생장 가이드·보고서, 지식 DB, 단계안 16~18번)
 
-NOT_STARTED(구현 전). 설계 초안 `docs/decisions/stage_e_design.md`(2026-12-13)만 있다. 잠정 결정 30개는 모두 사용자 확인 전이고, 그 가운데 ★ 12개는 구현 전에 꼭 묻는다. [E 단계 설계 기록](reviews/2026-12-13-stage-e-design.md)에 설계안 3개, 심사, 반박 검토 지적 31개와 반영 내용을 적었다.
+구현 결정 `docs/decisions/stage_e_paired.md`(부록 B6 아래 개정, 2026-12-13 설계 초안 `stage_e_design.md`보다 우선), 연구원 안내
+`docs/stage_e_guide.md`, [E 단계 구현 기록](reviews/2026-12-14-stage-e.md). D 새 경로(PAIRED_COMBO) 인계 파일만 받는다.
+운영 결정 E1~E5는 2026-12-14 연구원 확정이고 E4-a(가이드 상태 규칙)만 임시 결정이다. E1-b(보류 뒤 다시 기르기)는 구현 중이다(`reviews/2026-12-14-의사결정-필요.md`). 모든 수치는 예시값이고, 연구원은 SIMULATED,
+재배는 가상 재배 시설(정답 변형 V4)·가상 관능 패널(가정값)이다. 에이전트3 S14·S15는 2026-12-14 실제 Claude API로 시험해 통과했다(아래 실제 API 절).
+지금 만드는 생장 가이드는 모두 TEST_ONLY다(가상 시설 자료·예시값).
+
+| 구성 요소 | 위치 | 상태 | 비고 |
+|---|---|---|---|
+| 16 E 입력·임시 결정(`StageEInput`, `EProvisional`), 템플릿 | `domain/round_e.py`, `knowledge/templates/stage_e.*.json` | MOCK_TESTED | 재배 방식 필수, 미구현 선택지(CROSSOVER_2·REGROW·CUMULATIVE)는 거부 |
+| 16 E 설계(작기 1회 {확정 조합, 관행 대조}, 고정 배정, 맹검 부호, 원장 예측)·DESIGN v(K+1) | `stage_e/pipeline.py` | MOCK_TESTED | E 차수 = D FINALIZE 차수 K |
+| 16 관능 시료 표·점수 CSV 등록·짝 차이 비열등 분석 | `stage_e/sensory.py`, `stage_e/pipeline.py` | MOCK_TESTED | 해석 승인 뒤 재등록은 `--force`+사유, 해석 승인 STALE |
+| 17 E 작기 판정(M_P, 합친 기준 자료, `combo.judge_run`) | `stage_e/judge.py` | MOCK_TESTED | 작기·선반 차이 보정·경고 없음(B6) |
+| 17 종합 판정(조건 모두 참일 때만 E_CONFIRMED)·낮추기만 | `stage_e/verdict.py` | MOCK_TESTED | 조건 진리표 단위 시험 |
+| 17 생장 가이드 조립(JSON + Markdown)·보고서만 요약·TEST_ONLY 규칙 | `stage_e/guide.py`, `domain/guide.py` | MOCK_TESTED | 변형 1개, 단계 WHOLE_CYCLE 1개 |
+| 17 결과 문서 S14·S15(슬롯 값 표, `re.sub` 채우기, 검사 8규칙, 연구원 직접 작성) | `reporting/`, `stage_e/slot_table.py` | MOCK_TESTED | |
+| 17 에이전트3 S14 보고서(`draft_e_report`)·S15 설명문(`draft_guide_text`) | `agents/agent3_analysis.py`, `llm/schemas.py`, `llm/prompts.py`, `stage_e/slots.py` | REAL_TESTED(가상 시설 데이터) | 실제 API 2026-12-14 2회: S14는 1회째부터 통과, S15는 1회째 설정값 절이 변수 키·단위 속 숫자로 버려짐 → 변수 이름 슬롯(`v:setpoint_<키>_label`)과 프롬프트 규칙 추가 뒤 재시험 S14·S15 모두 통과(E_CONFIRMED, TEST_ONLY) |
+| 17 GUIDE_RELEASE v1(낮추기만, TEST_ONLY 확인, 문서 필수) | `stage_e/pipeline.py`, `domain/review.py`, `stage_a/pipeline.py` | MOCK_TESTED | 승인자 1명 |
+| 18 지식 DB(해시 사슬, EXPERIMENT·VERDICT·GUIDE/REPORT, TEST_ONLY 표시) | `knowledge/store.py` | MOCK_TESTED | 동시 쓰기 잠금 없음 |
+| 명령줄 | `stage_e/cli.py`, `docs/stage_e_guide.md` | MOCK_TESTED | |
+| 가상 관능 패널(`--sensory`) | `virtual_farm/sensory.py`, `virtual_farm/run.py` | MOCK_TESTED | 가정값 |
+
+시험(모의): `tests/test_stage_e_judge.py`, `test_stage_e_sensory.py`, `test_stage_e_verdict.py`, `test_stage_e_guide.py`,
+`test_stage_e_reporting.py`, `test_knowledge_store.py`, `test_stage_e_pipeline.py`(D 새 경로를 실제로 FINALIZE까지 돌린 뒤 E 종단:
+MEETS → TEST_ONLY 가이드·지식 DB, FAILS → 보고서만·올리기 거부, 관능 CSV 재등록 → 해석 STALE, 설정 파일 해시 어긋남 → 보고서만,
+관능 관문인데 자료 없음 → 보고서만, 산출물에 B6 금지 키·문구 없음, 명령줄 한 경로), `test_architecture.py` E 구조 규칙.
+
+[ponytail 점검 기록(2026-12-14)](reviews/2026-12-14-ponytail-점검.md): D 새 경로·E 단계 새 코드의 비효율 15건을 동작 그대로 줄이고(반복 파일 읽기, 중복 계산, 쓰이지 않는 함수·상수), 임시 결정·B6 문구에 닿거나 동작이 바뀔 수 있는 17건은 목록에만 적었다(MOCK_TESTED).
 
 [D 단계 설계·구현·검토 기록](reviews/2026-12-12-stage-d.md): 결함 후보 49개의 반박 검증과 수정(45건 수정, 1건 보류), 회귀 시험 52개, 되돌림 확인 32개, 운영 특성 결과, 실제 API 시험 4회를 적었다.
 
@@ -146,6 +174,15 @@ NOT_STARTED(구현 전). 설계 초안 `docs/decisions/stage_e_design.md`(2026-1
   - A 단계: 추출 답 181/181 유효, 묶음 4개 기존과 같음, 1차 NOT_ASSESSED·2차 INSUFFICIENT_EVIDENCE.
   - B 단계: 수정한 해석문 검증기로 문장 12개 중 2개(S7, L2)를 `NUMBER_NOT_IN_TABLE`로 버리고 통과.
   - 호출 12회 모두 `claude-opus-5-5`, 대체 0회.
+
+- **REAL_TESTED(2026-12-14, claude-opus-5-5, A~D 기존 경로 실제 API 시험 4개 통과, 5분 15초)** — `HERB_LIVE_API=1 python -m pytest -q -s tests/live_api`.
+  - 처음에는 anthropic 패키지가 설치되지 않아 모두 건너뛰어졌고, 설치 뒤 다시 돌렸다.
+  - C 시험(`tests/live_api/test_stage_c_live.py`)은 `tests/test_stage_c.py`의 `R1`(`layout: CROSSOVER`, `max_runs: 4`)을 쓴다. 짝 배치 기본값 변경(2026-12-13) 뒤 처음 돈 실제 확인이지만, 시험한 것은 옛 교차 설계 경로다. 짝 배치(PAIRED_SCREEN) 경로는 실제 API로 아직 시험하지 않았다(MOCK_TESTED).
+- **REAL_TESTED(2026-12-14, claude-opus-5-5, 새 경로: C 짝 배치·D 조합·E 문서)** — `HERB_LIVE_API=1 python -m pytest -q -s tests/live_api/test_stage_c_paired_live.py tests/live_api/test_stage_d_combo_live.py tests/live_api/test_stage_e_live.py`.
+  - C 짝 배치(PAIRED_SCREEN): 에이전트2·에이전트3 호출 모두 검증 통과(`runs/live_stage_c_paired.json`).
+  - D 새 경로: 1회째 실패(에이전트2가 현 최적 다시 재배를 설정값으로 적어 Python이 DUPLICATE로 막음; 모의 시험에서 보이지 않던 설계 빈틈) → 수정(커밋 694b2a8) 뒤 통과. 쓸 수 있는 쌍 2/2, 에이전트3 VALIDATED.
+  - E: 1회째 S15 실패(설정값 절의 변수 키·단위 속 숫자) → 변수 이름 슬롯 추가 뒤 통과. S14·S15 모두 슬롯 검사 통과, 서버 대체 모델 사용 없음.
+  - 연구원 검수는 모의(SIMULATED), 측정 자료는 가상 재배 시설(정답 변형 V4)이다.
 
 ## A 단계 재점검 (2026-12-12)
 
@@ -230,4 +267,4 @@ NOT_RUN(원문 없음).
 5. C 단계 이식 브랜치(`claude/stage-a-preparation`)를 연구원이 검토해 main에 병합할지 정한다. D 단계도 같은 브랜치에 있다.
 6. D 단계 잠정 결정(설계 11장 #1~#3, 검토 기록 3절의 설계 변경, robust-D-ROB-07)을 사용자가 확인한다.
 7. D 단계 대리 모델·획득 방식의 치우침을 검토하고, `tools/oc_stage_d.py`로 거짓 STOP이 줄어드는지 잰다.
-8. E 단계: 설계 초안(`docs/decisions/stage_e_design.md`) 11장의 ★ 결정을 사용자가 확인한 뒤 12장 조각 순서(E0~E12)로 구현한다. D 재검수 결과가 들어오면 [D 변경 가능] 접점을 먼저 맞춘다.
+8. E 단계: E1-b(판정 보류 뒤 연구원 선택으로 다시 기르기, 두 E 작기 합쳐 판정)를 구현하고, 연구원이 E4-a를 확인한다(`docs/reviews/2026-12-14-의사결정-필요.md`). API 키가 있는 환경에서 `HERB_LIVE_API=1 python -m pytest -q -s tests/live_api/test_stage_e_live.py`로 에이전트3 S14·S15를 실제 Claude로 시험한다. 미룬 것(교차 2작기, 보류 뒤 재재배, 검출력 표, 슬롯 검사 나머지 규칙, PDF, 장비 되읽기, 농장 맞춤판)은 `docs/decisions/stage_e_paired.md` 12장.

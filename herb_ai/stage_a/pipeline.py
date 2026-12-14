@@ -24,7 +24,7 @@ from herb_ai.domain.literature import (
     ScreeningResult,
 )
 from herb_ai.domain.purpose import PurposeForm
-from herb_ai.domain.review import META_OPTIONS, ReviewRecord
+from herb_ai.domain.review import META_OPTIONS, RELEASE_OPTIONS, ReviewRecord
 from herb_ai.feasibility.assess import assess_stage1, assess_stage2, build_cultivar_baseline
 from herb_ai.knowledge.catalogs import load_catalog, load_crop_profile
 from herb_ai.knowledge.corpus import Corpus
@@ -855,6 +855,17 @@ def _next_round_fields(kind: str, version: int, sheet: dict) -> tuple[str | None
     meta_target = sheet.get("meta_target")
     flag_acks = sheet.get("flag_acks")
     present = meta_option is not None or meta_target is not None or flag_acks not in (None, [])
+    if kind == "GUIDE_RELEASE":
+        # E 단계 발행 선택(RELEASE / REPORT_ONLY)과 플래그 확인. 대상 처리는 받지 않는다. 의미 검사는 E 검수 훅이 한다
+        if meta_option is not None and meta_option not in RELEASE_OPTIONS:
+            raise StageError(f"GUIDE_RELEASE의 meta_option은 {' / '.join(RELEASE_OPTIONS)} 가운데 하나다")
+        if meta_target is not None:
+            raise StageError("GUIDE_RELEASE에는 meta_target을 쓰지 않는다")
+        if flag_acks is None:
+            flag_acks = []
+        if not isinstance(flag_acks, list) or not all(isinstance(a, dict) for a in flag_acks):
+            raise StageError("flag_acks는 {flag, reason} 항목의 목록으로 쓴다")
+        return meta_option, None, flag_acks
     if present and not (kind == "NEXT_ROUND" and isinstance(version, int) and version >= 2):
         raise StageError("다음 행동 필드(meta_option·meta_target·flag_acks)는 NEXT_ROUND v2 이상에서만 쓴다")
     if meta_option is not None and meta_option not in META_OPTIONS:

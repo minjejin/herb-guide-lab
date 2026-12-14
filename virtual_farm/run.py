@@ -15,6 +15,9 @@ facility_seed(= --seed)로 작기마다 같게 두므로 C와 D 자료를 합칠
 다르다(가상 시설의 한계). 처리 반응의 기준점은 C·D 모두 0차수 설정값이다. 작기 K의 가상 시설 시드는 --seed + K × 101이다.
 C·D 작기의 facility_seed는 프로젝트 안 모든 C·D 작기 설정에서 같아야 한다. 다른 --seed로 새 작기를 시작하면 거부한다(2).
 승인 사슬이 무효(STALE)이거나 원장 게이트에 걸리면 "중단: …"을 쓰고 종료 코드 1을 돌려준다(정답 변형·선반 시드 거부는 2).
+E 단계 프로젝트(e/e_input.json이 있다)는 `StageE`로 연다. E 확인 재배 작기도 --run K로 돌린다.
+--sensory: E 작기를 수확한 뒤 가상 관능 패널(virtual_farm/sensory.py, 가정값) 점수 CSV를 만들어 관능 자료로 등록한다
+  (먼저 `herb_ai.stage_e.cli sensory-sheet`). 실제 관능평가 결과가 아니다.
 """
 from __future__ import annotations
 
@@ -26,6 +29,7 @@ from pathlib import Path
 from herb_ai.stage_a.cli import make_client
 from herb_ai.stage_a.pipeline import StageError
 from herb_ai.stage_d.pipeline import StageD
+from herb_ai.stage_e.pipeline import StageE
 from virtual_farm.lab import TruthVariantError, VirtualLab, load_truth, truth_hash
 
 VARIANT_FILE = "virtual_farm_variant.json"
@@ -119,9 +123,14 @@ def main(argv=None) -> int:
     ap.add_argument("--seed", type=int, default=7)
     ap.add_argument("--mode", default="MOCK", choices=["AUTO", "MOCK", "CLAUDE"])
     ap.add_argument("--truth-variant", default=None, help="가상 시설 정답 변형 이름(예: V1). 가정값")
+    ap.add_argument("--sensory", action="store_true",
+                    help="E 작기 수확 뒤 가상 관능 패널 점수를 만들어 등록한다(가정값, E 단계 프로젝트만)")
     a = ap.parse_args(argv)
     pdir = Path(a.projects_dir) / a.project
-    st = StageD(pdir, Path(a.corpus_dir) / a.project, make_client(a.mode))
+    cls = StageE if (pdir / "e" / "e_input.json").exists() else StageD
+    st = cls(pdir, Path(a.corpus_dir) / a.project, make_client(a.mode))
+    if a.sensory:
+        return _sensory(st, pdir, a)
     scope, anchor = st, None
     try:
         if a.run:
@@ -164,6 +173,24 @@ def main(argv=None) -> int:
         if r["status"] == "DONE" and not scope._cult()["harvested"]:
             print(json.dumps(scope.harvest(lab), ensure_ascii=False, indent=1))
     except (StageError, ValueError, OSError) as e:          # 승인 사슬 무효(STALE)·원장 게이트 등
+        print(f"중단: {e}", file=sys.stderr)
+        return 1
+    return 0
+
+
+def _sensory(st, pdir: Path, a) -> int:
+    """E 작기 수확 뒤 가상 관능 점수를 만들어 등록한다."""
+    from virtual_farm.sensory import write_panel_csv
+    if not isinstance(st, StageE):
+        print("중단: --sensory는 E 단계 프로젝트(e/e_input.json)에서만 쓴다", file=sys.stderr)
+        return 1
+    try:
+        run = st._e_run()
+        if not st.run_scope(run.run_no)._cult().get("harvested"):
+            raise StageError(f"E 작기 {run.run_no}를 아직 수확하지 않았다")
+        out = write_panel_csv(pdir, pdir / "e" / "virtual_sensory.csv", a.seed + run.run_no * 101)
+        print(json.dumps(st.import_sensory(out), ensure_ascii=False, indent=1))
+    except (StageError, ValueError, OSError) as e:
         print(f"중단: {e}", file=sys.stderr)
         return 1
     return 0

@@ -5,7 +5,7 @@ D 차수 판정과 C 1차수 소급 판정이 같은 함수를 쓰고, E 단계 
 - 향 거리는 목표 성분 부분조성의 Aitchison 거리다(C `_aitchison`과 같은 정의).
 - `d_floor`는 목표 비율 유지 기준 거리이고 수학적 하한은 `d_floor_infimum`이다(검토 stats-D-STAT-02).
 - HELD 사유 코드: HOLD_UNITS·HOLD_ONE_SHELF·HOLD_GCMS_SHARE·HOLD_GCMS_MIN·HOLD_LOCK(`hold_reason`),
-  HOLD_CONTROL·HOLD_MODEL(`analysis`가 붙인다).
+  HOLD_CONTROL·HOLD_MODEL(`analysis`가 붙인다), HOLD_REFERENCE(새 경로 `combo`가 붙인다: 합친 기준 자료 부족).
 - 검출 비율 기준(`lod_bound_share`), 시료 비율·최소 시료 수는 `StageDInput`의 예시값을 호출하는 쪽이 넘긴다.
 `herb_ai.llm`·`herb_ai.agents`·`anthropic`을 import하지 않는다.
 """
@@ -80,14 +80,16 @@ def distance_dominance(comp: dict[str, float], target: dict[str, float], lod_bou
 
 
 def hold_reason(units_valid: int, shelves, n_gcms: int, n_planned: int, min_share: float, min_n: int, *,
-                lock_valid: bool = True) -> str | None:
+                lock_valid: bool = True, unit_rules: bool = True) -> str | None:
     """판정 보류 사유(설계 8.3절 HELD, 명세 H02). 해당 없으면 None.
-    shelves: 처리가 놓인 선반 목록(또는 선반 수). 사유가 여럿이면 " / "로 잇는다. 각 사유는 "코드: 설명"이다."""
+    shelves: 처리가 놓인 선반 목록(또는 선반 수). 사유가 여럿이면 " / "로 잇는다. 각 사유는 "코드: 설명"이다.
+    unit_rules: False면 HOLD_UNITS·HOLD_ONE_SHELF를 검사하지 않는다(새 경로 PAIRED_COMBO의 식물 단위 모형,
+    docs/decisions/stage_d_paired_combo.md 4장). 기본값 True는 지금 동작 그대로다(E 단계 접점)."""
     n_shelves = shelves if isinstance(shelves, int) else len(set(shelves))
     out = []
-    if units_valid < 2:
+    if unit_rules and units_valid < 2:
         out.append(f"HOLD_UNITS: 유효 단위 {units_valid}개(< 2)")
-    if n_shelves < 2:
+    if unit_rules and n_shelves < 2:
         out.append(f"HOLD_ONE_SHELF: 선반 {n_shelves}개에만 놓임")
     if n_gcms < min_share * n_planned:
         out.append(f"HOLD_GCMS_SHARE: GC-MS 시료 {n_gcms}/{n_planned}(< {min_share:.0%}, 예시)")

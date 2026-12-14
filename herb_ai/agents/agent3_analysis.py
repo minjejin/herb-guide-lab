@@ -165,3 +165,48 @@ def draft_round_judgments(report, allowed_ids: set[str], numbers: dict[str, floa
                                cited_numbers=list(k.cited_numbers or []))
            for k in kept]
     return out, {"error": None, "removed": removed, "n_records": len(draft.records)}, prov
+
+
+# ---------------------------------------------------------------- E 단계 결과 문서(슬롯 S14·S15)
+
+def _draft_e_document(task: str, slot_id: str, *, mode: str, values: dict, allowed_ids: set[str], context: dict,
+                      client, source_key: str):
+    """에이전트3 결과 문서 초안. 문장에는 슬롯 참조만 쓰고(숫자는 Python 슬롯 값 표에서만), 검사를 통과한 절만 남긴다.
+    필수 절이 빠지면 None("초안 없음" → 연구원 직접 작성 경로). 돌려주는 값: (SlotDocument | None, check, Provenance | None)."""
+    from herb_ai.agents.common import call
+    from herb_ai.domain.documents import DocSection, SlotDocument
+    from herb_ai.llm.grounding import check_e_document
+    from herb_ai.reporting.templates import sections_for
+
+    payload = {"slot_id": slot_id, "mode": mode,
+               "sections": [{"section_id": sid, "title": title, "guidance": guide}
+                            for sid, title, guide in sections_for(slot_id, mode)],
+               "slots": dict(sorted(values.items())), "allowed_evidence_ids": sorted(allowed_ids), **context}
+    draft, prov, err = call(client, task, slot_id, payload, source_key)
+    if draft is None:
+        return None, {"ok": False, "error": err, "problems": [err], "dropped": [], "kept": []}, prov
+    res = check_e_document(draft, slot_id=slot_id, mode=mode, values=values, allowed_ids=allowed_ids)
+    check = {"ok": res.ok, "error": None, "problems": res.problems, "dropped": res.dropped, "kept": res.kept}
+    if not res.ok:
+        return None, check, prov
+    keep = set(res.kept)
+    secs = [DocSection(section_id=s.section_id, body=s.body, cited_ids=list(s.cited_ids or []))
+            for s in draft.sections if s.section_id in keep]
+    bad_q = {d["section_id"] for d in res.dropped if str(d["section_id"]).startswith("open_question:")}
+    qs = [q for i, q in enumerate(draft.open_questions or []) if f"open_question:{i}" not in bad_q]
+    doc = SlotDocument(doc_id=f"DOC-{slot_id}-{source_key}", slot_id=slot_id, mode=mode, sections=secs,
+                       open_questions=qs, provenance=prov.model_dump(mode="json") if prov else None,
+                       dropped=res.dropped)
+    return doc, check, prov
+
+
+def draft_report(*, mode: str, values: dict, allowed_ids: set[str], context: dict, client, source_key: str):
+    """S14 확인 재배 결과 보고서 초안(GUIDE·REPORT_ONLY 모드)."""
+    return _draft_e_document("draft_e_report", "S14", mode=mode, values=values, allowed_ids=allowed_ids,
+                             context=context, client=client, source_key=source_key)
+
+
+def draft_guide_text(*, values: dict, allowed_ids: set[str], context: dict, client, source_key: str):
+    """S15 생장 가이드 설명문 초안(GUIDE 모드만). 실제 Claude 경로도 같은 스키마(EDocumentDraft)를 쓴다."""
+    return _draft_e_document("draft_guide_text", "S15", mode="GUIDE", values=values, allowed_ids=allowed_ids,
+                             context=context, client=client, source_key=source_key)
