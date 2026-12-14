@@ -171,9 +171,9 @@ def test_meets_then_test_only_guide_release_and_knowledge_db(st):
     guide = st._read("e/guide/guide.json")
     assert guide["delivery_status"] == "TEST_ONLY" and guide["variants"][0]["supporting_treatment_ids"] == [
         st.handoff_data().finalist_id]
-    assert st._p("e/guide/guide.md").read_text(encoding="utf-8").startswith("> 시험용(TEST_ONLY)")
+    assert st._p("e/guide/guide.md").read_text(encoding="utf-8").startswith("> 농장 제공 불가(완성본 아님, TEST_ONLY)")
     for slot in ("S14", "S15"):
-        assert st._p(f"e/docs/{slot}.md").read_text(encoding="utf-8").startswith("> 시험용(TEST_ONLY)")
+        assert st._p(f"e/docs/{slot}.md").read_text(encoding="utf-8").startswith("> 농장 제공 불가(완성본 아님, TEST_ONLY)")
     final = st._read("e/final.json")
     assert final["option"] == "RELEASE" and final["test_only"] is True
     v = st.knowledge_verify()

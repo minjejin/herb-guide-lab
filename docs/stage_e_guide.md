@@ -6,7 +6,7 @@ D 단계 새 경로(PAIRED_COMBO)를 마친 프로젝트에서 시작한다. 조
 
 명령은 `python -m herb_ai.stage_e.cli <명령> --project <ID>`이다. 가상 재배는 `python -m virtual_farm.run --project <ID> --run <n>`,
 가상 관능 패널은 `python -m virtual_farm.run --project <ID> --sensory`이다. 구현 결정은 `docs/decisions/stage_e_paired.md`에 있다.
-이 안내서는 **초안**이다. 운영 결정 E1~E5는 2026-12-14에 연구원이 확정했고, 가이드 상태 규칙(E4-a)만 아직 임시 결정이다.
+이 안내서는 **초안**이다. 운영 결정 E1~E5는 2026-12-14에 연구원이 확정했고, 가이드 상태 규칙(E4-a)도 확정했다.
 판정 보류 뒤 다시 기르기(E1-b, 연구원 선택·작기 합쳐 판정)는 아래 "판정 보류 뒤 다시 기르기" 절에 따라 한다. 다시 기르는 최대 E 작기 수(E1-b-cap)는
 임시 결정이다(`docs/reviews/2026-12-14-의사결정-필요.md`, `docs/reviews/2026-12-14-e1b-보류-뒤-다시-기르기.md`).
 
@@ -100,9 +100,9 @@ GUIDE_RELEASE 검수지의 `allowed_options`가 고를 수 있는 값이다. 검
 
 ## TEST_ONLY의 뜻
 
-가이드 상태(임시 결정 E4-a, 연구원 확인 전)는 측정 자료가 모두 실측 CSV이고 예시값이 하나도 없을 때만 DELIVERABLE 후보가 된다. 가상 재배
+가이드 상태(결정 E4-a)는 측정 자료가 모두 실측 CSV이고 예시값이 하나도 없을 때만 DELIVERABLE 후보가 된다. 가상 재배
 시설 자료가 섞이거나 목적 양식·D 입력·E 입력에 예시값이 있으면 늘 **TEST_ONLY**다. 지금 템플릿은 모두 예시값이라
-실제로는 늘 TEST_ONLY다. TEST_ONLY 가이드와 문서는 맨 위에 "> 시험용(TEST_ONLY) 문서다. 농장 제공용이 아니다."가 붙고,
+실제로는 늘 TEST_ONLY다. TEST_ONLY 가이드와 문서는 맨 위에 "> 농장 제공 불가(완성본 아님, TEST_ONLY): 가상 재배 자료나 예시값으로 만든 문서다."(생장 가이드는 끝말이 "생장 가이드다")가 붙고,
 지식 DB에도 `test_only`로 표시되어 가이드 찾기에서 기본으로 빠진다. **농장주에게 주지 않는다.**
 
 ## 만들어지는 파일 (`<프로젝트>/`)

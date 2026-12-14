@@ -6,8 +6,8 @@
 구현·검증 기록: `docs/reviews/2026-12-14-stage-e.md`. 연구원 안내: `docs/stage_e_guide.md`.
 연구원 확인이 필요한 결정은 `docs/reviews/2026-12-14-의사결정-필요.md` "E 단계" 절에 모았다.
 
-> **결정 표시 규칙.** 코드와 이 문서에서 `[결정 En]`은 연구원이 2026-12-14에 확정한 값이고, `[임시 결정 E4-a]`와
-> E1-b를 구현하며 더한 `[임시 결정 E1-b-cap]`(E 작기 수 상한)만 아직 연구원 확인 전이다.
+> **결정 표시 규칙.** 코드와 이 문서에서 `[결정 En]`은 연구원이 2026-12-14에 확정한 값이고, E1-b를 구현하며 더한
+> `[임시 결정 E1-b-cap]`(E 작기 수 상한)만 아직 연구원 확인 전이다.
 > 값은 모두 E 입력 `e/e_input.json`의 `provisional` 절(`EProvisional`, 템플릿
 > `herb_ai/knowledge/templates/stage_e.<작물>.json`) 한 곳에서 바뀐다. 코드에 같은 값을 따로 두지 않는다.
 > 계수·임계값·인원·횟수·일수는 모두 **예시값**이다(`is_example=True`).
@@ -43,7 +43,7 @@ S14·S15 슬롯 문서, 지식 DB.
 E 산출물(`e/` 아래와 E 설계 파일)에는 CONTROL_DRIFT·VARIANCE_* 키가 없고, "무작위·교대·선반 보정·작기 보정" 같은 공간 관련
 경고 문구도 없다(종단 시험이 검사한다). 문서 검사 규칙 SPACE_TIME_PHRASE가 에이전트3 문장에서 이런 표현을 거부한다.
 
-## 2. 운영 결정 E1~E5 (모두 `EProvisional`, 2026-12-14 연구원 확정, E4-a만 임시)
+## 2. 운영 결정 E1~E5 (모두 `EProvisional`, 2026-12-14 연구원 확정, E1-b-cap만 임시)
 
 | 결정 | 필드 | 값 | 선택지와 이유 |
 |---|---|---|---|
@@ -56,7 +56,7 @@ E 산출물(`e/` 아래와 E 설계 파일)에는 CONTROL_DRIFT·VARIANCE_* 키�
 | E3 최종 합격 규칙 | `final_rule` | `E_RUN_ONLY` | E 작기 판정만으로 확정(D 새 경로 "확정은 작기별 판정"과 같음, 승자의 저주 회피). `E_RUN_AND_CUMULATIVE`는 누적 판정도 MEETS여야 한다. `CUMULATIVE`는 원칙과 맞지 않아 거부 |
 | E3-a 충족 작기 수 | `count_d_runs_toward_required` | `true` | D 작기별 MEETS 수 + E 작기 1 ≥ 목적 양식 `rounds_meeting_required`. `false`면 E 작기 하나만 세므로 기본값 2에서는 확정할 수 없다 |
 | E4 가이드 형식 | `guide_format` | `JSON_MARKDOWN` | 생장 가이드 JSON 원본 + Python 결정론 Markdown 표 + 에이전트3 S14 보고서·S15 설명문. PDF 없음 |
-| E4-a 가이드 상태 **(임시 결정, 연구원 확인 전)** | `guide_status_rule` | `CSV_ONLY_DELIVERABLE` | 측정 자료에 가상 재배 시설 자료가 섞이거나 예시값이 들어가면 늘 TEST_ONLY. 실측 CSV만이고 예시값이 없을 때만 DELIVERABLE 후보 |
+| E4-a 가이드 상태(2026-12-14 연구원 확정, 표시 이름 "농장 제공 불가(완성본 아님)") | `guide_status_rule` | `CSV_ONLY_DELIVERABLE` | 측정 자료에 가상 재배 시설 자료가 섞이거나 예시값이 들어가면 늘 TEST_ONLY. 실측 CSV만이고 예시값이 없을 때만 DELIVERABLE 후보 |
 | E5 | `guide_release_approvers` 1, E 입력 `cultivation_method` 필수 | — | E 기간·보고 기한은 D 입력(`e_stage_days`, `report_days`)을 읽기만 한다. 재배 방식은 연구원 필수 입력(비면 design이 멈춘다). 연구원 직접 작성 문서는 `self_authored` 표시. 근거 표 v3 갱신은 하지 않는다(지식 DB에만). 장비 되읽기 대조는 미룸(설정 파일 해시 대조만) |
 
 바꾸는 방법: `e/e_input.json`(또는 `e_input.draft.json`)의 `provisional`을 고쳐 `design --file`로 다시 넣는다. E 입력 해시가
@@ -108,9 +108,9 @@ FAILS·BORDERLINE이나 다른 조건 미충족(관능·설정값·사슬)은 �
   ESTIMATED)와 observed(E 실측), 유효 범위(시험 설정 범위, 시설 등급 LAB, 재배 방식), 농장주 점검 규칙(0차수 감시 허용 폭에서
   기계적으로 만듦, 정보용이며 제어 명령이 아님), 현장 확인 절차 틀, 범위 STANDARD(농장 맞춤판 없음).
 - `guide_id = "GG-" + 내용 해시`. 같은 입력이면 같은 바이트다. Markdown 표는 Python이 결정론으로 만든다.
-- 상태(E4-a): 가상 재배 시설 자료가 섞이거나 예시값(목적 양식·D 입력·E 입력·임시 결정의 예시값)이 있으면 TEST_ONLY.
+- 상태(E4-a): 가상 재배 시설 자료가 섞이거나 예시값(목적 양식·D 입력·E 입력의 예시값)이 있으면 TEST_ONLY.
   지금 템플릿은 모두 예시값이므로 실제로는 늘 TEST_ONLY다. TEST_ONLY 문서는 맨 위에
-  "> 시험용(TEST_ONLY) 문서다. 농장 제공용이 아니다."를 붙인다.
+  "> 농장 제공 불가(완성본 아님, TEST_ONLY): 가상 재배 자료나 예시값으로 만든 문서다."를 붙인다(생장 가이드는 끝말이 "생장 가이드다". 2026-12-14 연구원 요청으로 "시험용"에서 이름을 바꿨다).
 - 확정이 아니면 `build_report_only`가 보고서만 요약(`e/guide/report_only.json`)을 만든다.
 
 ## 7. 결과 문서 S14·S15 (`herb_ai/reporting/`, `herb_ai/stage_e/slot_table.py`, `herb_ai/stage_e/slots.py`)

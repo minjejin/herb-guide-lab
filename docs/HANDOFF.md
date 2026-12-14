@@ -59,7 +59,7 @@
 - Crossref 하나로 철회·정정 정보를 모두 받을 수 있는지(명세 0.5.4): Crossref만 조회, 조회할 수 없으면 "조회 안 됨" 표시로 진행(계획서 10장 #15). 실제 조회에는 클라우드 환경의 네트워크 허용 주소에 Crossref 호스트가 필요하다(계획서 7장 #14)
 - 연구 그룹 자동 판정 규칙의 세부: 저자·기관·시설 규칙 + 연구원 병합으로 진행(계획서 10장 #16)
 - 질문표 시범 운영 30편의 선정: 원문이 없으면 `NOT_RUN(원문 없음)`(계획서 10장 #17)
-- E 단계 운영 결정 E1~E5: 2026-12-14 연구원 확정, E4-a만 확인 대기, E1-b 다시 기르기는 구현·모의 시험 완료(최대 E 작기 수 E1-b-cap은 임시 결정, 기록 `docs/reviews/2026-12-14-e1b-보류-뒤-다시-기르기.md`, `docs/reviews/2026-12-14-의사결정-필요.md` "E 단계" 절, 구현 결정 `docs/decisions/stage_e_paired.md` 2장). 2026-12-13 설계 초안(`docs/decisions/stage_e_design.md`)의 잠정 결정 가운데 B6과 충돌하는 장치는 `stage_e_paired.md` 1장대로 바꿔 구현했다. E 실제 Claude API 시험(`tests/live_api/test_stage_e_live.py`, E 작기 1회 경로)은 E1-b 구현 뒤에도 다시 실행해 통과했다. 다시 기르기 경로는 모의 모드로만 시험했다
+- E 단계 운영 결정 E1~E5: 2026-12-14 연구원 확정, E4-a 확정, E1-b 다시 기르기는 구현·모의 시험 완료(최대 E 작기 수 E1-b-cap은 임시 결정, 기록 `docs/reviews/2026-12-14-e1b-보류-뒤-다시-기르기.md`, `docs/reviews/2026-12-14-의사결정-필요.md` "E 단계" 절, 구현 결정 `docs/decisions/stage_e_paired.md` 2장). 2026-12-13 설계 초안(`docs/decisions/stage_e_design.md`)의 잠정 결정 가운데 B6과 충돌하는 장치는 `stage_e_paired.md` 1장대로 바꿔 구현했다. E 실제 Claude API 시험(`tests/live_api/test_stage_e_live.py`, E 작기 1회 경로)은 E1-b 구현 뒤에도 다시 실행해 통과했다. 다시 기르기 경로는 모의 모드로만 시험했다
 - D 단계 잠정 결정(`docs/decisions/stage_d_design.md` 11장 28개, 권장값으로 구현). 특히 #1 예시 목표의 도달 가능성(예시 양식은 첫 결정부터 목표 조정 권고), #2 D 작기 6·차수 2 상한, #3 C 브랜치 병합 선행. 검토에서 바꾼 설계(재잠금 정책, 작기 시작의 정의, G0-5 실측 우선 등)와 보류 결함 robust-D-ROB-07은 `docs/reviews/2026-12-12-stage-d.md` 3·6절
 - 연구실 에이전트 자동화 전체 단계안(`docs/decisions/lab_workflow_stages.md`): 사용자 검토 중인 초안. 명세·계획서에는 아직 반영하지 않았다. 명세와 다른 점(0차수 품종 점검·기준 재배, 1차수 대표 논문 조건 재현, 근거 비중 갱신, 에이전트2 역할 범위, 실현 가능성 3단계 판정)은 그 문서 8장에 있다
 

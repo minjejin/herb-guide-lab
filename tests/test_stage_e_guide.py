@@ -70,7 +70,7 @@ def test_guide_content():
     assert {"FR-air_temp_day_c", "FR-ec_ms_cm", "FR-CHECK-ph"} <= rules
     assert var.sensory_confirmed is False and "관능평가는 정보로만 기록했다(관문이 아니다)" in g.limitations
     md = gd.render_guide_markdown(g)
-    assert md.startswith("> 시험용(TEST_ONLY)")
+    assert md.startswith("> 농장 제공 불가(완성본 아님, TEST_ONLY)")
     text = md + repr(g.model_dump())
     for word in ("무작위", "교대", "선반 보정", "작기 보정", "CONTROL_DRIFT", "VARIANCE_"):
         assert word not in text, word

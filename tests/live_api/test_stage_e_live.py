@@ -79,7 +79,7 @@ def test_stage_e_agent3_documents_live(tmp_path):
         assert (c["input_tokens"] or 0) > 0 and (c["output_tokens"] or 0) > 0, c
     # 스키마 검증과 슬롯 검사를 통과한 초안이 남았고, 렌더링한 문서는 시험용 표시로 시작한다
     assert s14["draft"]["status"] == "DRAFTED" and s14["check"]["ok"] is True, s14
-    assert docs["S14"] and docs["S14"].startswith("> 시험용(TEST_ONLY)")
+    assert docs["S14"] and docs["S14"].startswith("> 농장 제공 불가(완성본 아님, TEST_ONLY)")
     if s15 is not None:
         assert s15["check"]["ok"] is True, s15
-        assert docs["S15"] and docs["S15"].startswith("> 시험용(TEST_ONLY)")
+        assert docs["S15"] and docs["S15"].startswith("> 농장 제공 불가(완성본 아님, TEST_ONLY)")

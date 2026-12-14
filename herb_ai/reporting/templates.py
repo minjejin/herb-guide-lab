@@ -24,7 +24,7 @@ SECTIONS: dict[tuple[str, str], list[tuple[str, str, str]]] = {
     ],
 }
 TITLES = {"S14": "확인 재배 결과 보고서", "S15": "생장 가이드 설명문"}
-TEST_ONLY_BANNER = "> 시험용(TEST_ONLY) 문서다. 농장 제공용이 아니다."
+TEST_ONLY_BANNER = "> 농장 제공 불가(완성본 아님, TEST_ONLY): 가상 재배 자료나 예시값으로 만든 문서다."
 REPORT_ONLY_BANNER = "> 보고서만 발행한다. 생장 가이드가 아니다."
 SELF_AUTHORED_NOTE = "> 연구원이 직접 작성한 문서다."
 

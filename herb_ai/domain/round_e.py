@@ -3,7 +3,7 @@
 
 - 모든 클래스는 `extra="forbid"`, `allow_inf_nan=False`다.
 - 계수·임계값·인원·횟수는 모두 **예시값**이다. 예시값을 담는 클래스에는 `is_example=True`를 둔다.
-- E 운영 결정 E1~E5(연구원 확정 2026-12-14, E4-a와 E1-b-cap만 임시 결정) 값은 `EProvisional` 한 곳에만 둔다(코드에 같은 값을 따로 두지 않는다).
+- E 운영 결정 E1~E5(연구원 확정 2026-12-14, E1-b-cap만 임시 결정) 값은 `EProvisional` 한 곳에만 둔다(코드에 같은 값을 따로 두지 않는다).
 - 작기·선반(공간) 차이는 보정하지 않고 그에 관한 경고 필드도 두지 않는다(사용자 가정 B6).
 - 결과 이름은 목적 양식의 목표 성분 ID와 D 결과 상수만 쓴다. 작물명·성분명은 코드에 두지 않는다.
 - 이 모듈은 계약만 둔다. 계산은 `herb_ai/stage_e/`의 결정론 모듈이 한다.
@@ -20,10 +20,10 @@ class _M(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
 
 
-# ---------------------------------------------------------------- 운영 결정(E4-a만 연구원 확인 전)
+# ---------------------------------------------------------------- 운영 결정(E1-b-cap만 연구원 확인 전)
 
 class EProvisional(_M):
-    """E 단계 운영 결정 E1~E5. E4-a와 E1-b-cap만 연구원 확인 전 임시 결정이고 나머지는 연구원 확정(2026-12-14)이다.
+    """E 단계 운영 결정 E1~E5. E1-b-cap만 연구원 확인 전 임시 결정이고 나머지는 연구원 확정(2026-12-14)이다.
     이 클래스 한 곳에서만 읽는다(클래스 이름은 옛 파일과 호환하려고 그대로 둔다).
 
     - e_run_layout: [결정 E1] 연구원 확정(2026-12-14). 확인 재배 작기 구성.
@@ -49,7 +49,7 @@ class EProvisional(_M):
       "D 작기별 충족 횟수 + E 작기 1"로 센다(True). False면 E 작기 하나만 센다.
     - guide_format: [결정 E4] 연구원 확정(2026-12-14). JSON_MARKDOWN = 생장 가이드 JSON 원본 + Python 결정론 Markdown 표 +
       에이전트3 S14 보고서·S15 설명문(PDF 없음).
-    - guide_status_rule: [임시 결정 E4-a] 연구원 확인 전. CSV_ONLY_DELIVERABLE = 가상 재배 시설 자료가 섞이거나 예시
+    - guide_status_rule: [결정 E4-a] 연구원 확정(2026-12-14). CSV_ONLY_DELIVERABLE = 가상 재배 시설 자료가 섞이거나 예시
       계수가 들어가면 늘 TEST_ONLY. 실측 CSV만이고 예시값이 없을 때만 DELIVERABLE 후보다.
     - guide_release_approvers: [결정 E5] 연구원 확정(2026-12-14). GUIDE_RELEASE 승인자 수(1만 구현).
     """
@@ -65,7 +65,7 @@ class EProvisional(_M):
     final_rule: Literal["E_RUN_ONLY", "E_RUN_AND_CUMULATIVE", "CUMULATIVE"] = "E_RUN_ONLY"   # [결정 E3]
     count_d_runs_toward_required: bool = True                                                # [결정 E3-a]
     guide_format: Literal["JSON_MARKDOWN"] = "JSON_MARKDOWN"                                 # [결정 E4]
-    guide_status_rule: Literal["CSV_ONLY_DELIVERABLE"] = "CSV_ONLY_DELIVERABLE"              # [임시 결정 E4-a]
+    guide_status_rule: Literal["CSV_ONLY_DELIVERABLE"] = "CSV_ONLY_DELIVERABLE"              # [결정 E4-a]
     guide_release_approvers: int = Field(default=1, ge=1)                                    # [결정 E5]
     is_example: bool = True
 

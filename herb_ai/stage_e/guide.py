@@ -3,7 +3,7 @@
 - E 종합 판정이 E_CONFIRMED일 때만 `build_guide`가 생장 가이드를 만든다(아니면 GuideError → `build_report_only`).
 - [결정 E4] 연구원 확정(2026-12-14): 형식은 JSON 원본 + Python 결정론 Markdown 표(`render_guide_markdown`). 목적별 변형 1개,
   단계 WHOLE_CYCLE 1개.
-- [임시 결정 E4-a] 연구원 확인 전: 가상 재배 시설 자료가 섞이거나 예시값이 들어가면 늘 TEST_ONLY. 측정 자료가 모두
+- [결정 E4-a] 연구원 확정(2026-12-14): 가상 재배 시설 자료가 섞이거나 예시값이 들어가면 늘 TEST_ONLY. 측정 자료가 모두
   실측 CSV이고 예시값이 없을 때만 DELIVERABLE 후보다(그래도 GUIDE_RELEASE 승인이 있어야 발행한다).
 - 농장주용 이탈 점검 규칙은 0차수 감시 허용 폭(MonitorBand)에서 기계적으로 만든다. 정보 제공이며 제어 명령이 아니다.
 - 한계 문장은 사실만 적는다. 작기·선반 차이는 보정하지 않으며 그에 관한 경고 문구는 두지 않는다(사용자 가정 B6).
@@ -54,7 +54,7 @@ def target_id(form: PurposeForm) -> str:
 
 
 def delivery_status(origins: Iterable[str], example_reasons: Iterable[str], provisional: EProvisional) -> str:
-    """[임시 결정 E4-a] 연구원 확인 전: 실측 CSV만이고 예시값이 없을 때만 DELIVERABLE."""
+    """[결정 E4-a] 연구원 확정(2026-12-14): 실측 CSV만이고 예시값이 없을 때만 DELIVERABLE."""
     if provisional.guide_status_rule != "CSV_ONLY_DELIVERABLE":
         raise GuideError(f"알 수 없는 가이드 상태 규칙 {provisional.guide_status_rule}")
     origins = list(origins)
@@ -204,7 +204,7 @@ def guide_limitations(sensory: SensoryResult, status: str, example_reasons: list
         if any(o != "CSV" for o in origins):
             why.append(f"측정 자료 출처 {origins}")
         why += example_reasons
-        out.append(f"시험용(TEST_ONLY)이다: {why}")
+        out.append(f"농장 제공 불가(완성본 아님, TEST_ONLY)다: {why}")
     return out
 
 
@@ -228,7 +228,7 @@ def render_guide_markdown(guide: GrowthGuide) -> str:
     """생장 가이드 JSON → 결정론 Markdown 표. 숫자는 모두 가이드 JSON에서만 온다."""
     lines = []
     if guide.delivery_status == "TEST_ONLY":
-        lines += ["> 시험용(TEST_ONLY) 생장 가이드다. 농장 제공용이 아니다.", ""]
+        lines += ["> 농장 제공 불가(완성본 아님, TEST_ONLY): 가상 재배 자료나 예시값으로 만든 생장 가이드다.", ""]
     lines += [f"# 생장 가이드 {guide.guide_id} (판 {guide.version})", "",
               f"- 작물 프로파일: {guide.crop_profile_id}",
               f"- 품종: {guide.validity.cultivar}",

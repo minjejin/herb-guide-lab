@@ -89,7 +89,7 @@
 
 구현 결정 `docs/decisions/stage_e_paired.md`(부록 B6 아래 개정, 2026-12-13 설계 초안 `stage_e_design.md`보다 우선), 연구원 안내
 `docs/stage_e_guide.md`, [E 단계 구현 기록](reviews/2026-12-14-stage-e.md). D 새 경로(PAIRED_COMBO) 인계 파일만 받는다.
-운영 결정 E1~E5는 2026-12-14 연구원 확정이고 E4-a(가이드 상태 규칙)만 임시 결정이다. E1-b(보류 뒤 연구원 선택으로 다시 기르기, E 작기 합쳐 판정)는 구현해 모의 모드로 시험했다(MOCK_TESTED, [기록](reviews/2026-12-14-e1b-보류-뒤-다시-기르기.md)). 최대 E 작기 수(E1-b-cap, 예시 3)는 임시 결정이다(`reviews/2026-12-14-의사결정-필요.md`). 모든 수치는 예시값이고, 연구원은 SIMULATED,
+운영 결정 E1~E5는 2026-12-14 연구원 확정이고 E4-a(가이드 상태 규칙)도 확정했다(TEST_ONLY 표시 이름은 "농장 제공 불가(완성본 아님)"). E1-b(보류 뒤 연구원 선택으로 다시 기르기, E 작기 합쳐 판정)는 구현해 모의 모드로 시험했다(MOCK_TESTED, [기록](reviews/2026-12-14-e1b-보류-뒤-다시-기르기.md)). 최대 E 작기 수(E1-b-cap, 예시 3)는 임시 결정이다(`reviews/2026-12-14-의사결정-필요.md`). 모든 수치는 예시값이고, 연구원은 SIMULATED,
 재배는 가상 재배 시설(정답 변형 V4)·가상 관능 패널(가정값)이다. 에이전트3 S14·S15는 2026-12-14 실제 Claude API로 시험해 통과했다(아래 실제 API 절).
 지금 만드는 생장 가이드는 모두 TEST_ONLY다(가상 시설 자료·예시값).
 
@@ -269,4 +269,4 @@ NOT_RUN(원문 없음).
 5. C 단계 이식 브랜치(`claude/stage-a-preparation`)를 연구원이 검토해 main에 병합할지 정한다. D 단계도 같은 브랜치에 있다.
 6. D 단계 잠정 결정(설계 11장 #1~#3, 검토 기록 3절의 설계 변경, robust-D-ROB-07)을 사용자가 확인한다.
 7. D 단계 대리 모델·획득 방식의 치우침을 검토하고, `tools/oc_stage_d.py`로 거짓 STOP이 줄어드는지 잰다.
-8. E 단계: 연구원이 E4-a와 E1-b-cap(다시 기를 때 최대 E 작기 수)을 확인한다. 다시 기르기 경로(합친 판정 S14·S15)를 실제 Claude API로 시험하는 실제 API 시험을 더한다(지금 `tests/live_api/test_stage_e_live.py`는 E 작기 1회 경로만 본다, `docs/reviews/2026-12-14-의사결정-필요.md`). 미룬 것(교차 2작기, 검출력 표, 슬롯 검사 나머지 규칙, PDF, 장비 되읽기, 농장 맞춤판)은 `docs/decisions/stage_e_paired.md` 12장.
+8. E 단계: 연구원이 E1-b-cap(다시 기를 때 최대 E 작기 수)을 확인한다. 다시 기르기 경로(합친 판정 S14·S15)를 실제 Claude API로 시험하는 실제 API 시험을 더한다(지금 `tests/live_api/test_stage_e_live.py`는 E 작기 1회 경로만 본다, `docs/reviews/2026-12-14-의사결정-필요.md`). 미룬 것(교차 2작기, 검출력 표, 슬롯 검사 나머지 규칙, PDF, 장비 되읽기, 농장 맞춤판)은 `docs/decisions/stage_e_paired.md` 12장.

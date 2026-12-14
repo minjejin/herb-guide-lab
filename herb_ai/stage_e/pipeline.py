@@ -11,7 +11,7 @@ D 새 경로(PAIRED_COMBO)가 차수 K에서 FINALIZE로 끝나고 `d/handoff_e.
   E 차수 K+i(`d/round{K+i}/design.json`)에 만들고, 사슬은 GUIDE_RELEASE vi(REGROW) → DESIGN v(K+i+1) → DATA_LOCK →
   INTERPRETATION v(K+i)(모든 E 작기를 합친 판정) → GUIDE_RELEASE v(i+1)다. i번째(2 이상) E 작기 전용 파일은
   `e/attempt{i}/` 아래에 같은 이름으로 둔다(첫 작기는 지금 위치 그대로).
-- 운영 결정 E1~E5는 `StageEInput.provisional`(`EProvisional`) 한 곳에서만 읽는다([결정 En] 연구원 확정, E4-a만 [임시 결정]).
+- 운영 결정 E1~E5는 `StageEInput.provisional`(`EProvisional`) 한 곳에서만 읽는다([결정 En] 연구원 확정, E1-b-cap만 [임시 결정]).
 - 거짓 확정 방지: 종합 판정(Python)의 조건이 모두 참일 때만 E_CONFIRMED이고, 연구원은 GUIDE_RELEASE에서 낮추기만 한다.
   가상 재배 시설 자료가 섞이거나 예시값이 들어가면 생장 가이드는 늘 TEST_ONLY다.
 - 작기·선반 차이는 보정하지 않고 그에 관한 경고도 내지 않는다(사용자 가정 B6).
@@ -696,7 +696,7 @@ class StageE(StageD):
 
     # ------------------------------------------------------------ 17. 분석·종합 판정(INTERPRETATION v(K+i−1))
     def _origins_and_examples(self, runs: list[DRun]) -> tuple[list[str], list[str]]:
-        """E 작기 측정 자료 출처와 예시값 사유([임시 결정 E4-a] 판단 재료). 합친 판정이면 모든 E 작기."""
+        """E 작기 측정 자료 출처와 예시값 사유([결정 E4-a] 판단 재료). 합친 판정이면 모든 E 작기."""
         origins = []
         for run in runs:
             scope = self.run_scope(run.run_no)
