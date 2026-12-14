@@ -687,3 +687,12 @@ def register_combo_expectations(expectations, tray_treatment: dict[str, str | No
             **e.model_dump(), "treatment_id": tid if arm else e.treatment_id, "arm_id": arm or e.arm_id,
             "status": "REGISTERED" if arm else "NOT_SCORED_CONDITION_MISMATCH"}))
     return out
+
+
+# ---------------------------------------------------------------- E 단계 결과 문서(S14·S15)
+
+def check_e_document(draft, *, slot_id: str, mode: str, values: dict, allowed_ids: _Iterable[str]):
+    """에이전트3 결과 문서 초안 검사. 규칙은 결정론 모듈 `herb_ai.reporting.slotcheck`가 정한다(같은 규칙을 연구원 직접
+    작성 문서에도 쓴다). 인과 표현 목록은 이 모듈의 CAUSAL_WORDS와 같다."""
+    from herb_ai.reporting.slotcheck import check_document
+    return check_document(draft, slot_id=slot_id, mode=mode, values=values, allowed_ids=allowed_ids)

@@ -14,7 +14,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_serializer, model_validator
 
-from herb_ai.domain.review import MetaOption
+from herb_ai.domain.review import NextRoundOption as MetaOption
 from herb_ai.domain.round0 import VARIABLES
 
 FRESH_WEIGHT = "FRESH_WEIGHT"        # log 주당 생체중(g)

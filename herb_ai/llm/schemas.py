@@ -218,12 +218,29 @@ class RoundJudgmentDraft(_StrictNum):
     records: list[RoundJudgmentOut]
 
 
+# ---------------------------------------------------------------- E 단계 결과 문서(슬롯 S14·S15)
+# 문장에는 숫자를 쓰지 않고 슬롯 참조만 쓴다(검사: herb_ai.reporting.slotcheck). 판정·발행 필드는 없다.
+
+class EDocSectionOut(_StrictNum):
+    section_id: str | None
+    body: str | None
+    cited_ids: list[str] | None
+
+
+class EDocumentDraft(_StrictNum):
+    """에이전트3 결과 문서 초안(S14 확인 재배 결과 보고서, S15 생장 가이드 설명문). 같은 스키마를 쓴다."""
+    sections: list[EDocSectionOut]
+    open_questions: list[str] | None
+
+
 SCHEMAS = {"screen": ScreeningDraft, "extract": ExtractionDraft, "draft_interpretation": InterpretationDraft,
            "propose_factors": FactorProposalDraft, "propose_modification": Agent2Draft,
            "draft_judgment": JudgmentDraft, "propose_round_modification": RoundAgent2Draft,
            "draft_round_judgment": RoundJudgmentDraft,
            # 새 경로(PAIRED_COMBO) 조합 쌍 초안: 같은 슬롯(S18), 같은 스키마(새 필드 tray_pairs·note_reply를 쓴다)
-           "propose_combo_pairs": RoundAgent2Draft}
+           "propose_combo_pairs": RoundAgent2Draft,
+           # E 단계 결과 문서(S14 보고서, S15 생장 가이드 설명문): 같은 스키마
+           "draft_e_report": EDocumentDraft, "draft_guide_text": EDocumentDraft}
 
 
 def schema_field_names(model: type[BaseModel]) -> set[str]:

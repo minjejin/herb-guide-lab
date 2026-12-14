@@ -27,7 +27,7 @@ D 단계에서 Python과 에이전트의 몫은 다음과 같다.
 | 13 설계 | `design`(이미 승인된 설계가 지금 결정과 맞으면 그 검수지를 그대로 돌려준다. 다시 만들려면 `--redo`) | `review-apply --kind DESIGN --version <k+1>`. 수정 항목은 없다. 고칠 것이 있으면 거부하고 `next-round`를 다시 연다. 승인하면 원장 예측이 등록된다 |
 | 14 작기 n | 설정 파일: `export-config --run n`(내보내기 전용). 가상 재배: `python -m virtual_farm.run --project <ID> --run n`. 실제 재배 자료: `import-measurements --run n --harvest … --gcms …`. 이 셋 가운데 처음 것이 작기 시작이다(원장 게이트를 먼저 검사한다). 그 뒤에는 그 차수의 NEXT_ROUND·DESIGN을 다시 만들거나 승인할 수 없다 | 이상 사건: `review-apply --kind OPERATION_EVENT --version <n×100+i>`. 잠금: `lock-data --run n` → `review-apply --kind DATA_LOCK --version <v>`. 검수 반영은 번호로 작기를 찾는다 |
 | 14 분석 | `analyze`(그 차수의 모든 잠금이 승인된 뒤) | `review-apply --kind INTERPRETATION --version <k>`. 수정 항목은 없다(고칠 것이 있으면 거부하고 사유를 남긴다) |
-| 15 결정 | 다음 `next-round`가 정지 규칙 권고를 검수지 기본값으로 낸다. FINALIZE를 승인하면 `handoff`, STOP·ADJUST_TARGET을 승인하면 `stop-report` | NEXT_ROUND v(k+1) |
+| 15 결정 | 다음 `next-round`가 정지 규칙 권고를 검수지 기본값으로 낸다. FINALIZE를 승인하면 `handoff`(그다음은 [E 단계](stage_e_guide.md)), STOP·ADJUST_TARGET을 승인하면 `stop-report` | NEXT_ROUND v(k+1) |
 
 그 밖의 명령은 세 가지다.
 - `status`에서 C 상태, 차수별 승인, 작기 진행, 원장 머리 해시와 잔여 작기·차수를 확인한다. 시료 상한이 있으면 `D.remaining.gcms_samples`도 확인한다.
@@ -119,7 +119,7 @@ INTERPRETATION v1 + EVIDENCE_TABLE v2 → NEXT_ROUND v2 → DESIGN v3 → 작기
 | `d/round<k>/design.json` | 배치(유든 또는 교차), 무작위화 시드, 측정·시료 계획, 사전 등록, 원장 예측, 등록한 에이전트2 예상 |
 | `d/round<k>/report.json` | 차수 판정이다. 처리별로 합격 판정(MEETS / BORDERLINE / FAILS / HELD)과 판정 구간이 있다. 판정 구간은 단위 구간과 식물 단위 구간을 모두 덮는 양측 95%다. 효과(lnRR), 처리 비교(BETTER / WORSE / UNDETERMINED / HELD), 원장 채점(HIT / MISS / SURPRISE / UNOBSERVABLE), 예상 채점, 상호작용 확인(표시만)도 들어 있다 |
 | `d/round<k>/judgments.json` | 에이전트3 판정 기록 초안. 판정 값은 Python 판정과 같아야 남는다 |
-| `d/handoff_e.json` | FINALIZE 뒤 E 단계 인계: 확정 처리 설정값, 판정 이력, E 예측 초안, 적용 범위(시험한 수준), 한계 |
+| `d/handoff_e.json` | FINALIZE 뒤 E 단계 인계: 확정 처리 설정값, 판정 이력, E 예측 초안, 적용 범위(시험한 수준), 한계. 새 경로(PAIRED_COMBO) 인계 파일은 E 단계(`python -m herb_ai.stage_e.cli`, [E 단계 안내](stage_e_guide.md))가 읽는다. 옛 경로(CROSSOVER) 인계 파일은 E 단계가 받지 않는다 |
 | `d/stop_report.json`, `d/adjust_target.json` | 중단 보고(생장 가이드 없음), 목표 조정 권고 |
 
 ## 잠정 결정과 예시값

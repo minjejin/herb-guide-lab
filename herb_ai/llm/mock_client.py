@@ -60,6 +60,8 @@ class MockLLMClient:
             return _template_round_judgment(payload), {"model": None}
         if task == "propose_combo_pairs":
             return _rule_combo_pairs(payload), {"model": None}
+        if task in ("draft_e_report", "draft_guide_text"):
+            return _template_e_document(payload), {"model": None}
         return ExtractionDraft(publication_answers=[], experiments=[]), {"model": None}
 
 
@@ -338,3 +340,57 @@ def _rule_combo_pairs(payload: dict):
     notes = (payload.get("researcher_notes") or "").strip()
     reply = ("연구원 메모를 참고 자료로 읽었다. 쌍 초안은 Python 순위표에서만 골랐다(모의 규칙)." if notes else None)
     return RoundAgent2Draft(modifications=[], expected=[], tray_pairs=pairs, note_reply=reply)
+
+
+# ---------------------------------------------------------------- E 단계 결과 문서(S14·S15) 틀 초안
+# 문장 후보마다 쓰는 슬롯 키가 있다. 슬롯 값 표에 키가 모두 있을 때만 그 문장을 쓴다(숫자는 슬롯으로만).
+_E_SENTENCES = {
+    "summary": [("확정 대상 처리 {{v:finalist_id}}의 E 작기 판정은 {{v:e_acceptance}}이고 종합 판정은 {{v:outcome}}이다.",
+                 ("v:finalist_id", "v:e_acceptance", "v:outcome")),
+                ("판정 규칙은 {{v:final_rule}}이다.", ("v:final_rule",))],
+    "judgment": [("향 거리 구간은 {{q:e_aroma_distance_lo}}~{{q:e_aroma_distance_hi}}이고 기준 상한은 "
+                  "{{q:criteria_aroma_distance_max}}이다.",
+                  ("q:e_aroma_distance_lo", "q:e_aroma_distance_hi", "q:criteria_aroma_distance_max")),
+                 ("주당 생체중 구간은 {{q:e_fresh_weight_g_per_plant_lo}}~{{q:e_fresh_weight_g_per_plant_hi}}이고 기준 하한은 "
+                  "{{q:criteria_yield_min}}이다.",
+                  ("q:e_fresh_weight_g_per_plant_lo", "q:e_fresh_weight_g_per_plant_hi", "q:criteria_yield_min")),
+                 ("강도비 구간은 {{q:e_intensity_ratio_vs_reference_lo}}~{{q:e_intensity_ratio_vs_reference_hi}}이다.",
+                  ("q:e_intensity_ratio_vs_reference_lo", "q:e_intensity_ratio_vs_reference_hi"))],
+    "sensory": [("관능평가 역할은 {{v:sensory_role}}이고 상태는 {{v:sensory_status}}이다.",
+                 ("v:sensory_role", "v:sensory_status")),
+                ("품질 점수 차 구간은 {{q:sensory_quality_lo}}~{{q:sensory_quality_hi}}이고 이취 점수 차 구간은 "
+                 "{{q:sensory_offflavor_lo}}~{{q:sensory_offflavor_hi}}이다.",
+                 ("q:sensory_quality_lo", "q:sensory_quality_hi", "q:sensory_offflavor_lo", "q:sensory_offflavor_hi"))],
+    "reference": [("합친 기준 자료 보류 사유는 {{v:reference_hold}}이다.", ("v:reference_hold",)),
+                  ("E 대조 트레이와 기준 자료의 생체중 로그 비는 {{q:ctl_vs_ref_FRESH_WEIGHT_mean}}이다.",
+                   ("q:ctl_vs_ref_FRESH_WEIGHT_mean",))],
+    "conditions": [("E 작기 충족은 {{v:cond_E_RUN_MEETS}}, 기준 자료 조건은 {{v:cond_REFERENCE_OK}}, 관능 관문은 "
+                    "{{v:cond_SENSORY_GATE}}이다.", ("v:cond_E_RUN_MEETS", "v:cond_REFERENCE_OK", "v:cond_SENSORY_GATE")),
+                   ("승인 사슬은 {{v:cond_CHAIN_VALID}}, 설정값 대조는 {{v:cond_SETPOINT_HASH}}, 충족 작기 수 조건은 "
+                    "{{v:cond_MEETS_COUNT}}이다.", ("v:cond_CHAIN_VALID", "v:cond_SETPOINT_HASH", "v:cond_MEETS_COUNT"))],
+    "overview": [("생장 가이드 {{v:guide_id}}는 품종 {{v:cultivar}}, 재배 방식 {{v:cultivation_method}}의 연구실 결과다.",
+                  ("v:guide_id", "v:cultivar", "v:cultivation_method")),
+                 ("제공 상태는 {{v:delivery_status}}이다.", ("v:delivery_status",))],
+    "setpoints": [("설정값은 아래 표를 따른다. 광량 설정은 {{q:setpoint_ppfd_umol_m2_s}}이다.",
+                   ("q:setpoint_ppfd_umol_m2_s",))],
+    "expected": [("다음 작기 주당 생체중 예측 구간은 {{q:expected_fresh_weight_g_per_plant_lo}}~"
+                  "{{q:expected_fresh_weight_g_per_plant_hi}}이다. 예측이며 보장이 아니다.",
+                  ("q:expected_fresh_weight_g_per_plant_lo", "q:expected_fresh_weight_g_per_plant_hi"))],
+    "field": [("농장 시설에서는 현장 확인 작기 {{q:field_cycles}}회를 거치고 GC-MS 시료 {{q:field_gcms_samples}}개를 잰다.",
+               ("q:field_cycles", "q:field_gcms_samples"))],
+}
+_E_FALLBACK = "이 절의 값은 Python 표를 따른다."
+
+
+def _template_e_document(payload: dict):
+    from herb_ai.llm.schemas import EDocumentDraft
+    slots = payload.get("slots") or {}
+    out = []
+    for sec in payload.get("sections") or []:
+        sid = sec.get("section_id")
+        body = " ".join(t for t, keys in _E_SENTENCES.get(sid, []) if all(k in slots for k in keys)) or _E_FALLBACK
+        cited = []
+        if sid == "judgment" and "c:locks" in slots:
+            cited = [x.strip() for x in slots["c:locks"].split(",") if x.strip()]
+        out.append({"section_id": sid, "body": body, "cited_ids": cited})
+    return EDocumentDraft(sections=out, open_questions=[])

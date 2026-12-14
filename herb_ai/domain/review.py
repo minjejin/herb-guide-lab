@@ -22,6 +22,10 @@ D 단계(2차수~: 조합 최적화, 설계 docs/decisions/stage_d_design.md 9.1
 - DESIGN 버전 k+1(≥ 3): k차수 배치·측정 계획·사전 등록·원장 예측
 - OPERATION_EVENT·DATA_LOCK: D 작기마다(버전 번호로 구분)
 - INTERPRETATION 버전 k(≥ 2): 차수 판정(Python) + 에이전트3 판정 기록 초안
+E 단계(확인 재배와 마무리, docs/decisions/stage_e_paired.md):
+- DESIGN 버전 K+1·DATA_LOCK·INTERPRETATION 버전 K: D가 FINALIZE한 차수 K 번호를 그대로 쓴다(확인 재배 작기 하나)
+- GUIDE_RELEASE 버전 1: 생장 가이드 발행 또는 보고서만 발행. 명세 12종 안의 종류다. 연구원 선택은
+  `meta_option`(RELEASE / REPORT_ONLY)으로 받는다. 연구원은 Python 판정을 낮추기만 할 수 있다
 """
 from __future__ import annotations
 
@@ -30,10 +34,13 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, model_serializer
 
 ReviewKind = Literal["REQUIREMENTS", "TARGET", "SCREENING", "EVIDENCE_TABLE",
-                     "DESIGN", "OPERATION_EVENT", "DATA_LOCK", "INTERPRETATION", "NEXT_ROUND"]
+                     "DESIGN", "OPERATION_EVENT", "DATA_LOCK", "INTERPRETATION", "NEXT_ROUND", "GUIDE_RELEASE"]
 Decision = Literal["APPROVED", "APPROVED_WITH_EDITS", "REJECTED"]
-MetaOption = Literal["FINALIZE", "CONTINUE", "CONFIRM_ROUND", "STOP", "ADJUST_TARGET"]
-META_OPTIONS: tuple[str, ...] = ("FINALIZE", "CONTINUE", "CONFIRM_ROUND", "STOP", "ADJUST_TARGET")
+NextRoundOption = Literal["FINALIZE", "CONTINUE", "CONFIRM_ROUND", "STOP", "ADJUST_TARGET"]   # D 정지 평가 권고
+MetaOption = Literal["FINALIZE", "CONTINUE", "CONFIRM_ROUND", "STOP", "ADJUST_TARGET", "RELEASE", "REPORT_ONLY"]
+META_OPTIONS: tuple[str, ...] = ("FINALIZE", "CONTINUE", "CONFIRM_ROUND", "STOP", "ADJUST_TARGET")   # NEXT_ROUND
+# E 단계 GUIDE_RELEASE 선택. RELEASE = 생장 가이드 발행(Python 판정이 E_CONFIRMED일 때만), REPORT_ONLY = 보고서만
+RELEASE_OPTIONS: tuple[str, ...] = ("RELEASE", "REPORT_ONLY")
 
 # D 단계 다음 행동 필드. 기본값이면 저장할 때 빼서 A·B·C 검수 기록의 직렬화(근거 DB에 넣는 승인 사본 포함)를
 # 바이트 단위로 그대로 둔다. 기존 reviews.json은 이 키가 없어도 기본값으로 읽힌다.

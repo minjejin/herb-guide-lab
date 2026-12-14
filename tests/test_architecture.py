@@ -123,6 +123,41 @@ def test_only_slots_imports_agents_in_stage_d():
     assert not [p for p in files if [m for m in _imports_full(p) if m.startswith("anthropic")]]
 
 
+# E 단계 결정론 모듈과 보고서 조립 모듈(E 계획 3장). 문서 수치는 Python 슬롯 값에서만 나온다
+STAGE_E_DETERMINISTIC = ("herb_ai/stage_e/judge.py", "herb_ai/stage_e/sensory.py", "herb_ai/stage_e/verdict.py",
+                         "herb_ai/stage_e/guide.py", "herb_ai/stage_e/slot_table.py", "herb_ai/reporting/render.py",
+                         "herb_ai/reporting/slotcheck.py", "herb_ai/reporting/templates.py",
+                         "herb_ai/knowledge/store.py")
+
+
+def test_stage_e_deterministic_modules_do_not_import_llm_transitively():
+    for rel in STAGE_E_DETERMINISTIC:
+        files, outside = _import_closure(ROOT / rel)
+        bad = sorted(str(f.relative_to(ROOT)) for f in files
+                     if f.relative_to(ROOT).as_posix().startswith(("herb_ai/llm/", "herb_ai/agents/")))
+        assert not bad, (rel, bad)
+        assert not [m for m in outside if m.startswith(_AGENT_PREFIXES)], (rel, outside)
+        assert not any(f.name in ("pipeline.py", "slots.py", "cli.py") for f in files), rel
+
+
+def test_only_slots_imports_agents_in_stage_e():
+    """herb_ai/stage_e 안에서 에이전트·LLM을 직접 import하는 파일은 slots.py뿐이다. reporting은 하나도 없다."""
+    files = sorted((ROOT / "herb_ai" / "stage_e").rglob("*.py"))
+    importers = sorted(p.name for p in files
+                       if [m for m in _imports_full(p) if m.startswith(("herb_ai.llm", "herb_ai.agents"))])
+    assert importers == ["slots.py"], importers
+    rep = sorted((ROOT / "herb_ai" / "reporting").rglob("*.py"))
+    assert not [p for p in files + rep if [m for m in _imports_full(p) if m.startswith(_AGENT_PREFIXES)]
+                and p.name != "slots.py"]
+
+
+def test_reporting_fills_templates_without_format():
+    """문서 틀 채우기는 정해진 슬롯 정규식(re.sub)으로만 한다. str.format·f-string 틀 채우기를 쓰지 않는다."""
+    for p in sorted((ROOT / "herb_ai" / "reporting").rglob("*.py")) + [ROOT / "herb_ai" / "stage_e" / "slots.py"]:
+        text = p.read_text(encoding="utf-8")
+        assert ".format(" not in text and "format_map(" not in text, p
+
+
 def test_no_dynamic_execution():
     banned = re.compile(r"\b(eval|exec)\(|subprocess|os\.system|pickle\.loads")
     for p in PY:

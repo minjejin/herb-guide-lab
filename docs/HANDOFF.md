@@ -13,7 +13,7 @@
 | 아키텍처 명세 `docs/ARCHITECTURE.md` | v1.4 설계안. 0.1절 컨셉 전환, 0.2절 보완 결정(B1~B21), 0.3절 에이전트 구성 결정(AG1~AG18: 도구 없는 LLM, 결정론 전이표), 0.4절 에이전트 3개 구성과 실제 LED 작동(AG19~AG27: 작업 14개·슬롯 18개), 0.5절 에이전트1 문헌 선별 기준(AG28~AG35: 질문표 답만, 결정론 규칙표 `knowledge/criteria.py`, 실험·연구 그룹 단위 세기, 확실성·근거 거리). 사람이 읽는 질문표 원본은 `docs/criteria/basil_screening_v2.md`(v2.1) |
 | 구현 계획 `docs/IMPLEMENTATION_PLAN.md` | v0.6(명세 v1.4 기준). 마일스톤 M0~M6. 에이전트2 스키마·프롬프트·모의는 M3a, 실제 API 확인은 M4, LED 범위 검사·어댑터는 M5. 문헌 답 레코드 계약은 M0, 규칙표 엔진은 M3a, 질문표 시범 운영 측정은 M4 |
 | 에이전트 구성 비교 보고서 `docs/decisions/agent_composition_options.md` | 방안 A·B·C 비교 자료. 결정과 그 뒤의 보완은 명세 0.3절이 기준이다 |
-| 코드 | A 단계(준비 1~4번), B 단계(0차수 기준 재배 5~8번), C 단계(1차수 대표 논문 조건 재현 9~12번), D 단계(2차수~ 조합 최적화 13~15번)를 구현(브랜치 `claude/stage-a-preparation`). 상태는 `docs/STATUS.md`, 사용법은 `docs/stage_a_guide.md`·`docs/stage_b_guide.md`·`docs/stage_c_guide.md`·`docs/stage_d_guide.md`, 명세와 다른 점은 `docs/decisions/lab_workflow_stages.md` 8.1~8.3, `docs/decisions/stage_c_design.md` 9장, `docs/decisions/stage_d_design.md` 11장·13.2절. 그 밖은 NOT_STARTED |
+| 코드 | A 단계(준비 1~4번), B 단계(0차수 기준 재배 5~8번), C 단계(1차수 대표 논문 조건 재현 9~12번), D 단계(2차수~ 조합 최적화 13~15번), E 단계(확인 재배·합격 판정과 생장 가이드·보고서·지식 DB 16~18번, D 새 경로 뒤, 2026-12-14 브랜치 `claude/d-paired-combo`, 모의 모드만 MOCK_TESTED)를 구현(브랜치 `claude/stage-a-preparation`). 상태는 `docs/STATUS.md`, 사용법은 `docs/stage_a_guide.md`·`docs/stage_b_guide.md`·`docs/stage_c_guide.md`·`docs/stage_d_guide.md`·`docs/stage_e_guide.md`, 명세와 다른 점은 `docs/decisions/lab_workflow_stages.md` 8.1~8.3, `docs/decisions/stage_c_design.md` 9장, `docs/decisions/stage_d_design.md` 11장·13.2절, `docs/decisions/stage_e_paired.md` 10·11장. 그 밖은 NOT_STARTED |
 | 실제 Claude API | 호출 경로만 확인함(`beta.messages.parse` + `fallbacks="default"` + Pydantic 구조화 출력, `claude-opus-5-5` 응답). 기능 검증은 아직 없음 |
 
 ## 3. 다음 할 일
@@ -59,7 +59,7 @@
 - Crossref 하나로 철회·정정 정보를 모두 받을 수 있는지(명세 0.5.4): Crossref만 조회, 조회할 수 없으면 "조회 안 됨" 표시로 진행(계획서 10장 #15). 실제 조회에는 클라우드 환경의 네트워크 허용 주소에 Crossref 호스트가 필요하다(계획서 7장 #14)
 - 연구 그룹 자동 판정 규칙의 세부: 저자·기관·시설 규칙 + 연구원 병합으로 진행(계획서 10장 #16)
 - 질문표 시범 운영 30편의 선정: 원문이 없으면 `NOT_RUN(원문 없음)`(계획서 10장 #17)
-- E 단계 설계 초안(`docs/decisions/stage_e_design.md`, 2026-12-13, 구현 전) 11장의 잠정 결정 30개. ★ 12개(E 작기 수와 형태, 관능의 역할과 패널 인원, 확인 안 됨이면 보고서만, 승인 번호·원장 공유, 적용 범위, 실제 재배 방식, GUIDE_RELEASE 승인자, 근거 표 갱신, 납기, 분산 민감도)는 구현 전에 묻는다
+- E 단계 임시 결정 E1~E5(`docs/reviews/2026-12-14-의사결정-필요.md` "E 단계" 절, 구현 결정 `docs/decisions/stage_e_paired.md` 2장). 2026-12-13 설계 초안(`docs/decisions/stage_e_design.md`)의 잠정 결정 가운데 B6과 충돌하는 장치는 `stage_e_paired.md` 1장대로 바꿔 구현했다. E 실제 Claude API 시험(`tests/live_api/test_stage_e_live.py`)은 아직 실행하지 않았다
 - D 단계 잠정 결정(`docs/decisions/stage_d_design.md` 11장 28개, 권장값으로 구현). 특히 #1 예시 목표의 도달 가능성(예시 양식은 첫 결정부터 목표 조정 권고), #2 D 작기 6·차수 2 상한, #3 C 브랜치 병합 선행. 검토에서 바꾼 설계(재잠금 정책, 작기 시작의 정의, G0-5 실측 우선 등)와 보류 결함 robust-D-ROB-07은 `docs/reviews/2026-12-12-stage-d.md` 3·6절
 - 연구실 에이전트 자동화 전체 단계안(`docs/decisions/lab_workflow_stages.md`): 사용자 검토 중인 초안. 명세·계획서에는 아직 반영하지 않았다. 명세와 다른 점(0차수 품종 점검·기준 재배, 1차수 대표 논문 조건 재현, 근거 비중 갱신, 에이전트2 역할 범위, 실현 가능성 3단계 판정)은 그 문서 8장에 있다
 
@@ -72,6 +72,7 @@
 - 2026-12-10: 에이전트 구성 3가지 방안 비교(`docs/decisions/agent_composition_options.md`) → 사용자가 혼합안과 질문 1-(가)·2-(가)·3 동의를 결정 → 명세 v1.2(0.3절 AG1~AG18)·계획 v0.4
 - 2026-12-10: 사용자가 에이전트 3개 구성을 결정하고, 실제 장비 작동은 LED ON/OFF 수준으로 허용하는 방향을 제시(2026-12-11 확인: 실제 작동 장비는 여러 개일 수 있으며 아직 확정되지 않았다) → 명세 v1.3(0.4절 AG19~AG27)·계획 v0.5
 - 2026-12-10: 사용자가 바질 논문 선별 질문표 v2.1을 에이전트1의 판단 기준으로 정함 → 명세 v1.4(0.5절 AG28~AG35)·계획 v0.6
+- 2026-12-14: E 단계 구현(D 새 경로 뒤). 작기 1회 {확정 조합, 관행 대조}, 합친 기준 자료와 식물 단위 판정, 관능 짝 차이 비열등, 조건이 모두 참일 때만 생장 가이드(아니면 보고서만, 연구원은 낮추기만), 가상 시설·예시값이면 늘 TEST_ONLY, 슬롯 문서 S14·S15, 지식 DB 해시 사슬. 임시 결정 E1~E5 연구원 확인 전. 모의 모드만(MOCK_TESTED). 기록 `docs/reviews/2026-12-14-stage-e.md`
 - 2026-12-13: E 단계(확인 재배와 마무리) 설계 초안. 설계안 3개 → 심사 2 → 합성 → 반박 검토 31건 반영. 확정 처리 대 대조군 교차 2작기, 관능 비열등 관문, 다섯 조건을 모두 채울 때만 생장 가이드(아니면 보고서만), 결정론 가이드 조립과 슬롯 렌더링 문서, 지식 DB. 구현 전. 기록 `docs/reviews/2026-12-13-stage-e-design.md`
 - 2026-12-12: D 단계(2차수~ 조합 최적화) 설계·구현·검토. 탐색 차수 유든 3작기, 확인 차수 교차 2작기, 베이지안 선형 대리 모델과 결합 충족 확률·cEI 후보 선택, 예측 원장, 정지 규칙, NEXT_ROUND 승인, 가상 시설 정답 변형 V0~V3. 독립 검토 결함 49개 중 45건 수정·1건 보류. 시험 319 통과. 에이전트2·에이전트3 D 작업 실제 API 통과(에이전트3 프롬프트 수정 뒤). 운영 특성에서 거짓 STOP이 높아 대리 모델 검토가 남음. 기록 `docs/reviews/2026-12-12-stage-d.md`
 - 2026-12-12: 검수된 A·B 단계(main `e31c4f4`)를 작업 브랜치에 병합하고 C 단계를 그 위로 옮김. 작기 실행 범위(`RunScope`, `c/run<k>/`), 1차수 승인 사슬, 승인한 잠금 사본만 분석, 근거 DB v2 별도 확인, 판정 기록 숫자는 인용한 숫자만 대조, 1차수는 선반마다 양액 탱크. 시험 116 통과, C 단계 실제 API 통과. 기록 `docs/reviews/2026-12-12-stage-c.md`, A·B 검수 재확인 `docs/reviews/2026-12-12-stage-ab-recheck.md`
