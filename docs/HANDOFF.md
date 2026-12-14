@@ -18,7 +18,7 @@
 
 ## 3. 다음 할 일
 
-**지금 진행 중(2026-12-13): 동작을 바꾸지 않는 간결화.** [간결화 계획](decisions/simplification_plan.md) 5.1절의 핵심 25조각을 차례로 한다(첫 조각 SP-00 골든 장치). 조각마다 골든 바이트 비교·전체 시험·`tools/inspect_code.py --strict`를 통과해야 커밋한다. 결함 수정(`docs/reviews/2026-12-13-code-inspection.md`, D 재검수 남은 결함)과 E 구현은 핵심 간결화가 끝난 뒤 한다.
+**지금 진행 중(2026-12-13): 동작을 바꾸지 않는 간결화.** [간결화 계획](decisions/simplification_plan.md) 5.1절의 핵심 25조각을 차례로 한다. 단계 0(SP-00 골든 장치, SP-01a 보조 기록기, SP-01b 특성 시험)은 끝났고(`a57065d`, [단계 0 기록](reviews/2026-12-13-simplification-stage0.md)), 다음은 단계 1(SP-02~SP-07)이다. 조각마다 골든 바이트 비교·전체 시험·`tools/inspect_code.py --strict`를 통과해야 커밋한다. 결함 수정(`docs/reviews/2026-12-13-code-inspection.md`, D 재검수 남은 결함)과 E 구현은 핵심 간결화가 끝난 뒤 한다.
 
 아래 M0 목록은 명세 기준의 원래 계획이다. 지금 코드는 단계 A~D 흐름으로 구현되어 있다.
 
