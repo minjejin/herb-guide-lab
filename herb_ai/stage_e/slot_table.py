@@ -38,8 +38,12 @@ def _key(s: str) -> str:
 
 def slot_values(*, verdict: EVerdict, gate: EGateResult, sensory: SensoryResult, form: PurposeForm,
                 handoff: Mapping, guide: GrowthGuide | None, mode: str, lock_ids: list[str],
-                design_id: str) -> dict[str, str]:
-    """슬롯 키("q:..."/"v:..."/"c:...") → 표시 문자열. 값이 없는 슬롯은 넣지 않는다(쓰면 슬롯 검사에서 걸린다)."""
+                design_id: str, design_ids: list[str] | None = None, regrows: list[dict] | None = None
+                ) -> dict[str, str]:
+    """슬롯 키("q:..."/"v:..."/"c:...") → 표시 문자열. 값이 없는 슬롯은 넣지 않는다(쓰면 슬롯 검사에서 걸린다).
+    [결정 E1-b] E 작기를 합쳐 판정했으면(gate.e_runs가 둘 이상) 합친 작기 수·작기 번호와, 다시 기르기 기록(regrows:
+    [{attempt, run_no, e_acceptance, hold_reason, review_id}])마다 그 작기의 판정·보류 사유 슬롯을 더한다.
+    design_ids: 합친 E 작기들의 설계 ID(없으면 design_id 하나)."""
     out: dict[str, str] = {}
 
     def q(k: str, x) -> None:
@@ -93,7 +97,17 @@ def slot_values(*, verdict: EVerdict, gate: EGateResult, sensory: SensoryResult,
     q("sensory_offflavor_margin", sensory.margins.get("offflavor_margin"))
     c("locks", [f"MEAS:LOCK:{x}" for x in lock_ids])
     c("sensory", sensory.evidence_ids)
-    c("design", [f"DSN:{design_id}"])
+    c("design", [f"DSN:{d}" for d in (design_ids or [design_id])])
+    runs = list(gate.e_runs or [gate.run_no])
+    if len(runs) > 1:                                         # [결정 E1-b] 합친 E 판정
+        q("e_runs_n", len(runs))
+        v("e_runs", ", ".join(str(r) for r in runs))
+        for r in regrows or []:
+            a = int(r["attempt"])
+            v(f"regrow{a}_run_no", r.get("run_no"))
+            v(f"regrow{a}_e_acceptance", r.get("e_acceptance"))
+            v(f"regrow{a}_hold_reason", r.get("hold_reason") or "없음")
+            v(f"regrow{a}_review_id", r.get("review_id"))
     if guide is not None:
         v("guide_id", guide.guide_id)
         v("delivery_status", guide.delivery_status)

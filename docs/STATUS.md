@@ -89,13 +89,14 @@
 
 구현 결정 `docs/decisions/stage_e_paired.md`(부록 B6 아래 개정, 2026-12-13 설계 초안 `stage_e_design.md`보다 우선), 연구원 안내
 `docs/stage_e_guide.md`, [E 단계 구현 기록](reviews/2026-12-14-stage-e.md). D 새 경로(PAIRED_COMBO) 인계 파일만 받는다.
-운영 결정 E1~E5는 2026-12-14 연구원 확정이고 E4-a(가이드 상태 규칙)만 임시 결정이다. E1-b(보류 뒤 다시 기르기)는 구현 중이다(`reviews/2026-12-14-의사결정-필요.md`). 모든 수치는 예시값이고, 연구원은 SIMULATED,
+운영 결정 E1~E5는 2026-12-14 연구원 확정이고 E4-a(가이드 상태 규칙)만 임시 결정이다. E1-b(보류 뒤 연구원 선택으로 다시 기르기, E 작기 합쳐 판정)는 구현해 모의 모드로 시험했다(MOCK_TESTED, [기록](reviews/2026-12-14-e1b-보류-뒤-다시-기르기.md)). 최대 E 작기 수(E1-b-cap, 예시 3)는 임시 결정이다(`reviews/2026-12-14-의사결정-필요.md`). 모든 수치는 예시값이고, 연구원은 SIMULATED,
 재배는 가상 재배 시설(정답 변형 V4)·가상 관능 패널(가정값)이다. 에이전트3 S14·S15는 2026-12-14 실제 Claude API로 시험해 통과했다(아래 실제 API 절).
 지금 만드는 생장 가이드는 모두 TEST_ONLY다(가상 시설 자료·예시값).
 
 | 구성 요소 | 위치 | 상태 | 비고 |
 |---|---|---|---|
-| 16 E 입력·임시 결정(`StageEInput`, `EProvisional`), 템플릿 | `domain/round_e.py`, `knowledge/templates/stage_e.*.json` | MOCK_TESTED | 재배 방식 필수, 미구현 선택지(CROSSOVER_2·REGROW·CUMULATIVE)는 거부 |
+| 16 E 입력·임시 결정(`StageEInput`, `EProvisional`), 템플릿 | `domain/round_e.py`, `knowledge/templates/stage_e.*.json` | MOCK_TESTED | 재배 방식 필수, 미구현 선택지(CROSSOVER_2·CUMULATIVE)는 거부. `regrow_on_hold`는 `NONE`·`RESEARCHER_CHOICE`(기본, 결정 E1-b), `regrow_max_e_runs`는 임시 결정 E1-b-cap(예시 3) |
+| 16~18 보류 뒤 다시 기르기(E1-b): GUIDE_RELEASE `REGROW` 선택(사유 필수) → `regrow-design` → 같은 조성 E 작기 → 합친 판정(확정 조합·E 대조 트레이 합쳐 동결 기준 자료와 비교, 관능은 패널원별 작기 평균 짝 차이) | `stage_e/pipeline.py`, `stage_e/verdict.py`, `stage_e/judge.py`, `stage_e/sensory.py`, `stage_e/cli.py` | MOCK_TESTED | E 작기 판정 HELD일 때만. 다시 기르기 경로는 실제 Claude API로 시험하지 않았다(모의 에이전트3만). 기록 `reviews/2026-12-14-e1b-보류-뒤-다시-기르기.md` |
 | 16 E 설계(작기 1회 {확정 조합, 관행 대조}, 고정 배정, 맹검 부호, 원장 예측)·DESIGN v(K+1) | `stage_e/pipeline.py` | MOCK_TESTED | E 차수 = D FINALIZE 차수 K |
 | 16 관능 시료 표·점수 CSV 등록·짝 차이 비열등 분석 | `stage_e/sensory.py`, `stage_e/pipeline.py` | MOCK_TESTED | 해석 승인 뒤 재등록은 `--force`+사유, 해석 승인 STALE |
 | 17 E 작기 판정(M_P, 합친 기준 자료, `combo.judge_run`) | `stage_e/judge.py` | MOCK_TESTED | 작기·선반 차이 보정·경고 없음(B6) |
@@ -183,6 +184,7 @@ MEETS → TEST_ONLY 가이드·지식 DB, FAILS → 보고서만·올리기 거�
   - D 새 경로: 1회째 실패(에이전트2가 현 최적 다시 재배를 설정값으로 적어 Python이 DUPLICATE로 막음; 모의 시험에서 보이지 않던 설계 빈틈) → 수정(커밋 694b2a8) 뒤 통과. 쓸 수 있는 쌍 2/2, 에이전트3 VALIDATED.
   - E: 1회째 S15 실패(설정값 절의 변수 키·단위 속 숫자) → 변수 이름 슬롯 추가 뒤 통과. S14·S15 모두 슬롯 검사 통과, 서버 대체 모델 사용 없음.
   - 연구원 검수는 모의(SIMULATED), 측정 자료는 가상 재배 시설(정답 변형 V4)이다.
+  - E1-b 구현 뒤(2026-12-14) `tests/live_api/test_stage_e_live.py`를 다시 실행해 통과했다(1 passed, E 작기 1회 경로, S14·S15 슬롯 검사 통과, 서버 대체 모델 없음). 다시 기르기 경로는 실제 API로 시험하지 않았다.
 
 ## A 단계 재점검 (2026-12-12)
 
@@ -267,4 +269,4 @@ NOT_RUN(원문 없음).
 5. C 단계 이식 브랜치(`claude/stage-a-preparation`)를 연구원이 검토해 main에 병합할지 정한다. D 단계도 같은 브랜치에 있다.
 6. D 단계 잠정 결정(설계 11장 #1~#3, 검토 기록 3절의 설계 변경, robust-D-ROB-07)을 사용자가 확인한다.
 7. D 단계 대리 모델·획득 방식의 치우침을 검토하고, `tools/oc_stage_d.py`로 거짓 STOP이 줄어드는지 잰다.
-8. E 단계: E1-b(판정 보류 뒤 연구원 선택으로 다시 기르기, 두 E 작기 합쳐 판정)를 구현하고, 연구원이 E4-a를 확인한다(`docs/reviews/2026-12-14-의사결정-필요.md`). API 키가 있는 환경에서 `HERB_LIVE_API=1 python -m pytest -q -s tests/live_api/test_stage_e_live.py`로 에이전트3 S14·S15를 실제 Claude로 시험한다. 미룬 것(교차 2작기, 보류 뒤 재재배, 검출력 표, 슬롯 검사 나머지 규칙, PDF, 장비 되읽기, 농장 맞춤판)은 `docs/decisions/stage_e_paired.md` 12장.
+8. E 단계: 연구원이 E4-a와 E1-b-cap(다시 기를 때 최대 E 작기 수)을 확인한다. 다시 기르기 경로(합친 판정 S14·S15)를 실제 Claude API로 시험하는 실제 API 시험을 더한다(지금 `tests/live_api/test_stage_e_live.py`는 E 작기 1회 경로만 본다, `docs/reviews/2026-12-14-의사결정-필요.md`). 미룬 것(교차 2작기, 검출력 표, 슬롯 검사 나머지 규칙, PDF, 장비 되읽기, 농장 맞춤판)은 `docs/decisions/stage_e_paired.md` 12장.

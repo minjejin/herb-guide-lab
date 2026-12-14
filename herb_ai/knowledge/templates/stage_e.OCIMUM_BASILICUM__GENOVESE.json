@@ -11,7 +11,8 @@
  "provisional": {
   "e_run_layout": "CFM_PLUS_CTL",
   "reference_includes_e_control": false,
-  "regrow_on_hold": "NONE",
+  "regrow_on_hold": "RESEARCHER_CHOICE",
+  "regrow_max_e_runs": 3,
   "sensory_role": "FOLLOW_FORM",
   "sensory_quality_margin": -1.0,
   "sensory_offflavor_margin": 1.0,

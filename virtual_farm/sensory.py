@@ -39,11 +39,13 @@ def panel_scores(codes: dict[str, str], cfm_arm: str, panelists: list[str], seed
     return buf.getvalue()
 
 
-def write_panel_csv(pdir: Path, out: Path, seed: int, **kw) -> Path:
-    """E 프로젝트 폴더의 맹검 부호·E 설계·E 입력을 읽어 가상 관능 점수 CSV를 쓴다."""
+def write_panel_csv(pdir: Path, out: Path, seed: int, *, attempt: int = 1, **kw) -> Path:
+    """E 프로젝트 폴더의 맹검 부호·E 설계·E 입력을 읽어 가상 관능 점수 CSV를 쓴다.
+    attempt: 몇 번째 E 작기인가(다시 기른 작기는 e/attempt<i>/의 부호·설계를 읽는다. 패널원은 같은 등록 명단)."""
     pdir = Path(pdir)
-    key = json.loads((pdir / "e" / "sensory_key.json").read_text(encoding="utf-8"))
-    design = json.loads((pdir / "e" / "e_design.json").read_text(encoding="utf-8"))
+    base = pdir / "e" if attempt <= 1 else pdir / "e" / f"attempt{attempt}"
+    key = json.loads((base / "sensory_key.json").read_text(encoding="utf-8"))
+    design = json.loads((base / "e_design.json").read_text(encoding="utf-8"))
     inp = json.loads((pdir / "e" / "e_input.json").read_text(encoding="utf-8"))
     panel = [p["panelist_id"] for p in inp.get("panel") or []]
     sens = inp.get("sensory") or {}

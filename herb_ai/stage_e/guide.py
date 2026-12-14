@@ -101,9 +101,10 @@ def build_guide(*, project_id: str, form: PurposeForm, handoff: Mapping, verdict
                 sensory: SensoryResult, provisional: EProvisional, cultivation_method: str, bands: Iterable[MonitorBand],
                 setpoints: Mapping[str, float], design_id: str, design_review_id: str, data_lock_ids: list[str],
                 origins: Iterable[str], example_reasons: Iterable[str], duration_days: int, gcms_samples: int,
-                acceptance_ci: float, band_source: str) -> GrowthGuide:
+                acceptance_ci: float, band_source: str, run_lines: list[str] | None = None) -> GrowthGuide:
     """E_CONFIRMED일 때만 생장 가이드를 만든다. setpoints: 확정 조합 전체 설정값(승인된 E 설계, 내보낸 설정 파일과
-    같은 값). data_lock_ids: E 작기 잠금 승인 ID. origins: E 작기 측정 자료 출처(CSV / VIRTUAL_FARM)."""
+    같은 값). data_lock_ids: E 작기 잠금 승인 ID. origins: E 작기 측정 자료 출처(CSV / VIRTUAL_FARM).
+    run_lines: E 작기 수에 관한 한계 문장([결정 E1-b] 합친 판정이면 작기 수와 다시 기른 경위). 없으면 작기 1회 문장."""
     if verdict.outcome != "E_CONFIRMED":
         raise GuideError(f"E 종합 판정이 {verdict.outcome}라 생장 가이드를 만들지 않는다(보고서만)")
     if not cultivation_method:
@@ -114,7 +115,7 @@ def build_guide(*, project_id: str, form: PurposeForm, handoff: Mapping, verdict
     example = status == "TEST_ONLY" or bool(example_reasons)
     fid = str(handoff["finalist_id"])
     vin = handoff.get("validity_inputs") or {}
-    run = gate.run_no
+    run = "+".join(str(r) for r in (gate.e_runs or [gate.run_no]))      # 합친 E 판정이면 "4+5"([결정 E1-b])
     sp_ev = [f"DSN:{design_id}", f"APR:{design_review_id}"]
     meas_ev = [f"MEAS:LOCK:{x}" for x in data_lock_ids]
     sp = {k: _q(v, VARIABLE_UNITS.get(k, ""), ValueKind.SETPOINT, sp_ev, False) for k, v in sorted(setpoints.items())}
@@ -170,7 +171,7 @@ def build_guide(*, project_id: str, form: PurposeForm, handoff: Mapping, verdict
               "yield_min_g_per_plant": _q(a.yield_min_g_per_plant, "g/plant", ValueKind.USER_INPUT, form_ev, True)}
     field = FieldValidationProtocol(acceptance=accept, gcms_samples=int(gcms_samples),
                                     records_required=list(RECORDS_REQUIRED))
-    limits = guide_limitations(sensory, status, example_reasons, origins)
+    limits = guide_limitations(sensory, status, example_reasons, origins, run_lines=run_lines)
     evidence = sorted(set(sp_ev + meas_ev + list(sensory.evidence_ids) + [f"MODEL:M_P:E-RUN{run}"]))
     body = dict(version=1, crop_profile_id=form.crop_profile_id, target_id=tid, target_version=3,
                 scope=GuideScope(), variants=[variant], validity=validity,
@@ -184,9 +185,13 @@ def build_guide(*, project_id: str, form: PurposeForm, handoff: Mapping, verdict
     return draft.model_copy(update={"guide_id": gid})
 
 
-def guide_limitations(sensory: SensoryResult, status: str, example_reasons: list[str], origins: list[str]) -> list[str]:
-    """한계 문장(사실만, 경고 어조 없음)."""
-    out = ["E 확인 재배 작기 1회의 결과다",
+ONE_RUN_LINE = "E 확인 재배 작기 1회의 결과다"
+
+
+def guide_limitations(sensory: SensoryResult, status: str, example_reasons: list[str], origins: list[str], *,
+                      run_lines: list[str] | None = None) -> list[str]:
+    """한계 문장(사실만, 경고 어조 없음). run_lines가 있으면 작기 1회 문장 대신 쓴다([결정 E1-b])."""
+    out = list(run_lines or [ONE_RUN_LINE]) + [
            "기준 자료는 과거 작기 대조 트레이를 합친 것이며 작기·선반 차이를 보정하지 않는다(사용자 가정 B6)",
            "연구실 시험 시설(LAB)에서 얻은 결과다. 농장 시설에서는 현장 확인 작기 1회를 거친다",
            "판정 기준·예측 구간 수준·관능 기준은 예시값이다"]
@@ -204,9 +209,10 @@ def guide_limitations(sensory: SensoryResult, status: str, example_reasons: list
 
 
 def build_report_only(*, source: str, verdict: EVerdict, handoff: Mapping, gate: EGateResult | None,
-                      sensory: SensoryResult | None, note: str) -> ReportOnlySummary:
-    """보고서만 발행할 때의 요약. 생장 가이드가 아니다."""
-    lim = ["E 확인 재배 작기 1회의 결과다",
+                      sensory: SensoryResult | None, note: str, run_lines: list[str] | None = None
+                      ) -> ReportOnlySummary:
+    """보고서만 발행할 때의 요약. 생장 가이드가 아니다. run_lines는 `guide_limitations`와 같다([결정 E1-b])."""
+    lim = list(run_lines or [ONE_RUN_LINE]) + [
            "기준 자료는 과거 작기 대조 트레이를 합친 것이며 작기·선반 차이를 보정하지 않는다(사용자 가정 B6)",
            "판정 기준은 예시값이다"]
     return ReportOnlySummary(source=source, reasons=list(verdict.reasons), finalist_id=str(handoff["finalist_id"]),

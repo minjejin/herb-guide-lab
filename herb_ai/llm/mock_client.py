@@ -347,7 +347,10 @@ def _rule_combo_pairs(payload: dict):
 _E_SENTENCES = {
     "summary": [("확정 대상 처리 {{v:finalist_id}}의 E 작기 판정은 {{v:e_acceptance}}이고 종합 판정은 {{v:outcome}}이다.",
                  ("v:finalist_id", "v:e_acceptance", "v:outcome")),
-                ("판정 규칙은 {{v:final_rule}}이다.", ("v:final_rule",))],
+                ("판정 규칙은 {{v:final_rule}}이다.", ("v:final_rule",)),
+                ("E 판정은 E 작기 {{q:e_runs_n}}개(작기 {{v:e_runs}})를 합친 결과다. 첫 E 작기의 판정은 "
+                 "{{v:regrow1_e_acceptance}}였고 연구원이 다시 기르기를 골랐다({{v:regrow1_review_id}}).",
+                 ("q:e_runs_n", "v:e_runs", "v:regrow1_e_acceptance", "v:regrow1_review_id"))],
     "judgment": [("향 거리 구간은 {{q:e_aroma_distance_lo}}~{{q:e_aroma_distance_hi}}이고 기준 상한은 "
                   "{{q:criteria_aroma_distance_max}}이다.",
                   ("q:e_aroma_distance_lo", "q:e_aroma_distance_hi", "q:criteria_aroma_distance_max")),

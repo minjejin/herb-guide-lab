@@ -6,6 +6,9 @@
   관문 판정 = 비열등: 품질 차 하한 ≥ 품질 여유, 이취 차 상한 ≤ 이취 여유, 패널원 ≥ 최소 인원.
   여유·신뢰수준·최소 인원은 [결정 E2] 연구원 확정(2026-12-14) 값이며 `EProvisional`에서만 읽는다(모두 예시값).
 - 관문인데 자료가 없거나 패널원이 모자라면 MISSING(면제 없음). 정보 역할이면 INFO_ONLY(자료 없으면 MISSING).
+- [결정 E1-b] 연구원 확정(2026-12-14): E 작기를 다시 길러 여러 작기를 합쳐 판정할 때(`analyze_runs`)도 짝을 유지한다.
+  패널원마다 두 시료를 모두 채점한 작기의 (확정 조합 − 대조) 차이를 평균해 패널원당 짝 차이 하나를 만들고, 그 짝 차이로
+  구간을 낸다. 작기마다 맹검 부호가 다르다(작기마다 새로 만든다).
 - 작기·선반 차이는 보정하지 않는다(사용자 가정 B6).
 `herb_ai.llm`·`herb_ai.agents`·`anthropic`을 import하지 않는다.
 """
@@ -128,34 +131,75 @@ def _interval(xs: list[float], level: float) -> Interval:
 def analyze(rows: list[SensoryScoreRow] | None, key: SensoryKey, *, cfm_arm: str, ctl_arm: str | None,
             protocol: SensoryProtocol, provisional: EProvisional, gate: bool, run_no: int,
             panel_ids: Iterable[str] = ()) -> SensoryResult:
-    """관능 분석. rows가 None이거나 비면 MISSING. 행에 문제가 있으면 SensoryError(받기 전에 검사한다)."""
+    """관능 분석(E 작기 하나). rows가 None이거나 비면 MISSING. 행에 문제가 있으면 SensoryError(받기 전에 검사한다)."""
+    return analyze_runs([SensoryRun(rows=rows, key=key, cfm_arm=cfm_arm, ctl_arm=ctl_arm, run_no=run_no)],
+                        protocol=protocol, provisional=provisional, gate=gate, panel_ids=panel_ids)
+
+
+class SensoryRun:
+    """E 작기 하나의 관능 자료(점수 행, 맹검 부호, 처리 칸, 작기 번호)."""
+
+    def __init__(self, *, rows: list[SensoryScoreRow] | None, key: SensoryKey, cfm_arm: str, ctl_arm: str | None,
+                 run_no: int):
+        self.rows, self.key, self.cfm_arm, self.ctl_arm, self.run_no = rows, key, cfm_arm, ctl_arm, int(run_no)
+
+
+def _rows_hash(rows: list[SensoryScoreRow]) -> str:
+    return content_hash([r.model_dump(mode="json") for r in sorted(rows, key=lambda r: (r.panelist_id, r.sample_code))])
+
+
+def analyze_runs(runs: list[SensoryRun], *, protocol: SensoryProtocol, provisional: EProvisional, gate: bool,
+                 panel_ids: Iterable[str] = ()) -> SensoryResult:
+    """관능 분석(E 작기 하나 이상). [결정 E1-b] 여러 작기면 패널원별로 두 시료를 모두 채점한 작기의 짝 차이를 평균해
+    패널원당 짝 차이 하나를 만든다. 작기 하나면 지금까지와 같은 결과다."""
     p = provisional                                     # [결정 E2] 연구원 확정(2026-12-14)
     role = "GATE" if gate else "INFO"
     margins = {"quality_margin": p.sensory_quality_margin, "offflavor_margin": p.sensory_offflavor_margin,
                "ci": p.sensory_ci, "min_panelists": p.sensory_min_panelists, "is_example": True}
-    if not rows:
+    panel_ids = list(panel_ids)
+    multi = len(runs) > 1
+    if not any(r.rows for r in runs):
         return SensoryResult(role=role, status="MISSING", reasons=["관능 점수 자료가 없다"], margins=margins)
-    if ctl_arm is None:
+    if all(r.ctl_arm is None for r in runs):
         return SensoryResult(role=role, status="MISSING", margins=margins,
                              reasons=["E 작기에 대조 트레이가 없어 짝 차이를 계산할 수 없다"])
-    problems = check_rows(rows, key, protocol, panel_ids)
-    if problems:
-        raise SensoryError("관능 점수 자료 문제: " + "; ".join(problems))
-    by: dict[str, dict[str, SensoryScoreRow]] = {}
-    for r in rows:
-        by.setdefault(r.panelist_id, {})[key.codes[r.sample_code]] = r
-    per, reasons, ev = [], [], []
-    for pid in sorted(by):
-        s = by[pid]
-        if cfm_arm not in s or ctl_arm not in s:
-            reasons.append(f"패널원 {pid}: 두 시료 점수가 모두 있지 않아 뺐다")
+    diffs: dict[str, list[tuple[int, float, float]]] = {}
+    reasons, ev, hashes = [], [], []
+    for run in runs:
+        if not run.rows:
+            reasons.append(f"작기 {run.run_no}: 관능 점수 자료가 없다")
             continue
-        per.append({"panelist_id": pid,
-                    "quality_diff": s[cfm_arm].quality_score - s[ctl_arm].quality_score,
-                    "offflavor_diff": s[cfm_arm].offflavor_score - s[ctl_arm].offflavor_score})
-        ev.append(f"MEAS:SENS:{int(run_no)}:{pid}")
-    data_hash = content_hash([r.model_dump(mode="json") for r in sorted(rows, key=lambda r: (r.panelist_id,
-                                                                                             r.sample_code))])
+        if run.ctl_arm is None:
+            reasons.append(f"작기 {run.run_no}: 대조 트레이가 없어 짝 차이를 계산할 수 없다")
+            continue
+        problems = check_rows(run.rows, run.key, protocol, panel_ids)
+        if problems:
+            raise SensoryError("관능 점수 자료 문제" + (f"(작기 {run.run_no})" if multi else "") + ": "
+                               + "; ".join(problems))
+        hashes.append(_rows_hash(run.rows))
+        by: dict[str, dict[str, SensoryScoreRow]] = {}
+        for r in run.rows:
+            by.setdefault(r.panelist_id, {})[run.key.codes[r.sample_code]] = r
+        for pid in sorted(by):
+            s = by[pid]
+            if run.cfm_arm not in s or run.ctl_arm not in s:
+                reasons.append(f"패널원 {pid}" + (f"(작기 {run.run_no})" if multi else "")
+                               + ": 두 시료 점수가 모두 있지 않아 뺐다")
+                continue
+            diffs.setdefault(pid, []).append((run.run_no, s[run.cfm_arm].quality_score - s[run.ctl_arm].quality_score,
+                                              s[run.cfm_arm].offflavor_score - s[run.ctl_arm].offflavor_score))
+            ev.append(f"MEAS:SENS:{run.run_no}:{pid}")
+    per = []
+    for pid in sorted(diffs):
+        xs = diffs[pid]
+        row = {"panelist_id": pid, "quality_diff": sum(x[1] for x in xs) / len(xs),
+               "offflavor_diff": sum(x[2] for x in xs) / len(xs)}
+        if multi:
+            row["runs"] = [x[0] for x in xs]
+        per.append(row)
+    if multi:
+        reasons.append("[결정 E1-b] 패널원별로 두 시료를 모두 채점한 작기의 짝 차이를 평균해 패널원당 짝 차이 하나로 썼다")
+    data_hash = (hashes[0] if len(hashes) == 1 and not multi else content_hash(hashes)) if hashes else None
     n = len(per)
     if n < 2:
         return SensoryResult(role=role, status="MISSING", n_panelists=n, per_panelist=per, data_hash=data_hash,

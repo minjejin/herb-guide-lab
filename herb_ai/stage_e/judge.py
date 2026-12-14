@@ -3,6 +3,9 @@
 - 판정은 D 새 경로와 같은 식물 단위 모형 M_P다. `stage_d.combo.judge_run`을 그대로 부른다: E 작기 트레이와 D 인계 때
   동결한 합친 기준 자료 트레이만으로 맞춘다(작기별 판정). 집단은 E 작기 확정 조합 트레이 → "CFM", E 작기 대조 트레이 →
   "E_CTL"([결정 E1-a] 연구원 확정(2026-12-14): 기준 자료에 넣으면 기준 집단), 동결 기준 자료 트레이 → 기준 집단, 그 밖 → 제외.
+- [결정 E1-b] 연구원 확정(2026-12-14): 보류 뒤 다시 기른 경우(`more_runs`) 모든 E 작기의 확정 조합 트레이를 한 집단 CFM으로,
+  대조 트레이를 한 집단 E_CTL로 합치고, 동결 기준 자료와 함께 `combo.judge_groups`로 같은 M_P 판정을 한다(합친 E 판정).
+  작기·선반 차이는 이때도 보정하지 않는다(사용자 가정 B6).
 - 판정 보류는 `acceptance.hold_reason(..., unit_rules=False)` 경로다. 작기 1회·트레이 1개라는 이유로는 보류하지 않는다.
   기준 자료 보류는 `combo.reference_hold`(HOLD_REFERENCE)다. GC-MS 최소 시료·표본 비율 보류는 그대로 둔다.
 - 작기·선반(공간) 차이는 보정하지 않고 경고도 내지 않는다(사용자 가정 B6). E 대조 대 기준 자료 차이는 숫자만 둔다.
@@ -38,15 +41,20 @@ class JudgeError(ValueError):
 
 
 def group_of_e(*, e_run_no: int, cfm_shelves: Iterable[str], ctl_shelves: Iterable[str],
-               ref_keys: Iterable[tuple[int, str]], include_e_ctl: bool) -> Callable:
+               ref_keys: Iterable[tuple[int, str]], include_e_ctl: bool,
+               more_runs: Iterable[tuple[int, Iterable[str], Iterable[str]]] = ()) -> Callable:
     """트레이 → 집단. E 작기 확정 조합 트레이 → CFM, E 작기 대조 트레이 → include_e_ctl이면 기준 집단, 아니면 E_CTL,
-    동결 기준 자료 트레이(작기, 선반) → 기준 집단, 나머지 → None(판정에 쓰지 않는다)."""
+    동결 기준 자료 트레이(작기, 선반) → 기준 집단, 나머지 → None(판정에 쓰지 않는다).
+    more_runs: [결정 E1-b] 합쳐 판정할 다른 E 작기 (작기 번호, 확정 조합 선반, 대조 선반) 목록."""
     ref = {(int(r), str(s)) for r, s in ref_keys}
-    cfm, ctl, run = {str(s) for s in cfm_shelves}, {str(s) for s in ctl_shelves}, int(e_run_no)
+    runs = {int(e_run_no): ({str(s) for s in cfm_shelves}, {str(s) for s in ctl_shelves})}
+    for r, c, t in more_runs:
+        runs[int(r)] = ({str(s) for s in c}, {str(s) for s in t})
 
     def g(u):
         key = (int(u.run_no), str(u.shelf_id))
-        if key[0] == run:
+        if key[0] in runs:
+            cfm, ctl = runs[key[0]]
             if key[1] in cfm:
                 return E_CFM
             if key[1] in ctl:
@@ -131,26 +139,39 @@ def predictive_intervals(model: cb.PlantModel, group: str, form: PurposeForm, *,
 
 def judge_e(trays: list, *, e_run_no: int, round_no: int, cfm_shelves: Iterable[str], ctl_shelves: Iterable[str],
             cfm_id: str, ctl_id: str | None, composition: Mapping, form: PurposeForm, d_input: StageDInput,
-            provisional: EProvisional, planned: Mapping | None = None, finalist_trays: Iterable[tuple[int, str]] = ()
-            ) -> EGateResult:
+            provisional: EProvisional, planned: Mapping | None = None, finalist_trays: Iterable[tuple[int, str]] = (),
+            more_runs: Iterable[tuple[int, Iterable[str], Iterable[str]]] = ()) -> EGateResult:
     """E 작기 판정. trays: 0차수·C·D·E 트레이 요약(`combo.Tray`). composition: D 인계 합친 기준 자료 구성(동결).
-    finalist_trays: 누적 판정(정보)에 넣을 앞 작기의 확정 조합 트레이 (작기, 선반)."""
+    finalist_trays: 누적 판정(정보)에 넣을 앞 작기의 확정 조합 트레이 (작기, 선반).
+    more_runs: [결정 E1-b] 연구원 확정(2026-12-14). 보류 뒤 다시 기른 경우 합쳐 판정할 앞 E 작기
+    (작기 번호, 확정 조합 선반, 대조 선반) 목록. 비면 지금까지와 같은 작기별 판정(`combo.judge_run`)이다."""
     cfm_shelves, ctl_shelves = list(cfm_shelves), list(ctl_shelves)
+    more = [(int(r), list(c), list(t)) for r, c, t in more_runs]
+    e_runs = sorted({int(r) for r, _, _ in more} | {int(e_run_no)})
     include = bool(provisional.reference_includes_e_control)          # [결정 E1-a] 연구원 확정(2026-12-14)
     ok, h, problems = reference_check(trays, composition)
     keys = reference_keys(composition)
     gf = group_of_e(e_run_no=e_run_no, cfm_shelves=cfm_shelves, ctl_shelves=ctl_shelves, ref_keys=keys,
-                    include_e_ctl=include)
+                    include_e_ctl=include, more_runs=more)
     roles = {E_CFM: "CONFIRM_TARGET", E_CTL: "CONTROL"}
     tids = {E_CFM: cfm_id, **({E_CTL: ctl_id} if ctl_id else {})}
     try:
-        per = cb.judge_run(trays, e_run_no, form, d_input, group_of=gf, roles=roles, treatment_of=tids,
-                           planned=planned)
+        if not more:
+            per = cb.judge_run(trays, e_run_no, form, d_input, group_of=gf, roles=roles, treatment_of=tids,
+                               planned=planned)
+        else:
+            # [결정 E1-b] 합친 E 판정: 동결 기준 자료 + 모든 E 작기 트레이만으로 M_P를 맞춘다(작기별 판정과 같은 모형)
+            sel = [u for u in trays if gf(u) == cb.REFERENCE or int(u.run_no) in e_runs]
+            per = cb.judge_groups(sel, form, d_input, group_of=gf, roles=roles, treatment_of=tids, planned=planned,
+                                  seed_key=int(e_run_no))
     except (cb.ComboError, ValueError) as e:
         raise JudgeError(f"E 작기 판정을 계산할 수 없다: {e}") from None
     cfm = per["results"].get(E_CFM)
     if cfm is None:
         raise JudgeError("E 작기에 확정 조합 트레이가 없다")
+    missing = [r for r in e_runs if not any(int(u.run_no) == r and gf(u) == E_CFM for u in trays)]
+    if more and missing:
+        raise JudgeError(f"합쳐 판정할 E 작기 {missing}에 확정 조합 트레이가 없다")
     ctl = per["results"].get(E_CTL)
     ref = per["results"].get(cb.REFERENCE)
     of = per["model"].outcomes
@@ -175,11 +196,15 @@ def judge_e(trays: list, *, e_run_no: int, round_no: int, cfm_shelves: Iterable[
                                   planned=planned, seed_key=int(e_run_no))
             r = cum["results"].get(E_CFM)
             cumulative = {"acceptance": r.acceptance if r else None, "hold_reason": r.hold_reason if r else None,
-                          "trays": sorted(fin) + [(int(e_run_no), s) for s in cfm_shelves]}
+                          "trays": sorted(fin) + sorted((int(u.run_no), str(u.shelf_id)) for u in trays
+                                                         if gf(u) == E_CFM)}
         except (cb.ComboError, ValueError) as e:
             cumulative = {"acceptance": None, "hold_reason": f"누적 판정 계산 불가: {e}"}
-    trace = [cb.METHOD_NOTE,
-             "E 작기 판정: E 작기 트레이와 D 인계 때 동결한 합친 기준 자료 트레이만으로 M_P를 맞춘다(combo.judge_run)",
+    first = ("E 작기 판정: E 작기 트레이와 D 인계 때 동결한 합친 기준 자료 트레이만으로 M_P를 맞춘다(combo.judge_run)"
+             if not more else
+             f"합친 E 판정([결정 E1-b]): E 작기 {e_runs}의 확정 조합 트레이를 한 집단(CFM)으로, 대조 트레이를 한 집단으로 "
+             "합치고 D 인계 때 동결한 합친 기준 자료 트레이와 함께 M_P를 맞춘다(combo.judge_groups)")
+    trace = [cb.METHOD_NOTE, first,
              f"E 대조 트레이를 기준 자료에 넣는가: {include}([결정 E1-a] 연구원 확정(2026-12-14))",
              f"판정 구간 양측 {100 * d_input.acceptance_ci:g}%(정확한 t), 강도비 = 합친 기준 자료 대비(예시)",
              f"가이드 예측 구간 {100 * EXPECTED_LEVEL:g}%(예시): 트레이 하나 식물 수 {plants}"]
@@ -189,4 +214,4 @@ def judge_e(trays: list, *, e_run_no: int, round_no: int, cfm_shelves: Iterable[
         reference={"acceptance": ref.acceptance, "aroma_distance": _iv(ref.aroma_distance),
                    "fresh_weight": _iv(ref.fresh_weight), "hold_reason": ref.hold_reason} if ref else None,
         reference_hold=per["reference_hold"], reference_hash=h, reference_ok=ok, cumulative=cumulative,
-        expected=expected, e_control_vs_reference=vs, method_trace=trace + problems)
+        expected=expected, e_control_vs_reference=vs, method_trace=trace + problems, e_runs=e_runs)

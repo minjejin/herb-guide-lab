@@ -5,7 +5,10 @@
 export-config --run n(실제 재배) 또는 가상 시설 → import-measurements --run n → lock-data --run n → 검수(DATA_LOCK) →
 sensory-sheet → (관능평가) → import-sensory --file <CSV> → analyze → 검수(INTERPRETATION vK) → guide-build →
 (초안이 없으면 doc-template --slot S14|S15 → doc-submit --slot … --file …) → 검수(GUIDE_RELEASE v1, meta_option
-RELEASE / REPORT_ONLY) → knowledge-verify. status는 언제든 쓴다.
+RELEASE / REPORT_ONLY) → knowledge-verify. status는 언제든 쓴다(E.next에 다음 명령).
+- [결정 E1-b] E 판정이 보류(HELD)면 GUIDE_RELEASE vi에서 REGROW(사유 필수)도 고를 수 있다. 그 뒤 regrow-design →
+  검수(DESIGN v(K+i+1)) → 다시 기를 작기의 export-config·import-measurements·lock-data(또는 가상 시설) → sensory-sheet →
+  import-sensory → analyze(모든 E 작기를 합친 판정) → 검수(INTERPRETATION v(K+i)) → guide-build → 검수(GUIDE_RELEASE v(i+1)).
 - 발행 선택(meta_option)과 확인(flag_acks)은 명령 인자가 아니라 검수지 파일(reviews/GUIDE_RELEASE_v1.json)에 쓴다.
 - 연구원은 Python 판정을 낮추기만 할 수 있다. 가상 재배 시설 자료나 예시값이 있으면 생장 가이드는 TEST_ONLY다.
 - 설정 파일은 내보내기만 한다(실제 장비는 작동시키지 않는다).
@@ -26,7 +29,7 @@ from herb_ai.stage_e.pipeline import StageE, load_template
 KINDS = ["DESIGN", "OPERATION_EVENT", "DATA_LOCK", "INTERPRETATION", "GUIDE_RELEASE"]
 RUN_COMMANDS = ("export-config", "import-measurements", "lock-data")
 LLM_COMMANDS = ("analyze", "guide-build")          # 에이전트3 초안(S14·S15)을 부르는 명령
-COMMANDS = ("e-template", "design", *RUN_COMMANDS, "sensory-sheet", "import-sensory", "analyze", "guide-build",
+COMMANDS = ("e-template", "design", "regrow-design", *RUN_COMMANDS, "sensory-sheet", "import-sensory", "analyze", "guide-build",
             "doc-template", "doc-submit", "review-apply", "knowledge-verify", "status")
 DRAFT_NAME = "e_input.draft.json"
 
@@ -47,7 +50,8 @@ def _parser() -> argparse.ArgumentParser:
                     help="해석 승인 뒤 재잠금·측정 자료 재등록·관능 자료 재등록. 사유(--reason)가 필요하고 하류 승인은 "
                          "STALE이 된다")
     ap.add_argument("--reason", help="--force의 사유")
-    ap.add_argument("--redo", action="store_true", help="E 설계를 다시 만든다(design). 승인이 무효가 된다")
+    ap.add_argument("--redo", action="store_true",
+                    help="E 설계를 다시 만든다(design·regrow-design, 작기 시작 전). 승인이 무효가 된다")
     ap.add_argument("--overwrite", action="store_true", help="이미 있는 E 입력 초안을 덮어쓴다(e-template)")
     ap.add_argument("--slot", choices=["S14", "S15"], help="문서 슬롯(doc-template·doc-submit)")
     ap.add_argument("--kind", choices=KINDS, help="검수 종류(review-apply)")
@@ -110,6 +114,8 @@ def main(argv: list[str] | None = None) -> int:
         elif a.command == "design":
             inp = json.loads(Path(a.file).read_text(encoding="utf-8")) if a.file else None
             print(st.e_design(inp, redo=a.redo))
+        elif a.command == "regrow-design":
+            print(st.regrow_design(redo=a.redo))
         elif a.command == "sensory-sheet":
             print(st.sensory_sheet())
         elif a.command == "import-sensory":
