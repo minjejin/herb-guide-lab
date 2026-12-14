@@ -541,12 +541,6 @@ def check_round_judgments(draft, python: dict[str, dict], allowed_ids: set[str],
 # - 예상 결과(쌍 안): UNKNOWN_ARM(T1·T2가 아님), UNKNOWN_OUTCOME, MISSING_FIELD, NON_FINITE, MAGNITUDE_OUT_OF_BOUNDS,
 #   DIRECTION_MAGNITUDE_MISMATCH, EXPECTATION_NO_EVIDENCE, UNKNOWN_EVIDENCE, NUMBER_IN_RATIONALE, DUPLICATE_EXPECTATION
 # - 연구원 메모 답변: NUMBER_IN_REPLY(답변에 숫자가 있으면 답변을 버린다. 수치는 Python 표에만 있다)
-COMBO_PAIR_CODES = (
-    "PAIR_SIZE", "MISSING_FIELD", "UNKNOWN_CANDIDATE", "UNKNOWN_FACTOR", "FILTERED_CANDIDATE", "ALREADY_MEASURED",
-    "SAME_SETTING", "ROOM_MISMATCH", "DUPLICATE_PAIR", "TOO_MANY_PAIRS", "EXPECTATION_NO_EVIDENCE",
-    "UNKNOWN_EVIDENCE", "NUMBER_IN_RATIONALE", "UNKNOWN_ARM", "UNKNOWN_OUTCOME", "NON_FINITE",
-    "MAGNITUDE_OUT_OF_BOUNDS", "DIRECTION_MAGNITUDE_MISMATCH", "DUPLICATE_EXPECTATION", "NUMBER_IN_REPLY",
-    *sorted(set(FILTER_REASON.values())))
 
 
 def _combo_expectation_problem(e, keys: set, allowed: set, known, max_pct: float) -> str | None:
@@ -620,7 +614,8 @@ def check_combo_pairs(draft, candidates: dict, factor_codes: _Iterable[str],
                 if bad or not t.factors_on:
                     code = "UNKNOWN_FACTOR"
                     break
-                on = [f for f in codes if f in set(t.factors_on)]
+                chosen = set(t.factors_on)
+                on = [f for f in codes if f in chosen]
             sps, why = resolve(on)
             if sps is None:
                 code = FILTER_REASON.get(why, why) or "FILTERED_CANDIDATE"
@@ -647,7 +642,7 @@ def check_combo_pairs(draft, candidates: dict, factor_codes: _Iterable[str],
         if code is not None:
             removed.append((ref, code))
             continue
-        seen.add(frozenset(tuple(t["factors_on"]) for t in out_trays))
+        seen.add(key)
         exps, eseen = [], set()
         for j, e in enumerate(p.expected or []):
             eref = f"{ref}.X{j}"

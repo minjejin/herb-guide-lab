@@ -22,11 +22,11 @@ from herb_ai.domain.purpose import PurposeForm
 from herb_ai.domain.round1 import FactorVariable
 from herb_ai.domain.round_d import RoundArm, SearchSpace, StageDInput, TrustBox
 from herb_ai.llm.grounding import (
-    COMBO_PAIR_CODES, FILTER_REASON, LOCKED_ROLES, register_combo_expectations, register_round_expectations,
+    FILTER_REASON, LOCKED_ROLES, register_combo_expectations, register_round_expectations,
 )
 from herb_ai.stage_d.space import point_blocks, room_keys
 
-__all__ = ["COMBO_PAIR_CODES", "FILTER_REASON", "agent2_combo", "agent2_round", "agent3_round", "judgment_inputs",
+__all__ = ["FILTER_REASON", "agent2_combo", "agent2_round", "agent3_round", "judgment_inputs",
            "point_checker", "register_combo_expectations", "register_expectations", "room_factor_codes", "slot_table"]
 
 # 에이전트2 예상 결과의 등록 상태(DESIGN v(k+1), 설계 7.1절). pipeline은 이 이름으로 쓴다

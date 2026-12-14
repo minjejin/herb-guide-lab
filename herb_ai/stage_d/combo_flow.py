@@ -24,6 +24,7 @@ from __future__ import annotations
 import json
 import math
 import re
+from collections import Counter
 from datetime import date, timedelta
 from pathlib import Path
 from types import SimpleNamespace
@@ -190,9 +191,6 @@ class ComboFlowMixin:
             return isinstance(d, dict) and (d.get("round1_input") or {}).get("layout") == "PAIRED_SCREEN"
         return self._memo_get(("PAIRED",), f)
 
-    def _combo_proposal_model(self, d: dict) -> ComboRoundProposal:
-        return ComboRoundProposal.model_validate(d)
-
     # ------------------------------------------------------------ 공통 도우미
     def _combo_shelves(self) -> list[str]:
         shelves = sorted(s.shelf_id for s in self.plan.layout.shelves)
@@ -205,7 +203,9 @@ class ComboFlowMixin:
         return len({s.room_id for s in self.plan.layout.shelves}) > 1
 
     def _combo_room_ok(self, a: dict, b: dict) -> str | None:
-        return cb.pair_room_problem(a, b, sp.room_keys(self.form), same_room=not self._combo_rooms_split())
+        # 후보마다 불리므로 방 단위 키와 방 구성은 명령 메모에 한 번만 읽는다(파일을 쓰면 메모가 비워진다)
+        keys, split = self._memo_get(("COMBO_ROOM",), lambda: (sp.room_keys(self.form), self._combo_rooms_split()))
+        return cb.pair_room_problem(a, b, keys, same_room=not split)
 
     def _combo_check_point(self, setpoints: dict, space, inp: StageDInput, base: dict, tank: bool, what: str) -> None:
         """하드 필터 재검사(RANGE·SAFETY·GRANULARITY·SETPOINTS, 두 수준 모드라 신뢰 영역·외삽은 없다). 방이 나뉘면
@@ -1164,10 +1164,7 @@ class ComboFlowMixin:
         p_hash = layout.plan_hash(plan_obj)
         observe_by = (date.today() + timedelta(days=inp.run_cycle_days + inp.gcms_turnaround_days
                                                + inp.analysis_days)).isoformat()
-        fw_per_tray = {}
-        for p in self.plan.plants:
-            fw_per_tray[p.shelf_id] = fw_per_tray.get(p.shelf_id, 0) + 1
-        fw_n = min(fw_per_tray.values()) if fw_per_tray else 1
+        fw_n = min(Counter(p.shelf_id for p in self.plan.plants).values(), default=1)
         preds: list[LedgerPrediction] = []
         if metrics:
             for a in arms:
@@ -1194,13 +1191,14 @@ class ComboFlowMixin:
                         design_id=design_id, plan_hash=p_hash))
         # 에이전트2 예상: 쌍 트레이 설정이 이번 차수에 놓인 처리와 같으면 등록(REGISTERED), 다르면 미채점
         reg = self._registry()
+        d_keys = sorted({c.setpoint_key for c in self.design.conditions})
         tray_tid = {}
         for p in prop.agent2_pairs:
             for t in p["trays"]:
                 try:
                     rec, _ = sp.register(reg, t["setpoints"], round_no=k, source="D_MODIFIED",
                                          steps=inp.factor_steps, duration_days=duration, protocol_hash=phash,
-                                         d_keys=sorted({c.setpoint_key for c in self.design.conditions}))
+                                         d_keys=d_keys)
                 except ValueError:
                     rec = None
                 tray_tid[t["tray_id"]] = rec.treatment_id if rec is not None and rec.treatment_id in regm else None
@@ -1448,9 +1446,10 @@ class ComboFlowMixin:
         draft = []
         on = cb.factors_on(regm[fid].setpoints, prop.factors, base)
         ma = fit["ma"]
+        duration, protocol, phash, _ = self._d_base()
         if ma is not None and on is not None:
-            protocol = self._d_base()[1]
-            fw_n = sum(1 for p in self.plan.plants if p.shelf_id == self._combo_shelves()[0])
+            first_shelf = self._combo_shelves()[0]
+            fw_n = sum(1 for p in self.plan.plants if p.shelf_id == first_shelf)
             plants = {o: (fw_n if o == FRESH_WEIGHT else protocol.gcms_plants_per_shelf) for o in self._outcomes()}
             try:
                 pp = cb.predict_combo(ma, sorted(on), form, inp, plants=plants, seed_key=k)
@@ -1463,7 +1462,6 @@ class ComboFlowMixin:
         dims = prop.search_space.dimensions if prop.search_space else []
         tested = {d.setpoint_key: [min(regm[t].setpoints[d.setpoint_key] for t in measured),
                                    max(regm[t].setpoints[d.setpoint_key] for t in measured)] for d in dims}
-        duration, _, phash, _ = self._d_base()
         settings = prop.stop_eval.settings.get(fid, {})
         chain = [self._require("INTERPRETATION", 1).review_id] + [
             self._require("INTERPRETATION", j).review_id for j in range(2, k)]

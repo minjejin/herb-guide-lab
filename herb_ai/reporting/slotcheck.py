@@ -63,9 +63,7 @@ def check_document(draft, *, slot_id: str, mode: str, values: Mapping[str, str],
     for s in _get(draft, "sections") or []:
         sid, body = _get(s, "section_id"), _get(s, "body") or ""
         codes = text_problems(body, values, mode)
-        if sid not in need:
-            codes.append("REQUIRED_SECTION")
-        elif sid in seen:
+        if sid not in need or sid in seen:
             codes.append("REQUIRED_SECTION")
         if any(c not in allowed for c in (_get(s, "cited_ids") or [])):
             codes.append("EVIDENCE_ID")

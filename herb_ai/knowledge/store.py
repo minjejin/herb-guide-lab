@@ -10,12 +10,10 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Literal
 
 from herb_ai.core.hashing import canonical_json, content_hash
 from herb_ai.core.audit import utcnow
 
-Kind = Literal["EXPERIMENT", "VERDICT", "GUIDE", "REPORT"]
 KINDS = ("EXPERIMENT", "VERDICT", "GUIDE", "REPORT")
 GENESIS = "sha256:" + "0" * 64
 

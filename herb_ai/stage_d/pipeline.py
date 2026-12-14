@@ -31,9 +31,9 @@ from herb_ai.core.hashing import canonical_json, content_hash
 from herb_ai.domain.round0 import GcmsRow, HarvestRow, MeasurementProtocol, Round0Input, Round0Plan
 from herb_ai.domain.round1 import CONTROL_ARM as C_CONTROL_ARM, Round1Report
 from herb_ai.domain.round_d import (
-    AROMA_DISTANCE, DESIRABILITY, FRESH_WEIGHT, INTENSITY, AcceptanceEntry, DRun, HandoffE, LedgerPrediction,
-    NextRoundProposal, RoundArm, RoundDesign, RoundModification, RoundReport, SafetyRule, SearchSpace, StageDInput,
-    SurrogateSnapshot, TreatmentRecord, UnitSummary,
+    AROMA_DISTANCE, DESIRABILITY, FRESH_WEIGHT, INTENSITY, AcceptanceEntry, ComboRoundProposal, DRun, HandoffE,
+    LedgerPrediction, NextRoundProposal, RoundArm, RoundDesign, RoundModification, RoundReport, SafetyRule,
+    SearchSpace, StageDInput, SurrogateSnapshot, TreatmentRecord, UnitSummary,
 )
 from herb_ai.knowledge.catalogs import DATA_DIR
 from herb_ai.stage_a.pipeline import StageError, _dump, table_from_json
@@ -338,7 +338,7 @@ class StageD(ComboFlowMixin, StageC):
         if d is None:
             raise StageError(f"{k}차수 다음 행동 제안(next_round.json)이 없다")
         if self._paired():
-            return self._combo_proposal_model(d)
+            return ComboRoundProposal.model_validate(d)
         return NextRoundProposal.model_validate(d)
 
     def _snapshot_d(self, k: int) -> SurrogateSnapshot | None:

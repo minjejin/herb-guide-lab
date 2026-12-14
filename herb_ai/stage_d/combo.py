@@ -38,7 +38,7 @@ from herb_ai.domain.round_d import (
     AROMA_DISTANCE, DESIRABILITY, FRESH_WEIGHT, INTENSITY, AcceptanceEntry, ArmRoundResult, ComboCandidate,
     ComboFactor, ComboSettings, ComboStopEvaluation, ControlBaseline, IncludeFactor, Interval, ReferenceComposition,
     ReferenceEntry, RoundComparison, RoundEffect, SearchSpace, StageDInput, StopRuleSpec, TrayAssignment,
-    TreatmentRecord, UnitSummary,
+    TreatmentRecord,
 )
 from herb_ai.stage_c.analysis import desirability
 from herb_ai.stage_d import acceptance as acc
@@ -83,13 +83,6 @@ class Tray:
         if outcome in self.n_obs:
             return int(self.n_obs[outcome])
         return self.n_fw if outcome == FRESH_WEIGHT else self.n_gcms
-
-
-def tray_from_unit(u: UnitSummary, lock_id: str | None = None) -> Tray:
-    """`UnitSummary`(C·D 작기 단위) → `Tray`."""
-    return Tray(run_no=u.run_no, shelf_id=u.shelf_id, treatment_id=u.treatment_id, y=dict(u.y),
-                within_var=dict(u.within_var), n_obs={o: u.m(o) for o in u.y}, n_fw=u.n_fw, n_gcms=u.n_gcms,
-                n_gcms_planned=u.n_gcms_planned, lock_id=lock_id)
 
 
 def summarize_trays(plant_rows: list[dict], outcomes: list[str], lod_sub_rel: float, *,
@@ -187,6 +180,12 @@ class PlantModel:
         return of is not None and group in of.groups
 
 
+def _within_ss(units: list, o: str) -> float:
+    """트레이 안 제곱합 Σ(m_i − 1)·within_var_i(식물 1개이거나 within_var가 None인 트레이는 기여 0). M_P·M_A 공통."""
+    return sum((u.m(o) - 1) * float(u.within_var[o]) for u in units
+               if u.m(o) >= 2 and u.within_var.get(o) is not None)
+
+
 def fit_plant_model(units: Iterable, group_of=None, outcomes: Iterable[str] | None = None, *,
                     reference: str = REFERENCE) -> PlantModel:
     """판정 모형 M_P(명세 4장)를 트레이 충분 통계로 맞춘다.
@@ -199,11 +198,7 @@ def fit_plant_model(units: Iterable, group_of=None, outcomes: Iterable[str] | No
     gf = _group_fn(group_of)
     units = list(units)
     if outcomes is None:
-        outcomes = []
-        for u in units:
-            for o in u.y:
-                if o not in outcomes:
-                    outcomes.append(o)
+        outcomes = list(dict.fromkeys(o for u in units for o in u.y))
     out, failed, trace = {}, {}, [METHOD_NOTE]
     for o in outcomes:
         us = []
@@ -224,11 +219,7 @@ def fit_plant_model(units: Iterable, group_of=None, outcomes: Iterable[str] | No
         if fit is None:
             failed[o] = "모형을 식별할 수 없음(계수 행렬 순위 부족)"
             continue
-        within = 0.0
-        for u, _ in us:
-            m, wv = u.m(o), u.within_var.get(o)
-            if m >= 2 and wv is not None:
-                within += (m - 1) * float(wv)
+        within = _within_ss([u for u, _ in us], o)
         N = int(sum(u.m(o) for u, _ in us))
         df = N - len(cols)
         if df < 1:
@@ -760,11 +751,7 @@ def fit_additive(units: Iterable, factors_of, factor_codes: Iterable[str], *,
             trace.append(f"상호작용 {p[0]}×{p[1]}: 두 요인을 함께 켠 처리를 아직 재지 않아 식별할 수 없어 뺐다")
     cols = [INTERCEPT] + [f"F:{c}" for c in codes] + [_icol(a, b) for a, b in keep]
     if outcomes is None:
-        outcomes = []
-        for u, _ in rows_all:
-            for o in u.y:
-                if o not in outcomes:
-                    outcomes.append(o)
+        outcomes = list(dict.fromkeys(o for u, _ in rows_all for o in u.y))
     out, failed = {}, {}
     for o in outcomes:
         data = [(u, on) for u, on in rows_all if u.y.get(o) is not None and u.m(o) >= 1]
@@ -778,8 +765,7 @@ def fit_additive(units: Iterable, factors_of, factor_codes: Iterable[str], *,
         if fit is None:
             failed[o] = "모형을 식별할 수 없음(기준 자료나 어떤 요인을 켠 처리의 자료가 없음)"
             continue
-        within = sum((u.m(o) - 1) * float(u.within_var[o]) for u, _ in data
-                     if u.m(o) >= 2 and u.within_var.get(o) is not None)
+        within = _within_ss([u for u, _ in data], o)
         N = int(sum(u.m(o) for u, _ in data))
         df = N - len(cols)
         if df < 1:

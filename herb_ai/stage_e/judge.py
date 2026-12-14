@@ -105,9 +105,11 @@ def predictive_intervals(model: cb.PlantModel, group: str, form: PurposeForm, *,
         rng = _seed("E-EXPECTED", seed_key, group)
         draws = []
         dfs = []
+        points = {}
         for k in keys:
             of = model.outcomes[k]
             est, se = of.estimate(of.vector(group, level=True))
+            points[k] = math.exp(est)
             m = max(1, int(plants.get(k, 1)))
             sd = math.sqrt(se ** 2 + of.psi2 / m)
             draws.append(est + sd * rng.standard_t(max(1, of.df), EXPECTED_DRAWS))
@@ -118,8 +120,7 @@ def predictive_intervals(model: cb.PlantModel, group: str, form: PurposeForm, *,
         cc = lc - lc.mean(axis=0, keepdims=True)
         ct = lt - lt.mean()
         d = np.sqrt(((cc - ct[:, None]) ** 2).sum(axis=0))
-        point = acc.aitchison({k: math.exp(model.outcomes[k].estimate(model.outcomes[k].vector(group, level=True))[0])
-                               for k in keys}, targets)
+        point = acc.aitchison(points, targets)
         lo, hi = np.quantile(d, [(1 - level) / 2, 1 - (1 - level) / 2])
         if point is not None:
             out["aroma_distance"] = {"point": float(point), "lo": float(min(lo, point)), "hi": float(max(hi, point)),

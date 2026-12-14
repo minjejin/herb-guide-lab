@@ -396,21 +396,19 @@ class StageE(StageD):
         rows = [{"sample_code": c, "plant_ids": " ".join(assign[a])} for c, a in sorted(key.codes.items())]
         self._write(SENSORY_PLAN, {"run_no": run.run_no, "codes": rows, "plants_per_sample": e_inp.sensory.plants_per_sample,
                                    "rule": "GC-MS 시료가 아닌 식물에서 식물 ID 정렬 순서로 고른다"})
-        buf = io.StringIO()
-        w = csv.writer(buf)
-        w.writerow(["sample_code", "plant_ids"])
-        for r in rows:
-            w.writerow([r["sample_code"], r["plant_ids"]])
-        self._p(SENSORY_CODES).write_text(buf.getvalue(), encoding="utf-8")
-        buf = io.StringIO()
-        w = csv.writer(buf)
-        w.writerow(list(sn.CSV_COLUMNS))
-        for pnl in e_inp.panel:
-            for c in sorted(key.codes):
-                w.writerow([pnl.panelist_id, c, "", "", ""])
-        self._p(SENSORY_TEMPLATE).write_text(buf.getvalue(), encoding="utf-8")
+        self._write_sensory_csv(SENSORY_CODES, ["sample_code", "plant_ids"],
+                                [[r["sample_code"], r["plant_ids"]] for r in rows])
+        self._write_sensory_csv(SENSORY_TEMPLATE, sn.CSV_COLUMNS,
+                                [[pnl.panelist_id, c, "", "", ""] for pnl in e_inp.panel for c in sorted(key.codes)])
         self.audit.append("E_SENSORY_SHEET", "DETERMINISTIC", run_no=run.run_no, n_codes=len(rows))
         return self._p(SENSORY_CODES)
+
+    def _write_sensory_csv(self, name: str, header, rows) -> None:
+        buf = io.StringIO()
+        w = csv.writer(buf)
+        w.writerow(list(header))
+        w.writerows(rows)
+        self._p(name).write_text(buf.getvalue(), encoding="utf-8")
 
     def _sensory_rows(self) -> list | None:
         p = self._p(SENSORY_SCORES)
@@ -437,7 +435,8 @@ class StageE(StageD):
             rows = sn.parse_csv(text)
         except (OSError, sn.SensoryError) as e:
             raise StageError(f"관능 점수 자료를 읽을 수 없다: {e}") from None
-        problems = sn.check_rows(rows, key, self.e_input().sensory, [p.panelist_id for p in self.e_input().panel])
+        e_inp = self.e_input()
+        problems = sn.check_rows(rows, key, e_inp.sensory, [p.panelist_id for p in e_inp.panel])
         if problems:
             raise StageError("관능 점수 자료 문제: " + "; ".join(problems))
         if self._ever_approved("INTERPRETATION", k):
@@ -445,14 +444,10 @@ class StageE(StageD):
                 raise StageError(f"INTERPRETATION v{k} 승인 뒤 관능 자료 재등록은 --force와 사유가 필요하다. "
                                  f"INTERPRETATION v{k} 승인은 STALE이 된다")
             self.audit.append("E_SENSORY_REIMPORTED", self.actor, reason=reason)
-        p = self._p(SENSORY_SCORES)
-        p.parent.mkdir(parents=True, exist_ok=True)
-        buf = io.StringIO()
-        w = csv.writer(buf)
-        w.writerow(list(sn.CSV_COLUMNS))
-        for r in rows:
-            w.writerow([r.panelist_id, r.sample_code, f"{r.quality_score:g}", f"{r.offflavor_score:g}", r.session_date])
-        p.write_text(buf.getvalue(), encoding="utf-8")
+        self._p(SENSORY_SCORES).parent.mkdir(parents=True, exist_ok=True)
+        self._write_sensory_csv(SENSORY_SCORES, sn.CSV_COLUMNS,
+                                [[r.panelist_id, r.sample_code, f"{r.quality_score:g}", f"{r.offflavor_score:g}",
+                                  r.session_date] for r in rows])
         h = self._sensory_data_hash()
         self._write(SENSORY_META, {"data_hash": h, "rows": len(rows), "source_file": Path(path).name})
         self.audit.append("E_SENSORY_IMPORTED", self.actor, data_hash=h, rows=len(rows))
