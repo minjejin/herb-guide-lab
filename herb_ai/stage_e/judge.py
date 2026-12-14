@@ -2,7 +2,7 @@
 
 - 판정은 D 새 경로와 같은 식물 단위 모형 M_P다. `stage_d.combo.judge_run`을 그대로 부른다: E 작기 트레이와 D 인계 때
   동결한 합친 기준 자료 트레이만으로 맞춘다(작기별 판정). 집단은 E 작기 확정 조합 트레이 → "CFM", E 작기 대조 트레이 →
-  "E_CTL"([임시 결정 E1-a] 연구원 확인 전: 기준 자료에 넣으면 기준 집단), 동결 기준 자료 트레이 → 기준 집단, 그 밖 → 제외.
+  "E_CTL"([결정 E1-a] 연구원 확정(2026-12-14): 기준 자료에 넣으면 기준 집단), 동결 기준 자료 트레이 → 기준 집단, 그 밖 → 제외.
 - 판정 보류는 `acceptance.hold_reason(..., unit_rules=False)` 경로다. 작기 1회·트레이 1개라는 이유로는 보류하지 않는다.
   기준 자료 보류는 `combo.reference_hold`(HOLD_REFERENCE)다. GC-MS 최소 시료·표본 비율 보류는 그대로 둔다.
 - 작기·선반(공간) 차이는 보정하지 않고 경고도 내지 않는다(사용자 가정 B6). E 대조 대 기준 자료 차이는 숫자만 둔다.
@@ -136,7 +136,7 @@ def judge_e(trays: list, *, e_run_no: int, round_no: int, cfm_shelves: Iterable[
     """E 작기 판정. trays: 0차수·C·D·E 트레이 요약(`combo.Tray`). composition: D 인계 합친 기준 자료 구성(동결).
     finalist_trays: 누적 판정(정보)에 넣을 앞 작기의 확정 조합 트레이 (작기, 선반)."""
     cfm_shelves, ctl_shelves = list(cfm_shelves), list(ctl_shelves)
-    include = bool(provisional.reference_includes_e_control)          # [임시 결정 E1-a] 연구원 확인 전
+    include = bool(provisional.reference_includes_e_control)          # [결정 E1-a] 연구원 확정(2026-12-14)
     ok, h, problems = reference_check(trays, composition)
     keys = reference_keys(composition)
     gf = group_of_e(e_run_no=e_run_no, cfm_shelves=cfm_shelves, ctl_shelves=ctl_shelves, ref_keys=keys,
@@ -162,7 +162,7 @@ def judge_e(trays: list, *, e_run_no: int, round_no: int, cfm_shelves: Iterable[
     if ctl is not None:
         vs = {o: _iv(iv) for o, iv in sorted(ctl.contrast_vs_control.items())}
     cumulative = None
-    if provisional.final_rule == "E_RUN_AND_CUMULATIVE":                # [임시 결정 E3] 연구원 확인 전
+    if provisional.final_rule == "E_RUN_AND_CUMULATIVE":                # [결정 E3] 연구원 확정(2026-12-14)
         fin = {(int(r), str(s)) for r, s in finalist_trays}
 
         def gcum(u):
@@ -180,7 +180,7 @@ def judge_e(trays: list, *, e_run_no: int, round_no: int, cfm_shelves: Iterable[
             cumulative = {"acceptance": None, "hold_reason": f"누적 판정 계산 불가: {e}"}
     trace = [cb.METHOD_NOTE,
              "E 작기 판정: E 작기 트레이와 D 인계 때 동결한 합친 기준 자료 트레이만으로 M_P를 맞춘다(combo.judge_run)",
-             f"E 대조 트레이를 기준 자료에 넣는가: {include}([임시 결정 E1-a] 연구원 확인 전)",
+             f"E 대조 트레이를 기준 자료에 넣는가: {include}([결정 E1-a] 연구원 확정(2026-12-14))",
              f"판정 구간 양측 {100 * d_input.acceptance_ci:g}%(정확한 t), 강도비 = 합친 기준 자료 대비(예시)",
              f"가이드 예측 구간 {100 * EXPECTED_LEVEL:g}%(예시): 트레이 하나 식물 수 {plants}"]
     return EGateResult(

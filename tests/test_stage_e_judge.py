@@ -60,7 +60,7 @@ def test_fails_when_fresh_weight_is_low():
 
 
 def test_e_control_can_join_the_reference():
-    """[임시 결정 E1-a]를 켜면 E 대조 트레이는 기준 집단이 되고 따로 보고하지 않는다."""
+    """[결정 E1-a]를 켜면 E 대조 트레이는 기준 집단이 되고 따로 보고하지 않는다."""
     g = judge(provisional=EProvisional(reference_includes_e_control=True))
     assert g.e_control is None and g.e_control_vs_reference == {}
     g0 = judge()

@@ -15,7 +15,7 @@
 5. INTERPRETATION v(k): M_P 작기별 판정(확정 근거)과 누적 판정(정보용), 새 조합 대 현 최적 비교, 가법 대비, 원장 채점.
 
 작기·선반(공간) 차이는 보정하지 않고 그에 관한 경고 문구도 넣지 않는다(사용자 가정 B6). 교차 쌍 소급 판정, 합동 분산,
-대리 모델, 식물 수준 의존 확인은 부르지 않는다. [임시 결정 P1~P4] 값은 `StageDInput.combo`에서만 읽는다.
+대리 모델, 식물 수준 의존 확인은 부르지 않는다. [결정 P1~P4] 값은 `StageDInput.combo`에서만 읽는다.
 요인 수는 변수다. 판정·순위·배치·정지 판단은 Python이 하고 에이전트 문자열은 실행하지 않는다(호출은 `slots`만).
 계수·임계값·횟수·기간은 모두 예시값이다.
 """
@@ -157,7 +157,8 @@ def _combo_check_choice(ev, option: str, target: str | None, reason: str | None,
             raise ValueError(f"FINALIZE({target}): 확정 자격이 없다(작기별 판정 충족 횟수·예측을 미리 등록한 다시 재배·"
                              "최신 판정 FAILS 없음이 필요하다)")
         if option == "CONFIRM_ROUND" and not (s and s.get("can_confirm")):
-            raise ValueError(f"CONFIRM_ROUND({target}): 대조군이 아니고 최신 작기별 판정이 MEETS·BORDERLINE이며 아직 확정 "
+            raise ValueError(f"CONFIRM_ROUND({target}): 대조군이 아니고 최신 작기별 판정이 MEETS·BORDERLINE(또는 다시 기른 "
+                             "결과가 깨끗한 MEETS가 아님)이며 아직 확정 "
                              "자격이 없는 처리여야 한다")
     elif target is not None:
         raise ValueError(f"{option}에는 대상 처리를 주지 않는다")
@@ -172,6 +173,8 @@ def _combo_check_choice(ev, option: str, target: str | None, reason: str | None,
         need = [sr.SAFETY_RULES_MISSING]
     elif option == "FINALIZE" and s.get("surprise_pending"):
         need = [sr.SURPRISE_ON_FINALIST]
+    if cb.REGROW_RESULT_ODD in ev.requires_ack and cb.REGROW_RESULT_ODD not in need:
+        need.append(cb.REGROW_RESULT_ODD)   # [결정 P2] 어떤 선택이든 재실험 여부를 연구원이 사유로 밝힌다
     missing = [f for f in need if f not in ack_map]
     if missing:
         raise ValueError(f"{option}: 확인(flag_acks)이 필요한 플래그 {missing}")

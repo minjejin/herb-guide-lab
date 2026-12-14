@@ -82,15 +82,15 @@
 | 가상 재배 시설 정답 변형 V0~V3, 성분별 잡음, 시설 시드 고정 | `virtual_farm/` | MOCK_TESTED | 가정값. 변형을 고르지 않으면 C 출력은 그대로 |
 | 운영 특성 시뮬레이션 도구 | `tools/oc_stage_d.py` | MOCK_TESTED | 결과는 검토 기록 5.2절 |
 | 단계 시작점 만들기(시연용 B·C·D 시작 프로젝트) | `tools/make_stage_start.py`, `docs/windows_anaconda_guide.md` | MOCK_TESTED | 가짜 논문·모의 연구원·가상 시설. `--until D` 기본은 C 짝 배치 → D 새 경로, `--d-layout crossover`는 옛 경로. Windows에서는 미실행. [기록](reviews/2026-12-13-windows-guide.md) |
-| 13~15 새 경로 PAIRED_COMBO(C 짝 배치일 때): NEXT_ROUND 토의 회차(`next-round --revise`)·트레이 배정(`edits.tray_assignment`)·고정 배치 DESIGN·M_P 판정·M_A 예측·인계 | `stage_d/combo_flow.py`, `stage_d/combo.py`, `stage_d/pipeline.py`, `stage_d/cli.py` | MOCK_TESTED | 가상 시설 정답 변형 V4·가짜 논문만. [임시 결정 P1~P4] 연구원 확인 전. [기록](reviews/2026-12-13-d-paired-combo-flow.md), [반박 검수 수정 기록](reviews/2026-12-14-d-paired-combo-fix.md) |
+| 13~15 새 경로 PAIRED_COMBO(C 짝 배치일 때): NEXT_ROUND 토의 회차(`next-round --revise`)·트레이 배정(`edits.tray_assignment`)·고정 배치 DESIGN·M_P 판정·M_A 예측·인계 | `stage_d/combo_flow.py`, `stage_d/combo.py`, `stage_d/pipeline.py`, `stage_d/cli.py` | MOCK_TESTED | 가상 시설 정답 변형 V4·가짜 논문만. [결정 P1~P4] 연구원 확정(2026-12-14). [기록](reviews/2026-12-13-d-paired-combo-flow.md), [반박 검수 수정 기록](reviews/2026-12-14-d-paired-combo-fix.md) |
 | 13 새 경로 에이전트2 조합 쌍 초안·메모 답(S18 `propose_combo_pairs`) → Python 검증 | `agents/agent2_decision.py`, `llm/grounding.py`, `stage_d/slots.py` | REAL_TESTED(가상 시설 데이터) | 실제 API 2026-12-14 2회: 1회째 쌍 1개가 "현 최적 다시 재배"를 설정값으로 적어 DUPLICATE로 걸림(설계 빈틈, [수정 기록](reviews/2026-12-14-d-paired-combo-fix.md)) → 수정 뒤 재시험 통과(쓸 수 있는 쌍 2/2), 에이전트3 판정 기록 VALIDATED |
 
 ## E 단계 (확인 재배, 합격 판정과 생장 가이드·보고서, 지식 DB, 단계안 16~18번)
 
 구현 결정 `docs/decisions/stage_e_paired.md`(부록 B6 아래 개정, 2026-12-13 설계 초안 `stage_e_design.md`보다 우선), 연구원 안내
 `docs/stage_e_guide.md`, [E 단계 구현 기록](reviews/2026-12-14-stage-e.md). D 새 경로(PAIRED_COMBO) 인계 파일만 받는다.
-[임시 결정 E1~E5]는 연구원 확인 전이다(`reviews/2026-12-14-의사결정-필요.md`). 모든 수치는 예시값이고, 연구원은 SIMULATED,
-재배는 가상 재배 시설(정답 변형 V4)·가상 관능 패널(가정값)이다. **실제 Claude API로는 아직 시험하지 않았다.**
+운영 결정 E1~E5는 2026-12-14 연구원 확정이고 E4-a(가이드 상태 규칙)만 임시 결정이다. E1-b(보류 뒤 다시 기르기)는 구현 중이다(`reviews/2026-12-14-의사결정-필요.md`). 모든 수치는 예시값이고, 연구원은 SIMULATED,
+재배는 가상 재배 시설(정답 변형 V4)·가상 관능 패널(가정값)이다. 에이전트3 S14·S15는 2026-12-14 실제 Claude API로 시험해 통과했다(아래 실제 API 절).
 지금 만드는 생장 가이드는 모두 TEST_ONLY다(가상 시설 자료·예시값).
 
 | 구성 요소 | 위치 | 상태 | 비고 |
@@ -267,4 +267,4 @@ NOT_RUN(원문 없음).
 5. C 단계 이식 브랜치(`claude/stage-a-preparation`)를 연구원이 검토해 main에 병합할지 정한다. D 단계도 같은 브랜치에 있다.
 6. D 단계 잠정 결정(설계 11장 #1~#3, 검토 기록 3절의 설계 변경, robust-D-ROB-07)을 사용자가 확인한다.
 7. D 단계 대리 모델·획득 방식의 치우침을 검토하고, `tools/oc_stage_d.py`로 거짓 STOP이 줄어드는지 잰다.
-8. E 단계: 연구원이 임시 결정 E1~E5를 확인한다(`docs/reviews/2026-12-14-의사결정-필요.md`). API 키가 있는 환경에서 `HERB_LIVE_API=1 python -m pytest -q -s tests/live_api/test_stage_e_live.py`로 에이전트3 S14·S15를 실제 Claude로 시험한다. 미룬 것(교차 2작기, 보류 뒤 재재배, 검출력 표, 슬롯 검사 나머지 규칙, PDF, 장비 되읽기, 농장 맞춤판)은 `docs/decisions/stage_e_paired.md` 12장.
+8. E 단계: E1-b(판정 보류 뒤 연구원 선택으로 다시 기르기, 두 E 작기 합쳐 판정)를 구현하고, 연구원이 E4-a를 확인한다(`docs/reviews/2026-12-14-의사결정-필요.md`). API 키가 있는 환경에서 `HERB_LIVE_API=1 python -m pytest -q -s tests/live_api/test_stage_e_live.py`로 에이전트3 S14·S15를 실제 Claude로 시험한다. 미룬 것(교차 2작기, 보류 뒤 재재배, 검출력 표, 슬롯 검사 나머지 규칙, PDF, 장비 되읽기, 농장 맞춤판)은 `docs/decisions/stage_e_paired.md` 12장.

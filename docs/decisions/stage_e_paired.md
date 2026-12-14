@@ -6,7 +6,8 @@
 구현·검증 기록: `docs/reviews/2026-12-14-stage-e.md`. 연구원 안내: `docs/stage_e_guide.md`.
 연구원 확인이 필요한 결정은 `docs/reviews/2026-12-14-의사결정-필요.md` "E 단계" 절에 모았다.
 
-> **임시 결정 표시 규칙.** 코드와 이 문서에서 `[임시 결정 En]`으로 표시한 값은 연구원 확인 전 추천안이다.
+> **결정 표시 규칙.** 코드와 이 문서에서 `[결정 En]`은 연구원이 2026-12-14에 확정한 값이고, `[임시 결정 E4-a]`만 아직
+> 연구원 확인 전이다.
 > 값은 모두 E 입력 `e/e_input.json`의 `provisional` 절(`EProvisional`, 템플릿
 > `herb_ai/knowledge/templates/stage_e.<작물>.json`) 한 곳에서 바뀐다. 코드에 같은 값을 따로 두지 않는다.
 > 계수·임계값·인원·횟수·일수는 모두 **예시값**이다(`is_example=True`).
@@ -42,19 +43,19 @@ S14·S15 슬롯 문서, 지식 DB.
 E 산출물(`e/` 아래와 E 설계 파일)에는 CONTROL_DRIFT·VARIANCE_* 키가 없고, "무작위·교대·선반 보정·작기 보정" 같은 공간 관련
 경고 문구도 없다(종단 시험이 검사한다). 문서 검사 규칙 SPACE_TIME_PHRASE가 에이전트3 문장에서 이런 표현을 거부한다.
 
-## 2. 임시 결정 E1~E5 (모두 `EProvisional`, 연구원 확인 전)
+## 2. 운영 결정 E1~E5 (모두 `EProvisional`, 2026-12-14 연구원 확정, E4-a만 임시)
 
-| 결정 | 필드 | 임시 값 | 선택지와 이유 |
+| 결정 | 필드 | 값 | 선택지와 이유 |
 |---|---|---|---|
 | E1 확인 재배 작기 구성 | `e_run_layout` | `CFM_PLUS_CTL` | (가) 작기 1회 {확정 조합, 관행 대조} / (나) `CROSSOVER_2` 교차 2작기(이름만 예약, design에서 거부) / (다) `CFM_TWO_TRAYS` 작기 1회 확정 조합 두 트레이. (가)는 B6·B7·단계안 "최적 + 대조, 작기 1회"와 맞고, 관능평가에 같은 작기 신선한 대조 시료가 필요하다. 판정은 확정 조합 대 합친 기준 자료(M_P)이고 대조 트레이는 관능 비교·지식 DB용이다 |
 | E1-a 대조 트레이를 판정 기준 자료에 넣는가 | `reference_includes_e_control` | `false` | 기준 자료 구성·해시는 DESIGN 승인 때 D 인계 그대로 동결한다. E 대조는 별도 집단(E_CTL)으로 숫자만 보고한다 |
-| E1-b 판정 보류(HELD)로 끝나면 | `regrow_on_hold` | `NONE` | 보고서만. 다시 기르는 경로(`REGROW`)는 미룸(design에서 거부) |
+| E1-b 판정 보류(HELD)로 끝나면 | `regrow_on_hold` | 연구원 답: 연구원이 정함 | 연구원 답(2026-12-14): 보류되면 연구원이 "보고서만" 또는 "다시 기름"을 정한다. 다시 기르면 같은 구성으로 E 작기를 하나 더 기르고 **두 E 작기를 합쳐** 판정한다. **구현 진행 중**(지금 코드 기본값은 `NONE` = 보고서만) |
 | E2 관능 역할 | `sensory_role` | `FOLLOW_FORM` | 목적 양식 `sensory_required`가 참이면 관문, 거짓이면 정보. `GATE`/`INFO`로 고정할 수 있다. 관능은 늘 실시·기록한다 |
 | E2 관문 기준 | `sensory_quality_margin` −1.0, `sensory_offflavor_margin` +1.0, `sensory_ci` 0.95, `sensory_min_panelists` 5 | 예시값 | 같은 작기 확정 조합 대 대조 패널원 짝 차이: 품질 차 구간 하한 ≥ −1.0, 이취 차 구간 상한 ≤ +1.0, 패널원 ≥ 5 |
 | E3 최종 합격 규칙 | `final_rule` | `E_RUN_ONLY` | E 작기 판정만으로 확정(D 새 경로 "확정은 작기별 판정"과 같음, 승자의 저주 회피). `E_RUN_AND_CUMULATIVE`는 누적 판정도 MEETS여야 한다. `CUMULATIVE`는 원칙과 맞지 않아 거부 |
 | E3-a 충족 작기 수 | `count_d_runs_toward_required` | `true` | D 작기별 MEETS 수 + E 작기 1 ≥ 목적 양식 `rounds_meeting_required`. `false`면 E 작기 하나만 세므로 기본값 2에서는 확정할 수 없다 |
 | E4 가이드 형식 | `guide_format` | `JSON_MARKDOWN` | 생장 가이드 JSON 원본 + Python 결정론 Markdown 표 + 에이전트3 S14 보고서·S15 설명문. PDF 없음 |
-| E4-a 가이드 상태 | `guide_status_rule` | `CSV_ONLY_DELIVERABLE` | 측정 자료에 가상 재배 시설 자료가 섞이거나 예시값이 들어가면 늘 TEST_ONLY. 실측 CSV만이고 예시값이 없을 때만 DELIVERABLE 후보 |
+| E4-a 가이드 상태 **(임시 결정, 연구원 확인 전)** | `guide_status_rule` | `CSV_ONLY_DELIVERABLE` | 측정 자료에 가상 재배 시설 자료가 섞이거나 예시값이 들어가면 늘 TEST_ONLY. 실측 CSV만이고 예시값이 없을 때만 DELIVERABLE 후보 |
 | E5 | `guide_release_approvers` 1, E 입력 `cultivation_method` 필수 | — | E 기간·보고 기한은 D 입력(`e_stage_days`, `report_days`)을 읽기만 한다. 재배 방식은 연구원 필수 입력(비면 design이 멈춘다). 연구원 직접 작성 문서는 `self_authored` 표시. 근거 표 v3 갱신은 하지 않는다(지식 DB에만). 장비 되읽기 대조는 미룸(설정 파일 해시 대조만) |
 
 바꾸는 방법: `e/e_input.json`(또는 `e_input.draft.json`)의 `provisional`을 고쳐 `design --file`로 다시 넣는다. E 입력 해시가

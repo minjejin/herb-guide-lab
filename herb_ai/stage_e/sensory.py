@@ -4,7 +4,7 @@
   (`sample_assignment`). 맹검 부호는 운영체제 난수(secrets)로 만든다(`new_key`).
 - 분석: 패널원별 (확정 조합 점수 − 대조 점수) 짝 차이의 평균과 정확한 t 구간(품질·이취 두 척도).
   관문 판정 = 비열등: 품질 차 하한 ≥ 품질 여유, 이취 차 상한 ≤ 이취 여유, 패널원 ≥ 최소 인원.
-  여유·신뢰수준·최소 인원은 [임시 결정 E2] 연구원 확인 전 값이며 `EProvisional`에서만 읽는다(모두 예시값).
+  여유·신뢰수준·최소 인원은 [결정 E2] 연구원 확정(2026-12-14) 값이며 `EProvisional`에서만 읽는다(모두 예시값).
 - 관문인데 자료가 없거나 패널원이 모자라면 MISSING(면제 없음). 정보 역할이면 INFO_ONLY(자료 없으면 MISSING).
 - 작기·선반 차이는 보정하지 않는다(사용자 가정 B6).
 `herb_ai.llm`·`herb_ai.agents`·`anthropic`을 import하지 않는다.
@@ -39,7 +39,7 @@ class SensoryError(ValueError):
 
 
 def sensory_gate(role: str, form_required: bool) -> bool:
-    """관능이 관문인가. [임시 결정 E2] 연구원 확인 전: FOLLOW_FORM이면 목적 양식 sensory_required를 따른다."""
+    """관능이 관문인가. [결정 E2] 연구원 확정(2026-12-14): FOLLOW_FORM이면 목적 양식 sensory_required를 따른다."""
     if role == "GATE":
         return True
     if role == "INFO":
@@ -129,7 +129,7 @@ def analyze(rows: list[SensoryScoreRow] | None, key: SensoryKey, *, cfm_arm: str
             protocol: SensoryProtocol, provisional: EProvisional, gate: bool, run_no: int,
             panel_ids: Iterable[str] = ()) -> SensoryResult:
     """관능 분석. rows가 None이거나 비면 MISSING. 행에 문제가 있으면 SensoryError(받기 전에 검사한다)."""
-    p = provisional                                     # [임시 결정 E2] 연구원 확인 전
+    p = provisional                                     # [결정 E2] 연구원 확정(2026-12-14)
     role = "GATE" if gate else "INFO"
     margins = {"quality_margin": p.sensory_quality_margin, "offflavor_margin": p.sensory_offflavor_margin,
                "ci": p.sensory_ci, "min_panelists": p.sensory_min_panelists, "is_example": True}

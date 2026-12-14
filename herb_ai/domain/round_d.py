@@ -170,22 +170,22 @@ class SafetyRule(_M):
 class ComboSettings(_M):
     """새 경로(PAIRED_COMBO, docs/decisions/stage_d_paired_combo.md) 설정. 옛 CROSSOVER 경로는 이 값을 읽지 않는다.
 
-    `[임시 결정 P1~P4]` 값은 연구원 확인 전 추천안이며 이 클래스 한 곳에서만 읽는다(코드에 같은 값을 따로 두지 않는다).
-    - tray_default: [임시 결정 P1] 연구원 확인 전. 차수(작기 하나, 트레이 두 개)의 기본 트레이 구성.
+    `[결정 P1~P4]` 값은 연구원이 확정한 값(2026-12-14)이며 이 클래스 한 곳에서만 읽는다(코드에 같은 값을 따로 두지 않는다).
+    - tray_default: [결정 P1] 연구원 확정(2026-12-14). 차수(작기 하나, 트레이 두 개)의 기본 트레이 구성.
       TWO_NEW = {새 조합 a, 새 조합 b}(확정 후보가 있으면 {확정 후보 다시 재배, 새 조합}),
       CONTROL_PLUS_NEW = {대조, 새 조합}, INCUMBENT_PLUS_NEW = {현 최적 다시 재배, 새 조합}.
-    - regrow_before_finalize: [임시 결정 P2] 연구원 확인 전. True면 첫 MEETS 뒤의 충족은 예측을 미리 등록한 REGROW 트레이여야
+    - regrow_before_finalize: [결정 P2] 연구원 확정(2026-12-14). True면 첫 MEETS 뒤의 충족은 예측을 미리 등록한 REGROW 트레이여야
       하고 횟수는 목적 양식 `rounds_meeting_required`가 정한다. False면 MEETS 한 번으로 FINALIZE를 권고한다.
-    - include_undetermined: [임시 결정 P3] 연구원 확인 전. NO = C POSITIVE만, RESEARCHER_CHOICE = UNDETERMINED는 연구원이
+    - include_undetermined: [결정 P3] 연구원 확정(2026-12-14). NO = C POSITIVE만, RESEARCHER_CHOICE = UNDETERMINED는 연구원이
       토의 입력 include_factors로 더할 때만, ALL_BUT_NEGATIVE = NEGATIVE가 아닌 모든 판정.
-    - level_mode: [임시 결정 P4] 연구원 확인 전. C_TESTED = 요인마다 {0차수 값, C 시험 값} 두 수준(켜짐/꺼짐).
+    - level_mode: [결정 P4] 연구원 확정(2026-12-14). C_TESTED = 요인마다 {0차수 값, C 시험 값} 두 수준(켜짐/꺼짐).
       GRID는 예약값이고 아직 구현하지 않았다.
     - max_factors·max_runs: 요인 수 상한과 D 작기 상한. None이면 상한이 없다(요인 수와 차수 수는 변수다).
     """
-    tray_default: Literal["TWO_NEW", "CONTROL_PLUS_NEW", "INCUMBENT_PLUS_NEW"] = "TWO_NEW"   # [임시 결정 P1]
-    regrow_before_finalize: bool = True                                                    # [임시 결정 P2]
-    include_undetermined: Literal["NO", "RESEARCHER_CHOICE", "ALL_BUT_NEGATIVE"] = "RESEARCHER_CHOICE"  # [임시 결정 P3]
-    level_mode: Literal["C_TESTED", "GRID"] = "C_TESTED"                                    # [임시 결정 P4]
+    tray_default: Literal["TWO_NEW", "CONTROL_PLUS_NEW", "INCUMBENT_PLUS_NEW"] = "TWO_NEW"   # [결정 P1]
+    regrow_before_finalize: bool = True                                                    # [결정 P2]
+    include_undetermined: Literal["NO", "RESEARCHER_CHOICE", "ALL_BUT_NEGATIVE"] = "RESEARCHER_CHOICE"  # [결정 P3]
+    level_mode: Literal["C_TESTED", "GRID"] = "C_TESTED"                                    # [결정 P4]
     max_factors: int | None = Field(default=None, ge=1)
     max_runs: int | None = Field(default=None, ge=1)
     is_example: bool = True
@@ -824,7 +824,7 @@ class TrayAssignment(_M):
 
 
 class IncludeFactor(_M):
-    """토의 입력: 요인 표에 더할 요인(C UNDETERMINED 요인, [임시 결정 P3])."""
+    """토의 입력: 요인 표에 더할 요인(C UNDETERMINED 요인, [결정 P3])."""
     factor_code: str = Field(min_length=1)
     reason: str = Field(min_length=1)
 
@@ -891,7 +891,7 @@ class ReferenceComposition(_M):
 
 
 class ComboFactor(_M):
-    """조합 요인 표 한 줄(명세 5장). C_TESTED 수준([임시 결정 P4])에서 요인은 켜짐(tested_value)/꺼짐(control_value)이다.
+    """조합 요인 표 한 줄(명세 5장). C_TESTED 수준([결정 P4])에서 요인은 켜짐(tested_value)/꺼짐(control_value)이다.
     c_desirability_gain = C 보고서의 바람직도 차이(처리 − 대조군, 계산할 수 없으면 None)."""
     factor_code: str
     condition_id: str

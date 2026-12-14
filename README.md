@@ -28,7 +28,7 @@ A~D 단계(단계안 1~15번)를 구현했고 모의 모드·가상 재배 시�
 |---|---|
 | [`docs/HANDOFF.md`](docs/HANDOFF.md) | 현재 상태와 다음 할 일 |
 | [`docs/decisions/lab_workflow_stages.md`](docs/decisions/lab_workflow_stages.md) | 전체 단계안 A~E(1~18번)와 역할 |
-| [`docs/decisions/stage_e_paired.md`](docs/decisions/stage_e_paired.md) | E 단계 구현 결정(B6 아래 개정, 임시 결정 E1~E5) |
+| [`docs/decisions/stage_e_paired.md`](docs/decisions/stage_e_paired.md) | E 단계 구현 결정(B6 아래 개정, 운영 결정 E1~E5) |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | 아키텍처 명세 v1.4 |
 | [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md) | 구현 계획 v0.6 (M0~M6) |
 | [`docs/source/`](docs/source/README.md) | 사용자 원천 문서와 우선순위 |

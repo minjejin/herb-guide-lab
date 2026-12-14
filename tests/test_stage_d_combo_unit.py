@@ -449,7 +449,7 @@ def test_score_rank_and_default_pair(k):
     assert pred[FRESH_WEIGHT]["sd"] > noiseless[FRESH_WEIGHT]["sd"]                # ψ²/식물 수 잡음
 
 
-# ------------------------------------------------------------------ 요인 표(SETPOINT_CONFLICT, 방 규칙, [임시 결정 P3])
+# ------------------------------------------------------------------ 요인 표(SETPOINT_CONFLICT, 방 규칙, [결정 P3])
 
 def _cond(cid, factor, key, treat):
     return SelectedCondition(condition_id=cid, factor_code=factor, setpoint_key=key, unit="u",
@@ -615,7 +615,9 @@ def test_stop_latest_fails_and_borderline():
             _e("TRT004", 4, "FAILS", role="REGROW", pre=True)]
     ev = _eval(hist, inc="TRT004", cands=[_cand()])
     assert ev.recommendation == "CONTINUE" and "TRT004" not in ev.eligible
-    assert "CONFIRM_ROUND" not in ev.allowed_options
+    # [결정 P2] 다시 기른 결과가 불합격이면 재실험은 권고하지 않지만 연구원이 고를 수 있고, 어떤 선택이든 확인이 필요하다
+    assert "CONFIRM_ROUND" in ev.allowed_options and ev.settings["TRT004"]["regrow_odd"]
+    assert cb.REGROW_RESULT_ODD in ev.requires_ack
     ev = _eval([_e("TRT004", 2, "BORDERLINE")], inc="TRT004", regrow=False)
     assert ev.recommendation == "CONFIRM_ROUND"
 
@@ -642,6 +644,7 @@ def test_stop_surprise_needs_ack():
     hist = [_e("TRT006", 2, "MEETS"), _e("TRT006", 3, "MEETS", role="REGROW", pre=True, surprise=True)]
     ev = _eval(hist, inc="TRT006", cands=[_cand()])
     assert ev.recommendation == "CONFIRM_ROUND" and SURPRISE_ON_FINALIST in ev.requires_ack
+    assert cb.REGROW_RESULT_ODD in ev.requires_ack          # [결정 P2] 확인하지 않은 SURPRISE는 이상한 결과다
     assert "FINALIZE" in ev.allowed_options and ev.eligible == []
     ok = _eval(hist, inc="TRT006", cands=[_cand()], acks=["TRT006"])
     assert ok.recommendation == "FINALIZE" and ok.requires_ack == []
@@ -716,3 +719,28 @@ def test_truth_variant_v4_removes_run_and_shelf_effects():
                 "layer_temp_offset_c"):
         assert t[key] == 0.0, key
     assert t["treatment_response"] == load_truth(CROP)["treatment_response"]
+
+
+# ------------------------------------------------------------------ [결정 P2] 다시 기른 결과가 이상할 때 연구원 선택
+@pytest.mark.parametrize("status,surprise", [("HELD", False), ("FAILS", False), ("BORDERLINE", False), ("MEETS", True)])
+def test_odd_regrow_lets_researcher_choose_retest(status, surprise):
+    from herb_ai.stage_d.combo_flow import _combo_check_choice
+    hist = [_e("TRT004", 2, "MEETS"), _e("TRT004", 3, status, role="REGROW", pre=True, surprise=surprise)]
+    ev = _eval(hist, inc="TRT004", cands=[_cand()])
+    assert ev.settings["TRT004"]["regrow_odd"] and ev.settings["TRT004"]["can_confirm"]
+    assert "CONFIRM_ROUND" in ev.allowed_options and cb.REGROW_RESULT_ODD in ev.requires_ack
+    ack = [{"flag": cb.REGROW_RESULT_ODD, "reason": "측정 문제로 보여 한 번 더 기른다"}]
+    with pytest.raises(ValueError, match=cb.REGROW_RESULT_ODD):
+        _combo_check_choice(ev, "CONFIRM_ROUND", "TRT004", "재실험", [])
+    _combo_check_choice(ev, "CONFIRM_ROUND", "TRT004", "재실험", ack)
+    with pytest.raises(ValueError, match=cb.REGROW_RESULT_ODD):   # 재실험하지 않는 선택도 연구원이 밝힌다
+        _combo_check_choice(ev, "STOP", None, "그만한다", [])
+
+
+def test_clean_regrow_and_older_odd_regrow_need_no_choice():
+    clean = [_e("TRT004", 2, "MEETS"), _e("TRT004", 3, "MEETS", role="REGROW", pre=True)]
+    ev = _eval(clean, inc="TRT004", cands=[_cand()])
+    assert ev.recommendation == "FINALIZE" and cb.REGROW_RESULT_ODD not in ev.requires_ack
+    older = [_e("TRT004", 2, "MEETS"), _e("TRT004", 3, "HELD", role="REGROW", pre=True), _e("TRT009", 4, "BORDERLINE")]
+    ev = _eval(older, inc="TRT009", cands=[_cand()])
+    assert not ev.settings["TRT004"]["regrow_odd"] and cb.REGROW_RESULT_ODD not in ev.requires_ack

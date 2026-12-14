@@ -5,7 +5,7 @@ D 새 경로(PAIRED_COMBO)가 차수 K에서 FINALIZE로 끝나고 `d/handoff_e.
 - E 차수 = K(D가 FINALIZE한 차수 번호를 그대로 쓴다. 그 차수에는 D 설계가 없다). 설계 파일은 `d/round{K}/design.json`
   (종류 CONFIRM), 작기는 `d/run{n}/`이라 D의 작기 찾기·잠금·원장 코드를 그대로 쓴다. E 전용 파일은 `e/` 아래다.
 - 승인 사슬: NEXT_ROUND vK(FINALIZE) → DESIGN v(K+1) → DATA_LOCK(E 작기) → INTERPRETATION vK → GUIDE_RELEASE v1 → 지식 DB.
-- 임시 결정 E1~E5는 `StageEInput.provisional`(`EProvisional`) 한 곳에서만 읽는다([임시 결정 En] 연구원 확인 전).
+- 운영 결정 E1~E5는 `StageEInput.provisional`(`EProvisional`) 한 곳에서만 읽는다([결정 En] 연구원 확정, E4-a만 [임시 결정]).
 - 거짓 확정 방지: 종합 판정(Python)의 조건이 모두 참일 때만 E_CONFIRMED이고, 연구원은 GUIDE_RELEASE에서 낮추기만 한다.
   가상 재배 시설 자료가 섞이거나 예시값이 들어가면 생장 가이드는 늘 TEST_ONLY다.
 - 작기·선반 차이는 보정하지 않고 그에 관한 경고도 내지 않는다(사용자 가정 B6).
@@ -193,14 +193,14 @@ class StageE(StageD):
         if inp.project_id != self.form.project_id:
             raise StageError(f"E 입력의 project_id({inp.project_id})가 목적 양식({self.form.project_id})과 다르다")
         if not (inp.cultivation_method or "").strip():
-            raise StageError("재배 방식(cultivation_method)은 연구원 필수 입력이다([임시 결정 E5]). e/e_input.json에 쓴다")
-        if p.e_run_layout == "CROSSOVER_2":                  # [임시 결정 E1] 연구원 확인 전
+            raise StageError("재배 방식(cultivation_method)은 연구원 필수 입력이다([결정 E5]). e/e_input.json에 쓴다")
+        if p.e_run_layout == "CROSSOVER_2":                  # [결정 E1] 연구원 확정(2026-12-14)
             raise StageError("e_run_layout CROSSOVER_2(교차 2작기)는 구현하지 않았다(미룸)")
-        if p.regrow_on_hold != "NONE":                       # [임시 결정 E1-b] 연구원 확인 전
+        if p.regrow_on_hold != "NONE":                       # [결정 E1-b] 연구원 확정(2026-12-14)
             raise StageError("regrow_on_hold REGROW(보류 뒤 다시 기르기)는 구현하지 않았다(미룸)")
-        if p.final_rule == "CUMULATIVE":                     # [임시 결정 E3] 연구원 확인 전
+        if p.final_rule == "CUMULATIVE":                     # [결정 E3] 연구원 확정(2026-12-14)
             raise StageError("final_rule CUMULATIVE는 E 작기 자료만으로 확정한다는 원칙과 맞지 않아 쓰지 않는다")
-        if p.guide_release_approvers != 1:                   # [임시 결정 E5] 연구원 확인 전
+        if p.guide_release_approvers != 1:                   # [결정 E5] 연구원 확정(2026-12-14)
             raise StageError("GUIDE_RELEASE 승인자 수는 1만 구현했다")
 
     def _guard_final(self, what: str) -> None:
@@ -254,7 +254,7 @@ class StageE(StageD):
                        setpoints=dict(h.finalist_setpoints))
         ctl = RoundArm(arm_id=f"R{k}-{CTL_SUFFIX}", role="CONTROL", treatment_id=CONTROL_ID,
                        setpoints=dict(h.control_setpoints))
-        # [임시 결정 E1] 연구원 확인 전: CFM_PLUS_CTL = {확정 조합, 관행 대조}, CFM_TWO_TRAYS = 확정 조합 두 트레이
+        # [결정 E1] 연구원 확정(2026-12-14): CFM_PLUS_CTL = {확정 조합, 관행 대조}, CFM_TWO_TRAYS = 확정 조합 두 트레이
         tray_arms = [cfm, ctl] if p.e_run_layout == "CFM_PLUS_CTL" else [cfm, cfm]
         arms = list({a.arm_id: a for a in tray_arms}.values())
         space = self._proposal(k).search_space
@@ -303,7 +303,7 @@ class StageE(StageD):
             randomization=rand, sample_plan=splan, preregistration=prereg, plan_hash=p_hash, predictions=preds,
             predictions_hash=predictions_hash(preds), expected=[],
             trace=[f"E 확인 재배 작기 {run_no}: " + ", ".join(f"{s}={a}" for s, a in runs[0].shelf_arms.items())
-                   + f"(정렬된 선반 순서로 고정 배정, [임시 결정 E1] {p.e_run_layout})",
+                   + f"(정렬된 선반 순서로 고정 배정, [결정 E1] {p.e_run_layout})",
                    f"원장 예측 {len(preds)}개(D 인계 초안, 합친 기준 자료 대비, 예시)"])
         # 맹검 부호(운영체제 난수). 처리 칸이 같으면 있던 부호를 그대로 쓴다(설계를 다시 만들어도 부호는 그대로)
         key_d = self._read(SENSORY_KEY)
@@ -314,7 +314,7 @@ class StageE(StageD):
         else:
             key = SensoryKey.model_validate(key_d)
         self._write(_rp(k, "design"), design)
-        gate = sn.sensory_gate(p.sensory_role, form.acceptance.sensory_required)   # [임시 결정 E2] 연구원 확인 전
+        gate = sn.sensory_gate(p.sensory_role, form.acceptance.sensory_required)   # [결정 E2] 연구원 확정(2026-12-14)
         vin = h.validity_inputs
         extra = EDesignExtra(
             round_no=k, design_id=design_id, run_no=run_no, shelf_arms=dict(runs[0].shelf_arms), cfm_arm=cfm.arm_id,
@@ -466,7 +466,7 @@ class StageE(StageD):
             reasons.append("D 입력이 예시값이다")
         e_inp = self.e_input()
         if e_inp.is_example or e_inp.provisional.is_example:
-            reasons.append("E 입력·임시 결정이 연구원 확인 전 예시값이다")
+            reasons.append("E 입력·운영 결정에 예시값이 있다")
         return origins, reasons
 
     def _delivery(self, run: DRun) -> str:

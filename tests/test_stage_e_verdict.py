@@ -1,4 +1,4 @@
-"""E 단계 종합 판정(stage_e.verdict) 단위 시험: 조건 진리표, [임시 결정 E3-a] 두 값, 낮추기만."""
+"""E 단계 종합 판정(stage_e.verdict) 단위 시험: 조건 진리표, [결정 E3-a] 두 값, 낮추기만."""
 from __future__ import annotations
 
 import itertools

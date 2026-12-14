@@ -4,7 +4,8 @@
 설계 검토 기록: `docs/reviews/2026-12-14-d-paired-combo.md`. 연구원 확인이 필요한 결정은
 `docs/reviews/2026-12-14-의사결정-필요.md`에 모은다.
 
-> **임시 결정 표시 규칙.** 이 문서와 코드에서 `[임시 결정 Pn]`으로 표시한 값은 연구원 확인 전 추천안이다.
+> **결정 표시 규칙.** 이 문서와 코드에서 `[결정 Pn]`으로 표시한 값은 연구원이 2026-12-14에 확정한 값이다(P1 `TWO_NEW`,
+> P2 확정 전 한 번 더 기름 + 결과가 이상하면 재실험 여부를 연구원이 정함, P3 `RESEARCHER_CHOICE`, P4 `C_TESTED`).
 > 값은 모두 D 입력 `StageDInput.combo`(`ComboSettings`, 템플릿 `herb_ai/knowledge/templates/stage_d.<작물>.json`의
 > `combo` 절) 한 곳에서 바뀐다. 코드에 같은 값을 따로 박지 않는다.
 
@@ -31,7 +32,7 @@
 
 - 차수 k(2부터) = 작기 하나 = 트레이 두 개. 작기 번호 = C 설계 최대 작기 번호 + (k − 1).
 - 선반 배정은 정렬된 선반 순서로 고정한다. 무작위화·교대·뒤집기는 없다(B6). C `paired_screen_runs`와 같은 규칙.
-- **[임시 결정 P1] 트레이 기본 구성 `combo.tray_default = "TWO_NEW"`.** 탐색 작기는 {새 조합 a, 새 조합 b},
+- **[결정 P1] 트레이 기본 구성 `combo.tray_default = "TWO_NEW"`.** 탐색 작기는 {새 조합 a, 새 조합 b},
   확정 후보가 생기면 {확정 후보 다시 재배(REGROW), 새 조합}. 다른 값: `"CONTROL_PLUS_NEW"`({대조, 새 조합}),
   `"INCUMBENT_PLUS_NEW"`({현 최적 다시 재배, 새 조합}). 어느 값이든 연구원이 검수지 `tray_assignment`로 차수마다 바꿀 수 있다.
 - 대조 트레이를 기르면 그 식물은 다음 차수부터 합친 기준 자료에 더해진다.
@@ -65,12 +66,12 @@
 ## 5. 조합 후보
 
 - 요인: C 보고서에서 POSITIVE이고 보류 없는 조건의 요인(`space.eligible_factors`).
-  **[임시 결정 P3] `combo.include_undetermined = "RESEARCHER_CHOICE"`.** UNDETERMINED 요인은 연구원이 토의 입력
+  **[결정 P3] `combo.include_undetermined = "RESEARCHER_CHOICE"`.** UNDETERMINED 요인은 연구원이 토의 입력
   `include_factors`(요인 코드와 사유)로 더할 때만 들어간다. 다른 값: `"NO"`(POSITIVE만), `"ALL_BUT_NEGATIVE"`.
 - 요인 수 상한 `combo.max_factors` 기본 없음(None). 같은 `setpoint_key`에 대응하는 요인 둘은 요인 선별 단계에서 사유 코드
   `SETPOINT_CONFLICT`로 뒤의 것을 뺀다(지금은 탐색 공간 생성이 ValueError로 멈춘다).
 - 방이 나뉘면 방 단위 요인을 `NOT_IDENTIFIABLE`로 빼지 않는다. 설정 간격(`factor_steps`)이 없는 키는 지금처럼 NO_STEP으로 빠진다.
-- **[임시 결정 P4] 수준 `combo.level_mode = "C_TESTED"`.** 요인마다 {0차수 값, C 시험 값} 두 수준이고 요인은 켜짐/꺼짐이다.
+- **[결정 P4] 수준 `combo.level_mode = "C_TESTED"`.** 요인마다 {0차수 값, C 시험 값} 두 수준이고 요인은 켜짐/꺼짐이다.
   다른 수준은 아직 받지 않는다(`"GRID"`는 예약값이며 고르면 "아직 구현하지 않음"으로 멈춘다).
 - 예측 모형 M_A: log y = μ_기준 + Σ β_f x_f [+ 연구원이 승인한 상호작용 γ_fg x_f x_g] + e. 자료는 기준 자료와 지금까지 잰 모든
   처리. C만 있을 때 β_f = C 단일 요인 θ_f. 예측 분포는 계수 공분산과 ψ²로 표본을 만든다.
@@ -123,10 +124,18 @@
 - 확정 자격: 대조군이 아님, 최신 작기별 판정에 FAILS 없음, 작기별 판정 MEETS가 서로 다른 작기에서
   `rounds_meeting_required`(목적 양식, 기본 2) 번 이상, 그 가운데 첫 충족 뒤의 충족은 예측을 미리 등록한 REGROW 트레이여야 함,
   원장 SURPRISE가 없거나 연구원이 확인함.
-- **[임시 결정 P2] `combo.regrow_before_finalize = true`.** 위 규칙 그대로(확정 전 한 번 더 기름; 횟수는 목적 양식
+- **[결정 P2] `combo.regrow_before_finalize = true`.** 위 규칙 그대로(확정 전 한 번 더 기름; 횟수는 목적 양식
   `rounds_meeting_required`가 정한다). `false`면 MEETS 한 번으로 FINALIZE를 권고하고 재현 확인은 E에 맡긴다.
+- **[결정 P2] 다시 기른 결과가 이상할 때(연구원 답 "매번 연구원이 정함").** 이력의 가장 최근 작기가 그 처리를 예측을
+  미리 등록하고 다시 기른 작기(REGROW)이고, 결과가 깨끗한 MEETS가 아니면(BORDERLINE·HELD·FAILS, 또는 확인하지 않은 SURPRISE)
+  `regrow_odd`다. 그 처리는 CONFIRM_ROUND(같은 조합 재실험)를 고를 수 있고, 정지 평가가 `REGROW_RESULT_ODD` 확인을 요구한다.
+  어떤 선택을 하든 연구원은 `flag_acks`에 `{flag: REGROW_RESULT_ODD, reason}`으로 재실험 여부와 이유를 적는다. Python 권고는
+  BORDERLINE·HELD·SURPRISE면 CONFIRM_ROUND, FAILS면 재실험을 권고하지 않는다(현 최적에서 내려가고 다음 후보로 간다).
+  재실험으로 MEETS가 나와 자격을 채우더라도 FAILS 이력 때문에 현 최적 갱신 규칙이 그 처리를 현 최적으로 두지 않을 수 있다.
+  그때는 연구원이 사유를 적고 FINALIZE의 대상으로 직접 고른다(can_finalize가 참이면 허용).
 - 권고 순서: BLOCKED → ADJUST_TARGET(d_floor 실패, 또는 모든 후보 p_meet < `stop.p_meet_adjust`) → FINALIZE(현 최적 자격)
-  → CONFIRM_ROUND(현 최적 MEETS·BORDERLINE이고 자격 미달: 다음 작기 {REGROW, 새 조합}) → CONTINUE(남은 후보 있음, 작기 상한
+  → CONFIRM_ROUND(현 최적 MEETS·BORDERLINE, 또는 다시 기른 결과가 이상하고 FAILS가 아님, 자격 미달: 다음 작기
+  {REGROW, 새 조합}) → CONTINUE(남은 후보 있음, 작기 상한
   `combo.max_runs`가 있으면 남음, 정체 아님) → STOP(후보 없음, 예산 소진, 정체).
 - **정체** = (가) 새 조합을 기른 D 작기 가운데 최근 `stop.stagnation_rounds`(예시) 작기 연속으로 새 조합의 현 최적 대비 비교에
   BETTER가 없음 **그리고** (나) 남은 후보의 예측 ΔD 최대가 `stop.delta_min`(예시) 미만. (가)를 셀 때 새 조합이 없는 작기(다시

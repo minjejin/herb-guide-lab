@@ -4,12 +4,12 @@
 조건부 생장 가이드는 없다. 연구원은 GUIDE_RELEASE에서 판정을 낮추기만 할 수 있다(`downgrade_only`).
 
 1. E_RUN_MEETS: E 작기 판정(M_P, 작기별)에서 확정 조합이 MEETS
-2. CUMULATIVE_MEETS: [임시 결정 E3] final_rule이 E_RUN_AND_CUMULATIVE일 때만 — 누적 판정도 MEETS
+2. CUMULATIVE_MEETS: [결정 E3] final_rule이 E_RUN_AND_CUMULATIVE일 때만 — 누적 판정도 MEETS
 3. REFERENCE_OK: 합친 기준 자료 보류(HOLD_REFERENCE) 없음 + 기준 자료 구성 해시 = DESIGN 승인 때 동결한 값
 4. SENSORY_GATE: 관능이 관문이면 PASS(정보 역할이면 늘 참)
 5. CHAIN_VALID: 승인 사슬(DESIGN, DATA_LOCK, 관능 자료 해시)이 유효
 6. SETPOINT_HASH: 내보낸 설정 파일의 확정 조합 설정값 해시 = D 인계 finalist_setpoints 해시
-7. MEETS_COUNT: [임시 결정 E3-a] 충족 작기 수 ≥ 목적 양식 rounds_meeting_required
+7. MEETS_COUNT: [결정 E3-a] 충족 작기 수 ≥ 목적 양식 rounds_meeting_required
 `herb_ai.llm`·`herb_ai.agents`·`anthropic`을 import하지 않는다.
 """
 from __future__ import annotations
@@ -23,14 +23,14 @@ class VerdictError(ValueError):
 
 
 def meets_count(e_meets: bool, d_meets: int, provisional: EProvisional) -> int:
-    """[임시 결정 E3-a] 연구원 확인 전: True면 D 작기별 충족 횟수 + E 작기 1, False면 E 작기 하나만 센다."""
+    """[결정 E3-a] 연구원 확정(2026-12-14): True면 D 작기별 충족 횟수 + E 작기 1, False면 E 작기 하나만 센다."""
     return (int(d_meets) if provisional.count_d_runs_toward_required else 0) + (1 if e_meets else 0)
 
 
 def decide(gate: EGateResult, sensory: SensoryResult, *, frozen_reference_hash: str, chain_ok: bool,
            chain_problems: list[str], setpoint_hash_ok: bool, d_meets_count: int, rounds_meeting_required: int,
            provisional: EProvisional) -> EVerdict:
-    rule = provisional.final_rule                            # [임시 결정 E3] 연구원 확인 전
+    rule = provisional.final_rule                            # [결정 E3] 연구원 확정(2026-12-14)
     if rule == "CUMULATIVE":
         raise VerdictError("final_rule CUMULATIVE는 E 작기 자료만으로 확정한다는 원칙과 맞지 않아 쓰지 않는다")
     acc = (gate.cfm or {}).get("acceptance") or "HELD"
@@ -63,7 +63,7 @@ def decide(gate: EGateResult, sensory: SensoryResult, *, frozen_reference_hash: 
     cond["MEETS_COUNT"] = count >= int(rounds_meeting_required)
     if not cond["MEETS_COUNT"]:
         reasons.append(f"충족 작기 수 {count} < 필요 수 {rounds_meeting_required}"
-                       f"(D 작기 포함 여부 {provisional.count_d_runs_toward_required}, [임시 결정 E3-a])")
+                       f"(D 작기 포함 여부 {provisional.count_d_runs_toward_required}, [결정 E3-a])")
     outcome = "E_CONFIRMED" if all(cond.values()) else "REPORT_ONLY"
     return EVerdict(outcome=outcome, conditions=cond, reasons=reasons, e_acceptance=acc,
                     sensory_status=sensory.status, d_meets_count=int(d_meets_count),

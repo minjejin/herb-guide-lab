@@ -1,7 +1,7 @@
 """D 단계 새 경로(PAIRED_COMBO) 끝까지 흐름 시험(모의 모드 + 가상 재배 시설, 정답 변형 V4).
 
 NEXT_ROUND v2 → 토의 회차 한 번(--revise) → 트레이 배정(tray_assignment)으로 승인 → DESIGN → 가상 작기 → 잠금 →
-분석 → INTERPRETATION → … → CONFIRM_ROUND(REGROW) → FINALIZE → E 단계 인계 파일. 그리고 [임시 결정 P2]를 끄면
+분석 → INTERPRETATION → … → CONFIRM_ROUND(REGROW) → FINALIZE → E 단계 인계 파일. 그리고 [결정 P2]를 끄면
 (regrow_before_finalize = False) 더 일찍 확정할 수 있는지, 명령줄 경로(next-round --revise·review-apply·design)가
 같은 일을 하는지 본다. 모든 계수·임계값·설정값은 예시값(가정값)이고 결과는 실제 연구 결과가 아니다.
 """
@@ -76,7 +76,7 @@ def test_full_flow_regrow_then_finalize_and_handoff(st):
     assert prop["discussion"]["revision"] == 2 and prop["discussion"]["revise"] is True
     assert len(prop["factors"]) == 1 + len(CASES[CASE][0])
     assert s["recommendation"] == "CONFIRM_ROUND"                     # C에서 한 번 충족한 처리를 다시 기른다
-    assert "FINALIZE" not in s["allowed_options"]                       # [임시 결정 P2]: 다시 기르기 전 확정 없음
+    assert "FINALIZE" not in s["allowed_options"]                       # [결정 P2]: 다시 기르기 전 확정 없음
     target = s["recommended_target"]
     pairs = s["summary"]["agent2_pairs"]
     assert pairs and s["summary"]["agent2_note_reply"]                  # 에이전트2가 쌍 초안과 메모 답을 냈다
@@ -134,7 +134,7 @@ def test_full_flow_regrow_then_finalize_and_handoff(st):
 
 
 def test_p2_off_allows_finalize_in_the_first_round(st):
-    """[임시 결정 P2]를 끄면(가정값) C에서 한 번 충족한 처리를 바로 확정할 수 있다. 켜면 다시 기르기 전에는 확정이 없다."""
+    """[결정 P2]를 끄면(가정값) C에서 한 번 충족한 처리를 바로 확정할 수 있다. 켜면 다시 기르기 전에는 확정이 없다."""
     on = sheet_of(st.next_round(DIN))
     assert "FINALIZE" not in on["allowed_options"]
     off_input = {**DIN, "combo": {**DIN["combo"], "regrow_before_finalize": False}}

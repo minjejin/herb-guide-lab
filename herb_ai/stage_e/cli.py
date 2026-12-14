@@ -67,7 +67,7 @@ def _template(pdir: Path, crop: str | None, overwrite: bool) -> int:
         raise StageError(f"E 입력 초안이 이미 있다: {dest}. 고친 내용을 지우지 않으려고 덮어쓰지 않는다"
                          "(예시값으로 다시 만들려면 --overwrite)")
     dest.write_text(json.dumps(tpl, ensure_ascii=False, indent=1), encoding="utf-8")
-    print(f"E 입력 초안(예시값): {dest}  (cultivation_method·패널원·임시 결정을 확인한 뒤 design --file {dest})")
+    print(f"E 입력 초안(예시값): {dest}  (cultivation_method·패널원·운영 결정을 확인한 뒤 design --file {dest})")
     return 0
 
 

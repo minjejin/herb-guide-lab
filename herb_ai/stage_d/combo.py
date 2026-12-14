@@ -10,10 +10,10 @@
 - 확정 판정은 작기별 판정(그 작기의 그 처리 트레이 + 합친 기준 자료, `judge_run`)으로 한다. 모든 작기를 합친 누적
   판정(`judge_groups`)은 정보용이다(선택 효과).
 - 예측 모형 M_A(5장): log y = μ_기준 + Σ β_f x_f [+ 연구원이 승인한 상호작용 γ_fg x_f x_g] + e. 요인은 켜짐/꺼짐이다
-  ([임시 결정 P4] 연구원 확인 전, `ComboSettings.level_mode`).
+  ([결정 P4] 연구원 확정(2026-12-14), `ComboSettings.level_mode`).
 - 작기·선반(공간) 차이는 보정하지 않고 경고도 내지 않는다(사용자 가정 B6). 작기 더미·선반 더미, ω²·작기 간 분산,
   선반 효과 사전, 가반복 경고, 교차 쌍 소급 판정은 부르지 않는다.
-- [임시 결정 P1~P4] 값은 `StageDInput.combo`(`ComboSettings`) 한 곳에서만 읽는다. 문턱(합격 구간 수준, 비교 확률,
+- [결정 P1~P4] 값은 `StageDInput.combo`(`ComboSettings`) 한 곳에서만 읽는다. 문턱(합격 구간 수준, 비교 확률,
   p_meet 문턱, grid_max_points, 시료 수 기준)은 모두 `StageDInput`의 예시값이다.
 - 요인 수는 변수다. 이 모듈은 특정 요인 개수를 가정하지 않는다.
 결과 이름은 목적 양식의 목표 성분 ID와 FRESH_WEIGHT·INTENSITY·AROMA_DISTANCE·DESIRABILITY만 쓴다(작물명·성분명 없음).
@@ -55,6 +55,8 @@ CONTROL_ID = "TRT001"        # 처리 등록부의 대조군 ID(설계 3.1절)
 SCORE_CHUNK = 256            # 채점할 때 한 번에 계산하는 후보 수(메모리 관리용 계산 설정이며 판단 기준이 아니다)
 # 산출물(보고서 method_trace·적합 trace)에 들어가는 문구. 작기·선반 차이를 다루지 않는다는 문구도 넣지 않는다(사용자 가정 B6)
 METHOD_NOTE = "새 경로 식물 단위 모형 M_P: 합친 기준 자료 대비"
+# [결정 P2] 연구원 확정(2026-12-14): 다시 기른 결과가 이상하면(깨끗한 MEETS가 아니면) 재실험 여부를 연구원이 매번 정한다
+REGROW_RESULT_ODD = "REGROW_RESULT_ODD"
 
 
 class ComboError(ValueError):
@@ -554,9 +556,9 @@ def additivity_contrast(model: PlantModel, combo_group: str, factor_groups: Iter
 # ---------------------------------------------------------------- 5장 요인 표
 
 def _check_level_mode(settings: ComboSettings) -> None:
-    # [임시 결정 P4] 연구원 확인 전: C_TESTED만 구현했다. GRID는 예약값이다
+    # [결정 P4] 연구원 확정(2026-12-14): C_TESTED만 구현했다. GRID는 예약값이다
     if settings.level_mode != "C_TESTED":
-        raise ComboError(f"수준 방식 {settings.level_mode}는 아직 구현하지 않음([임시 결정 P4] 연구원 확인 전, "
+        raise ComboError(f"수준 방식 {settings.level_mode}는 아직 구현하지 않음([결정 P4] 연구원 확정(2026-12-14), "
                          "지금은 C_TESTED만 받는다)")
 
 
@@ -565,17 +567,17 @@ def eligible_combo_factors(c_report: Round1Report, c_design: Round1Design, form:
                            registry: Iterable[TreatmentRecord] = ()) -> tuple[list[ComboFactor], list[dict]]:
     """조합 요인 표와 제외 사유(명세 5장). `space.eligible_factors`를 새 경로 키워드로 부른다.
 
-    - C 보고서에서 POSITIVE이고 보류 없는 조건의 요인. UNDETERMINED 요인은 [임시 결정 P3] 연구원 확인 전
+    - C 보고서에서 POSITIVE이고 보류 없는 조건의 요인. UNDETERMINED 요인은 [결정 P3] 연구원 확정(2026-12-14)
       `combo.include_undetermined`에 따라 넣는다(RESEARCHER_CHOICE: include_factors에 있을 때만, ALL_BUT_NEGATIVE: 모두).
     - 같은 setpoint_key 요인 둘은 뒤의 것을 SETPOINT_CONFLICT로 뺀다. 상한은 `combo.max_factors`(None이면 없음).
     - rooms_split(두 트레이가 다른 방)이면 방 단위 요인을 NOT_IDENTIFIABLE로 빼지 않는다. 설정 간격이 없으면 NO_STEP.
-    - 수준은 [임시 결정 P4] 연구원 확인 전 C_TESTED: {0차수 값, C 시험 값을 설정 간격에 맞춘 값}.
+    - 수준은 [결정 P4] 연구원 확정(2026-12-14) C_TESTED: {0차수 값, C 시험 값을 설정 간격에 맞춘 값}.
     include_factors: `IncludeFactor` 또는 {factor_code, reason}. registry를 주면 C 조건의 처리 ID를 채운다."""
     settings = d_input.combo
     _check_level_mode(settings)
     inc = [x if isinstance(x, IncludeFactor) else IncludeFactor.model_validate(x) for x in include_factors]
     inc_reason = {x.factor_code: x.reason for x in inc}
-    mode = settings.include_undetermined     # [임시 결정 P3] 연구원 확인 전
+    mode = settings.include_undetermined     # [결정 P3] 연구원 확정(2026-12-14)
     und_ok = False if mode == "NO" else True if mode == "ALL_BUT_NEGATIVE" else set(inc_reason)
     conds, excluded = sp.eligible_factors(c_design, c_report, form, c_design.round1_input.tank_per_shelf,
                                           d_input.factor_steps, settings.max_factors, allow_room=rooms_split,
@@ -587,7 +589,7 @@ def eligible_combo_factors(c_report: Round1Report, c_design: Round1Design, form:
                              "reason": f"연구원이 더하려 한 요인이 C 설계에 없다(사유: {why})"})
         elif mode == "NO":
             excluded.append({"factor_code": code, "condition_id": None, "code": "INCLUDE_IGNORED",
-                             "reason": "[임시 결정 P3] include_undetermined = NO라 UNDETERMINED 요인을 더하지 않는다"})
+                             "reason": "[결정 P3] include_undetermined = NO라 UNDETERMINED 요인을 더하지 않는다"})
     results = {r.condition_id: r for r in c_report.results}
     fmap = {f.factor_code: f for f in c_design.round1_input.factor_map}
     rooms = sp.room_keys(form)
@@ -608,7 +610,7 @@ def eligible_combo_factors(c_report: Round1Report, c_design: Round1Design, form:
             factor_code=cond.factor_code, condition_id=cond.condition_id, setpoint_key=cond.setpoint_key,
             unit=cond.unit, control_value=float(cond.control_value), tested_value=float(tested),
             origin="C_UNDETERMINED" if und else "C_POSITIVE",
-            include_reason=(inc_reason.get(cond.factor_code) or "[임시 결정 P3] include_undetermined = ALL_BUT_NEGATIVE")
+            include_reason=(inc_reason.get(cond.factor_code) or "[결정 P3] include_undetermined = ALL_BUT_NEGATIVE")
             if und else None,
             room_level=bool((fv is not None and fv.granularity == "room") or cond.setpoint_key in rooms),
             treatment_id=by_cond.get(cond.condition_id),
@@ -996,7 +998,7 @@ def default_pair(confirm_rank: list[ComboCandidate], settings: ComboSettings, sh
     """Python 기본 트레이 쌍(명세 2·5장). 정렬된 선반 순서로 shelf_id를 채운다.
 
     - regrow_target(확정 후보 다시 재배, CONFIRM_ROUND)이 있으면 {REGROW, 확정 쪽 1위}.
-    - 아니면 [임시 결정 P1] 연구원 확인 전 `combo.tray_default`: TWO_NEW = {확정 쪽 1위, 그것과 요인 집합이 다르고
+    - 아니면 [결정 P1] 연구원 확정(2026-12-14) `combo.tray_default`: TWO_NEW = {확정 쪽 1위, 그것과 요인 집합이 다르고
       pair_ok(방 규칙)를 통과하는 다음 순위}, CONTROL_PLUS_NEW = {대조, 1위}, INCUMBENT_PLUS_NEW = {현 최적 다시 재배, 1위}
       (현 최적이 대조군이면 대조).
     - 후보가 모자라면 남는 트레이는 대조로 기른다(그 식물은 다음 차수부터 합친 기준 자료에 더해진다). 후보도 다시 재배할
@@ -1018,24 +1020,24 @@ def default_pair(confirm_rank: list[ComboCandidate], settings: ComboSettings, sh
     elif top is None:
         return []
     else:
-        mode = settings.tray_default        # [임시 결정 P1] 연구원 확인 전
+        mode = settings.tray_default        # [결정 P1] 연구원 확정(2026-12-14)
         if mode == "TWO_NEW":
-            trays.append(rank(top, "[임시 결정 P1] TWO_NEW: 확정 쪽 순위 1위"))
+            trays.append(rank(top, "[결정 P1] TWO_NEW: 확정 쪽 순위 1위"))
             nxt = next((c for c in confirm_rank[1:] if set(c.factors_on) != set(top.factors_on)
                         and (pair_ok is None or pair_ok(top, c))), None)
-            trays.append(rank(nxt, "[임시 결정 P1] TWO_NEW: 1위와 요인 집합이 다른 다음 순위") if nxt
+            trays.append(rank(nxt, "[결정 P1] TWO_NEW: 1위와 요인 집합이 다른 다음 순위") if nxt
                          else TrayAssignment(source="CTL", reason=ctl_why))
         elif mode == "CONTROL_PLUS_NEW":
-            trays.append(TrayAssignment(source="CTL", reason="[임시 결정 P1] CONTROL_PLUS_NEW: 대조 트레이"))
-            trays.append(rank(top, "[임시 결정 P1] CONTROL_PLUS_NEW: 확정 쪽 순위 1위"))
+            trays.append(TrayAssignment(source="CTL", reason="[결정 P1] CONTROL_PLUS_NEW: 대조 트레이"))
+            trays.append(rank(top, "[결정 P1] CONTROL_PLUS_NEW: 확정 쪽 순위 1위"))
         else:
             if incumbent_id is not None and incumbent_id != CONTROL_ID:
                 trays.append(TrayAssignment(source="INCUMBENT", ref=incumbent_id,
-                                            reason="[임시 결정 P1] INCUMBENT_PLUS_NEW: 현 최적 다시 재배"))
+                                            reason="[결정 P1] INCUMBENT_PLUS_NEW: 현 최적 다시 재배"))
             else:
-                trays.append(TrayAssignment(source="CTL", reason="[임시 결정 P1] INCUMBENT_PLUS_NEW: 현 최적이 "
+                trays.append(TrayAssignment(source="CTL", reason="[결정 P1] INCUMBENT_PLUS_NEW: 현 최적이 "
                                                                   "대조군이라 대조 트레이"))
-            trays.append(rank(top, "[임시 결정 P1] INCUMBENT_PLUS_NEW: 확정 쪽 순위 1위"))
+            trays.append(rank(top, "[결정 P1] INCUMBENT_PLUS_NEW: 확정 쪽 순위 1위"))
     return [t.model_copy(update={"shelf_id": s}) for t, s in zip(trays, (first, second))]
 
 
@@ -1047,16 +1049,21 @@ def combo_settings_summary(history: Iterable[AcceptanceEntry], settings: ComboSe
     C 처리 판정이다. 누적 판정은 넣지 않는다(정보용).
 
     - meet_rounds: counts_toward_meeting인 MEETS 작기(서로 다른 작기).
-    - [임시 결정 P2] 연구원 확인 전 `regrow_before_finalize`가 True면, 첫 충족 뒤의 충족은 예측을 미리 등록한 REGROW
+    - [결정 P2] 연구원 확정(2026-12-14) `regrow_before_finalize`가 True면, 첫 충족 뒤의 충족은 예측을 미리 등록한 REGROW
       트레이(role = REGROW, preregistered)만 센다(qualifying). 필요 횟수 = rounds_meeting_required(목적 양식).
       False면 MEETS 한 번으로 충분하다(재현 확인은 E 단계).
     - eligible: 대조군이 아님, 최신 작기별 판정이 FAILS가 아님, qualifying ≥ 필요 횟수, 최신 작기 SURPRISE 없음 또는 확인.
-    - can_confirm: 대조군이 아님, 최신 판정 MEETS·BORDERLINE, 자격 없음(CONFIRM_ROUND로 다시 기를 수 있음)."""
+    - regrow_odd: [결정 P2] 연구원 확정(2026-12-14). 이력의 가장 최근 작기가 그 처리를 예측을 미리 등록하고 다시 기른 작기(REGROW)이고 그 결과가 깨끗한 MEETS가
+      아님(BORDERLINE·HELD·FAILS, 또는 확인하지 않은 SURPRISE). 이때 재실험(CONFIRM_ROUND) 여부는 연구원이 매번 정한다.
+    - can_confirm: 대조군이 아님, 자격 없음, 그리고 최신 판정 MEETS·BORDERLINE 또는 regrow_odd(CONFIRM_ROUND로 다시 기를
+      수 있음)."""
     if rounds_meeting_required < 1:
         raise ValueError("rounds_meeting_required는 1 이상이다")
     acked = set(surprise_acks)
-    regrow_rule = settings.regrow_before_finalize       # [임시 결정 P2] 연구원 확인 전
+    regrow_rule = settings.regrow_before_finalize       # [결정 P2] 연구원 확정(2026-12-14)
     need = rounds_meeting_required if regrow_rule else 1
+    history = list(history)
+    latest = max((e.round_no for e in history), default=None)
     by: dict[str, list[AcceptanceEntry]] = {}
     for e in history:
         by.setdefault(e.treatment_id, []).append(e)
@@ -1077,13 +1084,15 @@ def combo_settings_summary(history: Iterable[AcceptanceEntry], settings: ComboSe
         last = status[last_round]
         surprise = any(e.surprise for e in per[last_round])
         is_ctl = tid == control_id
+        regrow_last = any(e.role == "REGROW" and e.preregistered for e in per[last_round])
+        regrow_odd = not is_ctl and regrow_last and last_round == latest and (last != "MEETS" or (surprise and tid not in acked))
         base_ok = not is_ctl and last != "FAILS" and len(qual) >= need
         eligible = base_ok and (not surprise or tid in acked)
         out[tid] = {"meet_rounds": meet_rounds, "qualifying_rounds": qual, "required": need, "last": last,
                     "last_round": last_round, "rounds": rounds, "surprise": surprise, "surprise_acked": tid in acked,
                     "control": is_ctl, "eligible": eligible, "surprise_pending": base_ok and not eligible,
-                    "can_finalize": base_ok,
-                    "can_confirm": (not is_ctl and last in ("MEETS", "BORDERLINE") and not eligible)}
+                    "can_finalize": base_ok, "regrow_odd": regrow_odd,
+                    "can_confirm": (not is_ctl and not eligible and (last in ("MEETS", "BORDERLINE") or regrow_odd))}
     return out
 
 
@@ -1110,7 +1119,8 @@ def combo_stop_evaluate(history: Iterable[AcceptanceEntry], settings: ComboSetti
     0 BLOCKED(gates["blocked"]: 잠금 누락·처리하지 않은 이상 사건·원장 실패 등) → 권고 없음
     1 ADJUST_TARGET: G0-5 실패(d_floor > aroma_distance_max이고 실측 MEETS 없음) 또는 남은 후보 모두 p_meet < `p_meet_adjust`
     2 FINALIZE: 현 최적이 확정 자격(`combo_settings_summary`)
-    3 CONFIRM_ROUND: 현 최적의 최신 작기별 판정이 MEETS·BORDERLINE이고 자격 미달(다음 작기 {REGROW, 새 조합}), 작기 남음
+    3 CONFIRM_ROUND: 현 최적이 다시 기를 수 있음(can_confirm: 최신 MEETS·BORDERLINE 또는 다시 기른 결과가 이상함)이고
+      자격 미달(다음 작기 {REGROW, 새 조합}), 작기 남음
     4 CONTINUE: 남은 후보 있음, 작기 남음(`combo.max_runs`가 None이면 상한 없음), 정체 아님
     5 STOP: BUDGET(작기 상한), STAGNATION(정체), NO_CANDIDATE(후보 없음)
     정체 = 새 조합을 기른 D 작기 가운데 최근 `stop.stagnation_rounds` 작기 연속으로 새 조합이 현 최적보다 BETTER가 아니고
@@ -1124,7 +1134,7 @@ def combo_stop_evaluate(history: Iterable[AcceptanceEntry], settings: ComboSetti
     summ = combo_settings_summary(history, settings, m_req, control_id=control_id, surprise_acks=surprise_acks)
     inc = None if incumbent_id in (None, control_id) else incumbent_id
     remaining = [c for c in candidates if not c.filtered_reason and c.p_meet is not None]
-    trace = [f"[임시 결정 P2] regrow_before_finalize = {settings.regrow_before_finalize}(연구원 확인 전), "
+    trace = [f"[결정 P2] regrow_before_finalize = {settings.regrow_before_finalize}(연구원 확인 전), "
              f"필요 충족 작기 {m_req if settings.regrow_before_finalize else 1}"]
     blocked = [str(x) for x in (gates.get("blocked") or [])]
     d_floor, dmax = gates.get("d_floor"), gates.get("aroma_distance_max")
@@ -1149,7 +1159,8 @@ def combo_stop_evaluate(history: Iterable[AcceptanceEntry], settings: ComboSetti
         0: bool(blocked),
         1: rule1 is not None,
         2: bool(s_inc and s_inc["eligible"]),
-        3: bool(s_inc and s_inc["can_confirm"] and budget_ok),
+        # 불합격(FAILS)이면 재실험을 권고하지 않는다(허용 옵션에만 둔다, [결정 P2] 연구원이 정함)
+        3: bool(s_inc and s_inc["can_confirm"] and s_inc["last"] != "FAILS" and budget_ok),
         4: bool(remaining) and budget_ok and not stagnation,
         5: True,
     }
@@ -1196,6 +1207,11 @@ def combo_stop_evaluate(history: Iterable[AcceptanceEntry], settings: ComboSetti
             raise AssertionError(f"권고 {rec}가 허용 옵션 {allowed} 밖이다(정지 규칙 구현 오류)")
     eligible = sorted(t for t, s in summ.items() if s["eligible"])
     requires = [SURPRISE_ON_FINALIST] if any(s["surprise_pending"] for s in summ.values()) else []
+    odd = sorted(t for t, s in summ.items() if s["regrow_odd"])
+    if odd:   # [결정 P2] 연구원 확정(2026-12-14): 재실험 여부는 연구원이 사유와 함께 정한다
+        requires.append(REGROW_RESULT_ODD)
+        trace.append(f"다시 기른 결과가 깨끗한 MEETS가 아닌 처리 {odd}: 재실험(CONFIRM_ROUND) 여부를 연구원이 정한다"
+                     f"(flag_acks {REGROW_RESULT_ODD})")
     return ComboStopEvaluation(recommendation=rec, reason_code=code, target_treatment=target, allowed_options=allowed,
                                eligible=eligible, incumbent_id=inc, settings=summ, rules=rules,
                                requires_ack=requires, trace=trace)

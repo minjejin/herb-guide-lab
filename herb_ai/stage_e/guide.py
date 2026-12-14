@@ -1,7 +1,7 @@
 """생장 가이드 조립(결정론). 구현 결정 docs/decisions/stage_e_paired.md 6장.
 
 - E 종합 판정이 E_CONFIRMED일 때만 `build_guide`가 생장 가이드를 만든다(아니면 GuideError → `build_report_only`).
-- [임시 결정 E4] 연구원 확인 전: 형식은 JSON 원본 + Python 결정론 Markdown 표(`render_guide_markdown`). 목적별 변형 1개,
+- [결정 E4] 연구원 확정(2026-12-14): 형식은 JSON 원본 + Python 결정론 Markdown 표(`render_guide_markdown`). 목적별 변형 1개,
   단계 WHOLE_CYCLE 1개.
 - [임시 결정 E4-a] 연구원 확인 전: 가상 재배 시설 자료가 섞이거나 예시값이 들어가면 늘 TEST_ONLY. 측정 자료가 모두
   실측 CSV이고 예시값이 없을 때만 DELIVERABLE 후보다(그래도 GUIDE_RELEASE 승인이 있어야 발행한다).

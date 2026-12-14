@@ -3,7 +3,7 @@
 
 - 모든 클래스는 `extra="forbid"`, `allow_inf_nan=False`다.
 - 계수·임계값·인원·횟수는 모두 **예시값**이다. 예시값을 담는 클래스에는 `is_example=True`를 둔다.
-- [임시 결정 E1~E5] 연구원 확인 전 값은 `EProvisional` 한 곳에만 둔다(코드에 같은 값을 따로 두지 않는다).
+- E 운영 결정 E1~E5(연구원 확정 2026-12-14, E4-a만 임시 결정) 값은 `EProvisional` 한 곳에만 둔다(코드에 같은 값을 따로 두지 않는다).
 - 작기·선반(공간) 차이는 보정하지 않고 그에 관한 경고 필드도 두지 않는다(사용자 가정 B6).
 - 결과 이름은 목적 양식의 목표 성분 ID와 D 결과 상수만 쓴다. 작물명·성분명은 코드에 두지 않는다.
 - 이 모듈은 계약만 둔다. 계산은 `herb_ai/stage_e/`의 결정론 모듈이 한다.
@@ -20,47 +20,48 @@ class _M(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
 
 
-# ---------------------------------------------------------------- 임시 결정(연구원 확인 전)
+# ---------------------------------------------------------------- 운영 결정(E4-a만 연구원 확인 전)
 
 class EProvisional(_M):
-    """E 단계 임시 결정 E1~E5. 모두 연구원 확인 전 추천안이고 이 클래스 한 곳에서만 읽는다.
+    """E 단계 운영 결정 E1~E5. E4-a만 연구원 확인 전 임시 결정이고 나머지는 연구원 확정(2026-12-14)이다.
+    이 클래스 한 곳에서만 읽는다(클래스 이름은 옛 파일과 호환하려고 그대로 둔다).
 
-    - e_run_layout: [임시 결정 E1] 연구원 확인 전. 확인 재배 작기 구성.
+    - e_run_layout: [결정 E1] 연구원 확정(2026-12-14). 확인 재배 작기 구성.
       CFM_PLUS_CTL = 작기 1회 {확정 조합 트레이, 관행 대조 트레이}(기본), CFM_TWO_TRAYS = 작기 1회 확정 조합 두 트레이,
       CROSSOVER_2 = 교차 2작기(이름만 예약, 구현하지 않음. design에서 거부한다).
-    - reference_includes_e_control: [임시 결정 E1-a] 연구원 확인 전. E 대조 트레이를 판정 기준 자료에 넣는가.
+    - reference_includes_e_control: [결정 E1-a] 연구원 확정(2026-12-14). E 대조 트레이를 판정 기준 자료에 넣는가.
       False면 기준 자료는 D 인계 구성 그대로이고 E 대조 트레이는 따로(E_CTL) 숫자만 보고한다.
-    - regrow_on_hold: [임시 결정 E1-b] 연구원 확인 전. 판정 보류(HELD)로 끝나면 다시 기르는가. NONE = 보고서만
+    - regrow_on_hold: [결정 E1-b] 연구원 확정(2026-12-14). 판정 보류(HELD)로 끝나면 다시 기르는가. NONE = 보고서만
       (다시 기르는 경로는 미룸).
-    - sensory_role: [임시 결정 E2] 연구원 확인 전. FOLLOW_FORM = 목적 양식 sensory_required가 True면 관문, False면 정보.
+    - sensory_role: [결정 E2] 연구원 확정(2026-12-14). FOLLOW_FORM = 목적 양식 sensory_required가 True면 관문, False면 정보.
       GATE = 늘 관문, INFO = 늘 정보. 관능은 늘 실시·기록한다.
-    - sensory_quality_margin·sensory_offflavor_margin·sensory_ci·sensory_min_panelists: [임시 결정 E2] 연구원 확인 전.
+    - sensory_quality_margin·sensory_offflavor_margin·sensory_ci·sensory_min_panelists: [결정 E2] 연구원 확정(2026-12-14).
       관문 판정 = 같은 작기 확정 조합 대 대조의 패널원 짝 차이 비열등(품질 점수 차 구간 하한 ≥ 품질 여유,
       이취 점수 차 구간 상한 ≤ 이취 여유, 패널원 수 ≥ 최소). 모두 예시값이다.
-    - final_rule: [임시 결정 E3] 연구원 확인 전. E_RUN_ONLY = E 작기 판정만으로 확정(기본),
+    - final_rule: [결정 E3] 연구원 확정(2026-12-14). E_RUN_ONLY = E 작기 판정만으로 확정(기본),
       E_RUN_AND_CUMULATIVE = E 작기 판정과 누적 판정(D·E 트레이 합동, 정보용 판정) 모두 MEETS.
       CUMULATIVE(누적만)는 E 작기 자료만으로 확정한다는 원칙과 맞지 않아 구현하지 않는다(design에서 거부).
-    - count_d_runs_toward_required: [임시 결정 E3-a] 연구원 확인 전. 목적 양식 rounds_meeting_required를
+    - count_d_runs_toward_required: [결정 E3-a] 연구원 확정(2026-12-14). 목적 양식 rounds_meeting_required를
       "D 작기별 충족 횟수 + E 작기 1"로 센다(True). False면 E 작기 하나만 센다.
-    - guide_format: [임시 결정 E4] 연구원 확인 전. JSON_MARKDOWN = 생장 가이드 JSON 원본 + Python 결정론 Markdown 표 +
+    - guide_format: [결정 E4] 연구원 확정(2026-12-14). JSON_MARKDOWN = 생장 가이드 JSON 원본 + Python 결정론 Markdown 표 +
       에이전트3 S14 보고서·S15 설명문(PDF 없음).
     - guide_status_rule: [임시 결정 E4-a] 연구원 확인 전. CSV_ONLY_DELIVERABLE = 가상 재배 시설 자료가 섞이거나 예시
       계수가 들어가면 늘 TEST_ONLY. 실측 CSV만이고 예시값이 없을 때만 DELIVERABLE 후보다.
-    - guide_release_approvers: [임시 결정 E5] 연구원 확인 전. GUIDE_RELEASE 승인자 수(1만 구현).
+    - guide_release_approvers: [결정 E5] 연구원 확정(2026-12-14). GUIDE_RELEASE 승인자 수(1만 구현).
     """
-    e_run_layout: Literal["CFM_PLUS_CTL", "CFM_TWO_TRAYS", "CROSSOVER_2"] = "CFM_PLUS_CTL"   # [임시 결정 E1]
-    reference_includes_e_control: bool = False                                              # [임시 결정 E1-a]
-    regrow_on_hold: Literal["NONE", "REGROW"] = "NONE"                                       # [임시 결정 E1-b]
-    sensory_role: Literal["FOLLOW_FORM", "GATE", "INFO"] = "FOLLOW_FORM"                     # [임시 결정 E2]
-    sensory_quality_margin: float = -1.0                                                     # [임시 결정 E2] 예시
-    sensory_offflavor_margin: float = 1.0                                                    # [임시 결정 E2] 예시
-    sensory_ci: float = Field(default=0.95, gt=0, lt=1)                                      # [임시 결정 E2] 예시
-    sensory_min_panelists: int = Field(default=5, ge=2)                                      # [임시 결정 E2] 예시
-    final_rule: Literal["E_RUN_ONLY", "E_RUN_AND_CUMULATIVE", "CUMULATIVE"] = "E_RUN_ONLY"   # [임시 결정 E3]
-    count_d_runs_toward_required: bool = True                                                # [임시 결정 E3-a]
-    guide_format: Literal["JSON_MARKDOWN"] = "JSON_MARKDOWN"                                 # [임시 결정 E4]
+    e_run_layout: Literal["CFM_PLUS_CTL", "CFM_TWO_TRAYS", "CROSSOVER_2"] = "CFM_PLUS_CTL"   # [결정 E1]
+    reference_includes_e_control: bool = False                                              # [결정 E1-a]
+    regrow_on_hold: Literal["NONE", "REGROW"] = "NONE"                                       # [결정 E1-b]
+    sensory_role: Literal["FOLLOW_FORM", "GATE", "INFO"] = "FOLLOW_FORM"                     # [결정 E2]
+    sensory_quality_margin: float = -1.0                                                     # [결정 E2] 예시
+    sensory_offflavor_margin: float = 1.0                                                    # [결정 E2] 예시
+    sensory_ci: float = Field(default=0.95, gt=0, lt=1)                                      # [결정 E2] 예시
+    sensory_min_panelists: int = Field(default=5, ge=2)                                      # [결정 E2] 예시
+    final_rule: Literal["E_RUN_ONLY", "E_RUN_AND_CUMULATIVE", "CUMULATIVE"] = "E_RUN_ONLY"   # [결정 E3]
+    count_d_runs_toward_required: bool = True                                                # [결정 E3-a]
+    guide_format: Literal["JSON_MARKDOWN"] = "JSON_MARKDOWN"                                 # [결정 E4]
     guide_status_rule: Literal["CSV_ONLY_DELIVERABLE"] = "CSV_ONLY_DELIVERABLE"              # [임시 결정 E4-a]
-    guide_release_approvers: int = Field(default=1, ge=1)                                    # [임시 결정 E5]
+    guide_release_approvers: int = Field(default=1, ge=1)                                    # [결정 E5]
     is_example: bool = True
 
 
@@ -88,7 +89,7 @@ class PanelistRegistration(_M):
 
 class StageEInput(_M):
     """E 단계 입력(`e/e_input.json`). DESIGN v(K+1) 승인 대상이다(해시가 바뀌면 DESIGN 승인이 STALE이 된다).
-    cultivation_method는 [임시 결정 E5] 연구원 필수 입력이다(비어 있으면 design이 멈춘다).
+    cultivation_method는 [결정 E5] 연구원 필수 입력이다(비어 있으면 design이 멈춘다).
     E 기간·보고 기한은 D 입력(e_stage_days, report_days)을 읽기만 한다."""
     project_id: str
     cultivation_method: str | None = None          # 예: 수경, 배지(연구원 입력, 작물·시설 데이터)
