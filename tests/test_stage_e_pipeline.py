@@ -174,6 +174,13 @@ def test_meets_then_test_only_guide_release_and_knowledge_db(st):
     assert st._p("e/guide/guide.md").read_text(encoding="utf-8").startswith("> 농장 제공 불가(완성본 아님, TEST_ONLY)")
     for slot in ("S14", "S15"):
         assert st._p(f"e/docs/{slot}.md").read_text(encoding="utf-8").startswith("> 농장 제공 불가(완성본 아님, TEST_ONLY)")
+    # 연구원 메모 누적: D 토의 기록(회차 메모·에이전트2 답변·차수별 승인 결정)이 인계 파일을 거쳐 S14 부록에 붙는다
+    log = st.handoff_data().validity_inputs["discussion_log"]
+    assert [r["round_no"] for r in log] == list(range(2, len(log) + 2)) and log[-1]["decision"]["meta_option"] == "FINALIZE"
+    assert log[0]["decision"]["meta_option"] == "CONFIRM_ROUND" and len(log[0]["revisions"]) == 2
+    s14 = st._p("e/docs/S14.md").read_text(encoding="utf-8")
+    assert "## 부록: D 단계 토의 기록" in s14 and log[0]["revisions"][1]["notes"] in s14
+    assert "부록: D 단계" not in st._p("e/docs/S15.md").read_text(encoding="utf-8")
     final = st._read("e/final.json")
     assert final["option"] == "RELEASE" and final["test_only"] is True
     v = st.knowledge_verify()

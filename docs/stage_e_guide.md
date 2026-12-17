@@ -114,7 +114,7 @@ GUIDE_RELEASE 검수지의 `allowed_options`가 고를 수 있는 값이다. 검
 | `e/sensory_key.json`, `e/sensory_codes.csv`, `e/sensory_scores_template.csv`, `e/sensory/scores.csv` | 맹검 부호, 시료 표, 점수 양식, 등록한 점수 |
 | `e/gate.json`, `e/sensory_result.json`, `e/verdict.json`, `e/scoring.json` | E 작기 판정, 관능 분석, 종합 판정, 원장 채점(정보) |
 | `e/guide/guide.json`, `e/guide/guide.md` 또는 `e/guide/report_only.json` | 생장 가이드(JSON 원본, Markdown 표) 또는 보고서만 요약 |
-| `e/docs/S14.md`, `e/docs/S15.md` | 보고서, 가이드 설명문(렌더링 결과). `*_check.json`은 검사 결과 |
+| `e/docs/S14.md`, `e/docs/S15.md` | 보고서, 가이드 설명문(렌더링 결과). `*_check.json`은 검사 결과. S14 끝에는 D 토의 기록(차수마다 회차 메모·에이전트2 답변·승인 결정)을 Python이 부록으로 붙인다 |
 | `e/regrows.json`, `e/attempt<i>/…` | 다시 기르기 선택 기록, 시도 2 이후의 맹검 부호·판정·문서·가이드 |
 | `e/final.json` | GUIDE_RELEASE 결과. 있으면 E 단계가 끝난 것이고 E 명령을 다시 받지 않는다 |
 | `<projects-dir>/_knowledge/` | 지식 DB(여러 프로젝트가 같이 쓴다) |

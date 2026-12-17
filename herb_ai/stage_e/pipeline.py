@@ -906,11 +906,34 @@ class StageE(StageD):
     def _save_doc(self, doc: SlotDocument, values: dict, limitations: list[str], runs: list[DRun]) -> None:
         status = self._delivery(runs)
         text = render(doc, values, delivery_status=status, limitations=limitations)
+        if doc.slot_id == "S14":
+            text += "\n".join(self._discussion_appendix())
         problems = slotcheck.check_rendered(text, delivery_status=status)
         if problems:
             raise StageError(f"{doc.slot_id} 렌더링 검사 실패: {problems}")
         self._write(self._f(_doc(doc.slot_id)), doc)
         self._p(self._f(_doc_md(doc.slot_id))).write_text(text, encoding="utf-8")
+
+    def _discussion_appendix(self) -> list[str]:
+        """S14 끝에 붙이는 D 토의 기록(인계 파일 discussion_log). Python이 옮긴 원문이며 에이전트3을 거치지 않는다."""
+        log = self.handoff_data().validity_inputs.get("discussion_log")
+        if not log:
+            return []
+        out = ["## 부록: D 단계 토의 기록", "",
+               "D 토의 회차 기록과 NEXT_ROUND 승인에서 Python이 그대로 옮겼다. 연구원 메모와 에이전트2 답변은 참고 기록이며 "
+               "판정에 쓰지 않았다.", ""]
+        for r in log:
+            d = r.get("decision") or {}
+            target = f"({d['meta_target']})" if d.get("meta_target") else ""
+            out += [f"### {r['round_no']}차수: Python 권고 {d.get('recommendation')}, 연구원 결정 "
+                    f"{d.get('meta_option')}{target}", ""]
+            if d.get("reason"):
+                out.append(f"- 결정 사유: {d['reason']}")
+            for v in r.get("revisions") or []:
+                out.append(f"- 회차 {v.get('revision')}: 연구원 메모 「{v.get('notes') or '없음'}」, "
+                           f"에이전트2 답변 「{v.get('note_reply') or '없음'}」")
+            out.append("")
+        return out
 
     def _slot_context(self, slot: str) -> tuple[str, dict, list[str]]:
         d = self._read(self._f(_slots_file(slot)))

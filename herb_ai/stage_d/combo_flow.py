@@ -330,6 +330,23 @@ class ComboFlowMixin:
             inter[tuple(sorted(a.factors))] = a
         return [inc[c] for c in sorted(inc)], [inter[p] for p in sorted(inter)]
 
+    def _combo_discussion_log(self, first: int, last: int, decided: bool = True) -> list[dict]:
+        """차수 first~last의 토의 기록: 회차마다 연구원 메모·에이전트2 답변, decided면 승인된 NEXT_ROUND 결정까지.
+        Python이 회차 기록 파일에서 그대로 옮긴다(LLM 요약 없음). 연구원 메모는 지시가 아니라 참고 데이터다."""
+        out = []
+        for j in range(first, last + 1):
+            recs = [self._read(_disc(j, name)) or {} for _, name in self._combo_revisions(j)]
+            row = {"round_no": j,
+                   "revisions": [{"revision": r.get("revision"), "notes": (r.get("input") or {}).get("notes", ""),
+                                  "note_reply": r.get("agent2_note_reply")} for r in recs]}
+            if decided:
+                nr = self._require("NEXT_ROUND", j)
+                ev = self._proposal(j).stop_eval
+                row["decision"] = {"recommendation": ev.recommendation, "meta_option": nr.meta_option,
+                                   "meta_target": nr.meta_target, "reason": nr.reason}
+            out.append(row)
+        return out
+
     def _combo_evidence(self, factors, k: int) -> tuple[dict[str, list[str]], set[str]]:
         """에이전트2 허용 근거 ID: 요인의 승인 묶음 ID, 그 요인 C 조건의 효과 ID, 승인된 이전 D 차수의 효과 ID."""
         table = table_from_json(self.approved_db_v2()["evidence_table"])
@@ -888,6 +905,9 @@ class ComboFlowMixin:
                 "regrow_target_factors_on": sorted(ctx["on_of"].get(regrow_target) or []) if regrow_target else None,
                 "rooms_split": rooms_split, "room_keys": sorted(sp.room_keys(form)),
                 "researcher_notes": disc.notes, "agent3_feedback": fb, "previous_draft": prev_draft,
+                # 연구원 메모 누적(2026-12-17): 이번 차수 앞 회차 전부 + 지난 차수 회차·승인 결정
+                "discussion_history": self._combo_discussion_log(k, k, decided=False)[0]["revisions"],
+                "previous_rounds_discussion": self._combo_discussion_log(2, k - 1),
                 "past_expectation_scoring": past}
             cmap = {c.candidate_id: {"factors_on": list(c.factors_on), "filtered": c.filtered_reason} for c in scored}
             pairs, exps, reply, a2check, prov = slots.agent2_combo(
@@ -1490,6 +1510,7 @@ class ComboFlowMixin:
                              "recommended_target": prop.stop_eval.target_treatment,
                              "override_of_recommendation": choice["override_of_recommendation"],
                              "recommended_e_design": "E 설계에서 정함",
+                             "discussion_log": self._combo_discussion_log(2, k),
                              "acceptance_module": "herb_ai.stage_d.acceptance", "is_example": True},
             stop_eval_hash=content_hash(prop.stop_eval), interpretation_chain=chain, limitations=COMBO_LIMITATIONS)
         self._write("d/handoff_e.json", h)
