@@ -97,6 +97,11 @@
    새 처리는 승인 반영 중(`_apply_next_round_edits` 방식)에 등록·하드 필터·재해시한다. DESIGN 단계에서 등록하지 않는다
    (NEXT_ROUND 승인이 STALE이 되는 것을 막는다).
 4. 연구원 메모는 지시가 아니라 참고 데이터로 넘긴다. 에이전트2 문자열은 실행하지 않고 Python이 검사만 한다.
+   **메모 누적(2026-12-17 사용자 요청).** 에이전트2는 이번 메모와 직전 초안 말고도 `discussion_history`(이번 차수 앞 회차
+   전부의 메모·답변)와 `previous_rounds_discussion`(지난 D 차수마다 회차 메모·답변과 승인된 결정: Python 권고, `meta_option`,
+   `meta_target`, 사유)을 받는다. Python이 회차 기록 파일과 승인 기록에서 그대로 옮기며 LLM 요약을 거치지 않는다. 앞 메모와
+   이번 메모가 다르면 이번 메모를 기준으로 읽는다(프롬프트 규칙 8-1). FINALIZE 인계 파일 `validity_inputs.discussion_log`에
+   같은 기록(2차수~K차수)이 들어가고, E는 S14 보고서 끝에 "부록: D 단계 토의 기록"으로 붙인다(Python이 붙이며 판정에 쓰지 않는다).
 5. **에이전트2 트레이의 역할 해석.** 에이전트2 스키마에는 트레이 역할이 없고 트레이는 후보 ID나 켠 요인 목록으로만 쓴다.
    그래서 Python이 트레이 설정값으로 역할을 정한다. 현 최적이나 확정 대상(이번 선택의 CONFIRM_ROUND 대상, 정지 권고의
    CONFIRM_ROUND 대상)과 설정이 같으면 그 처리를 다시 기르는 REGROW 트레이(예측을 미리 등록한 다시 재배)로, 대조군 설정과
@@ -125,7 +130,13 @@
   `rounds_meeting_required`(목적 양식, 기본 2) 번 이상, 그 가운데 첫 충족 뒤의 충족은 예측을 미리 등록한 REGROW 트레이여야 함,
   원장 SURPRISE가 없거나 연구원이 확인함.
 - **[결정 P2] `combo.regrow_before_finalize = true`.** 위 규칙 그대로(확정 전 한 번 더 기름; 횟수는 목적 양식
-  `rounds_meeting_required`가 정한다). `false`면 MEETS 한 번으로 FINALIZE를 권고하고 재현 확인은 E에 맡긴다.
+  `rounds_meeting_required`가 정한다). `false`면 재현 확인을 E에 맡긴다. 이때 필요 충족은
+  max(1, `rounds_meeting_required` − 1)이다(E 판정 1회를 더해 목적 횟수에 닿아야 E에서 확정할 수 있다, 2026-12-17 점검).
+- **확정할 수 없는 처리(2026-12-17 점검).** 요인 표의 두 수준 조합으로 표현할 수 없거나 하드 필터에 걸리는 처리는 E 단계가
+  받을 수 없으므로 확정·재실험 옵션이 없다(`settings[처리].blocked_reason`). 트레이당 GC-MS 시료가 `min_gcms_samples`보다
+  적으면 모든 작기별 판정이 HELD라 2차수 NEXT_ROUND에서 거부한다. 작기 상한이 있고 남은 작기로 어떤 처리도 확정 자격에
+  닿지 못하면 `BUDGET_CANNOT_QUALIFY` 확인을 요구한다(CONTINUE를 고르려면 `flag_acks`에 사유). INCUMBENT 트레이는 비교용이라
+  충족 작기로 세지 않는다(세려면 예측을 미리 등록한 REGROW).
 - **[결정 P2] 다시 기른 결과가 이상할 때(연구원 답 "매번 연구원이 정함").** 이력의 가장 최근 작기가 그 처리를 예측을
   미리 등록하고 다시 기른 작기(REGROW)이고, 결과가 깨끗한 MEETS가 아니면(BORDERLINE·HELD·FAILS, 또는 확인하지 않은 SURPRISE)
   `regrow_odd`다. 그 처리는 CONFIRM_ROUND(같은 조합 재실험)를 고를 수 있고, 정지 평가가 `REGROW_RESULT_ODD` 확인을 요구한다.

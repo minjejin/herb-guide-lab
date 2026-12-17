@@ -143,7 +143,7 @@ def test_stage_d_agents_live(reach_c, tmp_path):  # noqa: F811
     # 에이전트2: 호출 자체는 성공했고(H10 아님), 남은 수정안은 허용 범위·간격 격자 안이며 문장에 숫자가 없다.
     # AI 초안은 채택하지 않았으므로 후보 처리는 Python 선택 그대로다
     assert a2["slot_id"] == "S18" and a2["source_key"] == "round2:agent2" and a2.get("error") is None, a2
-    assert a2["status"] in ("VALIDATED", "NO_DRAFT"), a2
+    assert a2["status"] in ("VALIDATED", "PARTIAL", "NO_DRAFT"), a2
     assert all(x["valid"] and x["in_range"] and x["on_grid"] and x["scored"] and not x["rationale_numbers"]
                for x in mod_checks), mod_checks
     assert all("-CAN" in m.arm_id for m in prop.modifications)          # 대조군·현 최적은 고칠 수 없다

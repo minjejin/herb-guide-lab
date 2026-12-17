@@ -28,9 +28,9 @@ def _data(st):
     return lab.harvest()
 
 
-def _approve_lock(st):
+def _approve_lock(st, reason=None):
     sheet = st.lock_data()
-    fill_sheet(sheet, "APPROVED", "sim")
+    fill_sheet(sheet, "APPROVED", "sim", reason)
     return st.apply_review("DATA_LOCK", _version(sheet))
 
 
@@ -241,7 +241,9 @@ def test_missing_compound_is_not_measured_nondetection(designed):
     st = designed
     h, g = _data(st)
     st.import_measurements(h, [r for r in g if r.compound_raw != "Eugenol"])
-    _approve_lock(st)
+    with pytest.raises(StageError, match="목표 성분 행이 하나도 없는 선반"):   # 2026-12-17 점검: 사유 없이 승인 불가
+        _approve_lock(st)
+    _approve_lock(st, "유제놀 행이 없음을 확인했다(시험)")
     st.analyze()
     result = st._read("feasibility_3.json")[0]
     per = {c["compound_id"]: c for c in result["per_compound"]}

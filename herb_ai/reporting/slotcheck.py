@@ -9,7 +9,7 @@
 - CAUSAL: 인과 표현을 쓰지 않는다(`herb_ai.llm.grounding.CAUSAL_WORDS`와 같은 목록).
 - REPORT_ONLY_WORDS: 보고서만 모드에서 권장·추천·확정 선언 표현을 쓰지 않는다.
 - EVIDENCE_ID: 인용 근거 ID는 허용 집합(슬롯 값 표의 근거 ID)에 있어야 한다.
-- TEST_ONLY_BANNER: 제공 상태가 TEST_ONLY면 렌더링한 문서에 시험용 머리 문구가 있어야 한다.
+- TEST_ONLY_BANNER: 제공 상태가 TEST_ONLY면 렌더링한 문서에 "농장 제공 불가(완성본 아님)" 머리 문구가 있어야 한다.
 - SPACE_TIME_PHRASE: 작기·선반 차이 보정이나 그에 관한 경고 문구를 쓰지 않는다(사용자 가정 B6).
 """
 from __future__ import annotations
@@ -87,5 +87,5 @@ def check_document(draft, *, slot_id: str, mode: str, values: Mapping[str, str],
 def check_rendered(text: str, *, delivery_status: str) -> list[str]:
     """렌더링한 문서 규칙(TEST_ONLY 머리 문구)."""
     if delivery_status == "TEST_ONLY" and TEST_ONLY_BANNER not in text:
-        return ["TEST_ONLY_BANNER: 시험용 문서에 시험용 머리 문구가 없다"]
+        return ["TEST_ONLY_BANNER: 농장 제공 불가 문서에 농장 제공 불가 머리 문구가 없다"]
     return []

@@ -10,7 +10,10 @@ import math
 from herb_ai.core.hashing import content_hash
 from herb_ai.domain.catalog import CriteriaCatalog
 from herb_ai.domain.literature import CriterionAnswer, ExperimentRecord, Publication
-from herb_ai.knowledge.criteria import publication_experiment_id
+from herb_ai.knowledge.criteria import (
+    CELL_COMPANIONS, CELL_QUESTIONS, missing_cell_answers, publication_experiment_id,
+    treatment_or_unclear,
+)
 from herb_ai.llm.client import EFFORT_BY_TASK, Provenance, now
 from herb_ai.llm.grounding import check_answer
 from herb_ai.llm.prompts import (
@@ -19,7 +22,7 @@ from herb_ai.llm.prompts import (
 from herb_ai.llm.schemas import ExtractionDraft, ScreeningDraft
 
 RETRY_REASONS = {"QUOTE_NOT_FOUND", "NUMBER_NOT_IN_QUOTE", "NUMBER_NOT_NUMERIC", "ITEM_MISSING",
-                 "FACTOR_OUT_OF_LIST", "CHOICE_OUT_OF_RANGE", "TERM_OUT_OF_LIST"}
+                 "FACTOR_OUT_OF_LIST", "CHOICE_OUT_OF_RANGE", "TERM_OUT_OF_LIST", "LEVEL_MISMATCH"}
 
 
 def _retryable(reason: str | None) -> bool:
@@ -65,21 +68,50 @@ def extract_publication(pub_key: str, pages: list[str], catalog: CriteriaCatalog
     records, answers = _check_draft(draft, pub_key, pages, catalog, phase, rule_version)
 
     failed = [a for a in answers if not a.valid and _retryable(a.invalid_reason)]
-    if failed:
+    # 빠진 답(2026-12-17 실제 운영 누락 사례): 처리 실험 논문인데 실험이 없거나, 실험에 근거 칸 질문(처리 수준, 결과)의
+    # 유효한 답이 없으면 그 질문만 한 번 다시 묻는다. 무효 답으로 이미 다시 묻는 질문은 빼고 묻는다.
+    check_cells = phase == "EXTRACT" and treatment_or_unclear(answers, pub_key)
+    no_experiments = check_cells and not records
+    failed_keys = {(a.experiment_id, a.question_id) for a in failed}
+    missing = {}
+    if check_cells:
+        for eid, qids in missing_cell_answers(records, answers).items():
+            with_companions = [x for q in qids for x in (q, *CELL_COMPANIONS.get(q, ()))]
+            ask = [q for q in with_companions if (eid, q) not in failed_keys]
+            if ask:
+                missing[eid] = list(dict.fromkeys(ask))
+    if failed or missing or no_experiments:
         listing = [{"experiment_id": a.experiment_id, "question_id": a.question_id,
                     "item": a.item.model_dump() if a.item else None, "reason": a.invalid_reason,
                     "previous_quote": a.quote} for a in failed]
+        label = {r.experiment_id: r.label for r in records}
         payload2 = dict(payload)
         payload2["retry"] = {"note": "아래 답은 검증에서 무효가 되었다(reason 참고: 인용문 불일치, 값이 인용문에 없음, "
-                                     "item 키 누락, 목록 밖 코드 등). 이 답만 원문에서 다시 찾아 규칙대로 답한다. "
-                                     "실험 label은 앞과 같게 쓴다.",
+                                     "item 키 누락, 목록 밖 코드, 실험 단위 질문을 논문 단위로 답함 등). 이 답만 원문에서 "
+                                     "다시 찾아 규칙대로 답한다. 실험 label은 앞과 같게 쓴다.",
                              "experiments": [{"label": r.label} for r in records], "failed": listing}
+        if missing:
+            payload2["retry"]["missing"] = {
+                "note": "아래 실험은 처리 수준(V9)이나 결과(Y1 평균 또는 Y4 방향) 답이 없어 근거로 쓸 수 없다. 원문(표·본문)에서 "
+                        "찾아 실험 답으로 낸다. 원문에 정말 없으면 내지 않는다(지어내지 않는다).",
+                "experiments": [{"label": label[e], "question_ids": q} for e, q in missing.items()]}
+        if no_experiments:
+            payload2["retry"]["no_experiments"] = ("처리 실험 논문인데 experiments가 비었다. 독립 실험을 나누어 실험마다 "
+                                                   "질문에 답한다.")
         user2 = render_input("extract", payload2)
         draft2, meta2 = client.structured(task="extract", system=SYSTEM_PROMPTS["extract"], user=user2,
                                           schema=ExtractionDraft, effort=effort, source_key=pub_key)
         provs.append(_prov(client, "extract", "S02", user2, draft2, meta2, effort))
-        _, retry_answers = _check_draft(draft2, pub_key, pages, catalog, phase, rule_version, records)
-        answers = _merge_retry(answers, retry_answers)
+        records2, retry_answers = _check_draft(draft2, pub_key, pages, catalog, phase, rule_version, records)
+        if no_experiments:
+            records, answers = records2, answers + [a for a in retry_answers
+                                                    if a.experiment_id != publication_experiment_id(pub_key)]
+        else:
+            known = {r.experiment_id for r in records} | {publication_experiment_id(pub_key)}
+            retry_answers = [a for a in retry_answers if a.experiment_id in known]   # 새 label의 답은 버린다
+            answers = _merge_retry(answers, retry_answers)
+            want = {(e, q) for e, qs in missing.items() for q in qs}
+            answers += [a for a in retry_answers if a.valid and (a.experiment_id, a.question_id) in want]
     return records, answers, provs
 
 
@@ -89,7 +121,11 @@ def _check_draft(draft: ExtractionDraft, pub_key, pages, catalog, phase, rule_ve
     by_label = {r.label: r for r in records}
     answers = []
     peid = publication_experiment_id(pub_key)
+    deferred = []
     for a in draft.publication_answers:
+        if a.question_id in CELL_QUESTIONS:    # 근거 칸 질문은 실험 단위다(논문 단위 답은 build_cells가 읽지 않는다)
+            deferred.append(a)
+            continue
         answers.append(check_answer(a, experiment_id=peid, phase=phase, catalog=catalog, pages=pages))
     for exp in draft.experiments:
         rec = by_label.get(exp.label)
@@ -101,6 +137,13 @@ def _check_draft(draft: ExtractionDraft, pub_key, pages, catalog, phase, rule_ve
         for a in exp.answers:
             answers.append(check_answer(a, experiment_id=rec.experiment_id, phase=phase, catalog=catalog,
                                         pages=pages))
+    for a in deferred:
+        if len(records) == 1:                  # 실험이 하나면 그 실험의 답으로 옮긴다
+            answers.append(check_answer(a, experiment_id=records[0].experiment_id, phase=phase, catalog=catalog,
+                                        pages=pages))
+        else:                                  # 어느 실험인지 모르면 무효(다시 묻는다)
+            got = check_answer(a, experiment_id=peid, phase=phase, catalog=catalog, pages=pages)
+            answers.append(got.model_copy(update={"valid": False, "invalid_reason": "LEVEL_MISMATCH"}))
     return records, answers
 
 

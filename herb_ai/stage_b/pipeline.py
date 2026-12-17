@@ -22,7 +22,9 @@ from herb_ai.domain.round0 import (
 )
 from herb_ai.feasibility.assess import CultivarBaseline, assess_stage2
 from herb_ai.stage_a.pipeline import StageA, StageError, _dump, table_from_json
-from herb_ai.stage_b.analysis import baseline_report, completeness, map_compounds, validate_measurements
+from herb_ai.stage_b.analysis import (
+    baseline_report, completeness, map_compounds, target_row_gaps, validate_measurements,
+)
 from herb_ai.stage_b.design import DesignError, controller_config, make_plan
 from herb_ai.stage_b.monitor import Monitor, propose_correction
 
@@ -89,9 +91,20 @@ class StageB(StageA):
             plan = make_plan("PLAN-R0-001", self.form, inp)
         except DesignError as e:
             raise StageError(f"0차수 계획을 만들 수 없다: {e}") from None
+        lab = None
+        if self.run_dir == "":                 # 0차수(C 작기 범위는 이미 1차수 설계를 통과했다)
+            lab = self._lab_testable(table_from_json(self._approved_db()["evidence_table"]), inp)
+            if lab["checked"] and not lab["testable"]:
+                # 2026-12-17 실제 운영 사례: 0차수 재배·잠금·3차 판정을 마친 뒤 1차수 설계에서야 막혔다
+                self.audit.append("ROUND0_PLAN_REFUSED", "DETERMINISTIC", not_testable=lab["not_testable"])
+                raise StageError("0차수 계획을 만들지 않는다: 1차수로 시험할 수 있는 요인이 없어 0차수 재배 뒤 1차수 "
+                                 f"설계에서 막힌다. 요인별 사유: {lab['not_testable']}. {lab['note']}")
         self._write(self._r("round0_plan.json"), plan)
         self.audit.append("ROUND0_PLAN", "DETERMINISTIC", hash=content_hash(plan))
-        return self._sheet("DESIGN", 1, None, {"plan": _dump(plan), "design_trace": plan.design_trace})
+        summary = {"plan": _dump(plan), "design_trace": plan.design_trace}
+        if lab is not None:
+            summary["lab_testable_factors"] = lab
+        return self._sheet("DESIGN", 1, None, summary)
 
     @property
     def plan(self) -> Round0Plan:
@@ -255,9 +268,12 @@ class StageB(StageA):
         comp = completeness(self.plan, h, g, excluded)
         comp["mapped_samples"] = len({r.sample_id for r in g if r.plant_id not in excluded
                                       and r.sample_id not in excluded and r.compound_raw in mapping})
+        gaps = target_row_gaps(self.plan, g, mapping, excluded,
+                               [c.compound_id for c in self.form.target_aroma.compounds])
         return {"version": version, "design_review_id": design.review_id, "revision": edits["revision"],
                 "data_hash": content_hash({"h": _dump(h), "g": _dump(g)}), "origin": edits.get("origin"),
                 "completeness": comp, "compound_mapping": mapping, "unmapped_names": unknown,
+                "target_row_gaps": gaps,
                 "exclusions": edits["exclusions"], "operation_events": self._cult()["events"]}
 
     def lock_data(self) -> Path:
@@ -269,7 +285,9 @@ class StageB(StageA):
         bundle = self._lock_bundle(n)
         self._write(self._r("data/lock_bundle.json"), bundle)
         return self._sheet("DATA_LOCK", n, bundle, {
-            **bundle, "note": "unmapped_names(미등록 성분명)는 격리되어 분석에서 빠진다. 매핑하려면 "
+            **bundle, "note": "target_row_gaps(목표 성분 행이 하나도 없는 선반)가 있으면 그 성분은 미검출로 처리된다. "
+                              "실제 미검출이면 reason에 그렇게 적고 승인하고, 이름 매핑이 빠졌으면 compound_mappings로 "
+                              "고친다. unmapped_names(미등록 성분명)는 격리되어 분석에서 빠진다. 매핑하려면 "
                               "edits.compound_mappings에 {원래 이름: 성분 ID}를 쓴다. 시료·식물을 빼려면 "
                               "edits.exclusions에 {ID: 사유}를 쓴다"},
             edits_template={"compound_mappings": [{"raw": "", "compound_id": "", "reason": ""}],
@@ -309,7 +327,9 @@ class StageB(StageA):
         self.audit.append("BASELINE_REPORT", "DETERMINISTIC", hash=content_hash(report))
 
         table = table_from_json(db["evidence_table"])
-        feas = assess_stage2("FEA3-001", self.form, self._measured_baseline(report), table, self.catalog, stage=3)
+        lab = self._lab_testable(table, self.plan)
+        feas = assess_stage2("FEA3-001", self.form, self._measured_baseline(report), table, self.catalog, stage=3,
+                             lab_factors=set(lab["testable"]) if lab["checked"] else None)
         self._write("feasibility_3.json", [feas])
         self.audit.append("FEASIBILITY_3", "DETERMINISTIC", verdict=feas.verdict)
 
@@ -322,7 +342,7 @@ class StageB(StageA):
         return self._sheet("TARGET", 3, self._target3_artifact(), {
             "purpose_form": _dump(self.form), "baseline_report": _dump(report),
             "feasibility_2": self._read("feasibility_2.json"), "feasibility_3": _dump([feas]),
-            "interpretation": self._read("interpretation.json"),
+            "lab_testable_factors": lab, "interpretation": self._read("interpretation.json"),
             "how_to_decide": "cultivar_decision에 CONFIRM(이 품종으로 진행) / ADJUST_TARGET(목표 조정) / "
                              "STOP(중단)을 쓴다. 판정이 어려움·근거 부족인데 CONFIRM이면 override_feasibility와 "
                              "사유가 필요하다"})
@@ -408,6 +428,12 @@ class StageB(StageA):
             comp = self._read(self._r("data/lock_bundle.json"))["completeness"]
             if sheet["decision"] == "APPROVED" and not comp["mapped_samples"]:
                 raise StageError("분석 가능한 시료가 없다. 성분명 매핑과 제외 대상을 확인한다")
+            gaps = self._read(self._r("data/lock_bundle.json")).get("target_row_gaps") or []
+            if (sheet["decision"] in ("APPROVED", "APPROVED_WITH_EDITS") and gaps
+                    and not any((sheet.get("edits") or {}).values())
+                    and not (sheet.get("reason") or "").strip()):
+                raise StageError(f"목표 성분 행이 하나도 없는 선반이 있다: {gaps}. 실제 미검출이면 reason에 적고 승인하고, "
+                                 "이름 매핑이 빠졌으면 edits.compound_mappings로 고친다")
             edits = sheet.get("edits") or {}
             if set(edits) - {"compound_mappings", "exclusions"}:
                 raise StageError("잠금 수정 항목을 확인한다")

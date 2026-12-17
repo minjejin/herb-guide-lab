@@ -158,12 +158,16 @@ def _clr(values: dict[str, float]) -> dict[str, float]:
 
 
 def movable_shifts(compounds: list[str], chemotype: str, table: EvidenceTable, catalog: CriteriaCatalog,
-                   trace: list[str]) -> dict[str, tuple[float, float, list[str]]]:
-    """성분별 (최대 음 이동, 최대 양 이동, 근거 묶음 ID) - log 공간, 할인 가중치 적용, 상한 적용."""
+                   trace: list[str], lab_factors: set[str] | None = None
+                   ) -> dict[str, tuple[float, float, list[str]]]:
+    """성분별 (최대 음 이동, 최대 양 이동, 근거 묶음 ID) - log 공간, 할인 가중치 적용, 상한 적용.
+    lab_factors가 있으면 그 요인(연구실에서 1차수로 시험할 수 있는 요인)의 묶음만 쓴다(2026-12-17: 조절할 수 없는
+    요인의 근거로 '도달 가능'이 나오던 문제)."""
     f = catalog.rules.feasibility
     usable = set(f.usable_certainty)
     cap = math.log(f.cap_log_ratio)
     out = {}
+    skipped: set[str] = set()
     for comp in compounds:
         per_factor: dict[str, list[float]] = defaultdict(list)
         ids = []
@@ -171,6 +175,9 @@ def movable_shifts(compounds: list[str], chemotype: str, table: EvidenceTable, c
             if b.outcome.split("@")[0] != comp or b.pooled_lnrr is None or b.certainty.value not in usable:
                 continue
             if chemotype != "UNCLEAR" and b.chemotype not in (chemotype, "-"):
+                continue
+            if lab_factors is not None and b.factor not in lab_factors:
+                skipped.add(b.factor)
                 continue
             tw = [table.assessments[e].transfer_weight for e in b.experiment_ids]
             per_factor[b.factor].append(b.pooled_lnrr * (sum(tw) / len(tw)))
@@ -181,6 +188,8 @@ def movable_shifts(compounds: list[str], chemotype: str, table: EvidenceTable, c
         down = max(-cap, sum(min(0.0, min(v)) for v in per_factor.values()))
         out[comp] = (down, up, ids)
         trace.append(f"{comp}: 이동 폭 log({math.exp(down):.2f}~{math.exp(up):.2f}배), 근거 {', '.join(ids)}")
+    if skipped:
+        trace.append(f"연구실에서 1차수로 시험할 수 없는 요인의 묶음은 이동 폭에서 뺐다: {', '.join(sorted(skipped))}")
     return out
 
 
@@ -207,7 +216,8 @@ def _mean_shift(gaps: dict[str, float], shifts: dict[str, tuple[float, float, li
 
 
 def assess_stage2(assessment_id: str, form: PurposeForm, base: CultivarBaseline, table: EvidenceTable,
-                  catalog: CriteriaCatalog, stage: int = 2) -> FeasibilityAssessment:
+                  catalog: CriteriaCatalog, stage: int = 2, lab_factors: set[str] | None = None
+                  ) -> FeasibilityAssessment:
     """2차(문헌 기준 향)와 3차(0차수 실측 기준 향) 판정. 규칙은 같고 품종 기준 향만 다르다."""
     f = catalog.rules.feasibility
     label = "2차 판정(문헌 기반)" if stage == 2 else "3차 판정(0차수 실측 기반)"
@@ -228,7 +238,8 @@ def assess_stage2(assessment_id: str, form: PurposeForm, base: CultivarBaseline,
             known[cf.compound_id] = lod_sub
             trace.append(f"{cf.compound_id}: 미검출 → 검출 한계×{f.lod_replacement_factor}(예시)로 대체")
     target = {cf.compound_id: max(cf.target.value, lod_sub) for cf in per if cf.compound_id in known}
-    shifts = movable_shifts(list(known), base.chemotype, table, catalog, trace) if len(known) >= 2 else {}
+    shifts = (movable_shifts(list(known), base.chemotype, table, catalog, trace, lab_factors)
+              if len(known) >= 2 else {})
     if len(known) >= 2:
         cb, ct = _clr(known), _clr(target)
         gaps = {c: ct[c] - cb[c] for c in known}

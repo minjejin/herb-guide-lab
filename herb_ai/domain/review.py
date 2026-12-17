@@ -26,6 +26,9 @@ E 단계(확인 재배와 마무리, docs/decisions/stage_e_paired.md):
 - DESIGN 버전 K+1·DATA_LOCK·INTERPRETATION 버전 K: D가 FINALIZE한 차수 K 번호를 그대로 쓴다(확인 재배 작기 하나)
 - GUIDE_RELEASE 버전 1: 생장 가이드 발행 또는 보고서만 발행. 명세 12종 안의 종류다. 연구원 선택은
   `meta_option`(RELEASE / REPORT_ONLY)으로 받는다. 연구원은 Python 판정을 낮추기만 할 수 있다
+- [결정 E1-b] 연구원 확정(2026-12-14): E 판정이 보류(HELD)면 GUIDE_RELEASE vi에서 REGROW(같은 구성으로 E 작기를 하나 더
+  기른다, 사유 필수)도 고를 수 있다. 그러면 i+1번째 E 작기가 DESIGN v(K+i+1)·DATA_LOCK·INTERPRETATION v(K+i)·
+  GUIDE_RELEASE v(i+1)를 다시 거치고, 판정은 E 작기들을 합쳐 한다
 """
 from __future__ import annotations
 
@@ -37,10 +40,15 @@ ReviewKind = Literal["REQUIREMENTS", "TARGET", "SCREENING", "EVIDENCE_TABLE",
                      "DESIGN", "OPERATION_EVENT", "DATA_LOCK", "INTERPRETATION", "NEXT_ROUND", "GUIDE_RELEASE"]
 Decision = Literal["APPROVED", "APPROVED_WITH_EDITS", "REJECTED"]
 NextRoundOption = Literal["FINALIZE", "CONTINUE", "CONFIRM_ROUND", "STOP", "ADJUST_TARGET"]   # D 정지 평가 권고
-MetaOption = Literal["FINALIZE", "CONTINUE", "CONFIRM_ROUND", "STOP", "ADJUST_TARGET", "RELEASE", "REPORT_ONLY"]
+MetaOption = Literal["FINALIZE", "CONTINUE", "CONFIRM_ROUND", "STOP", "ADJUST_TARGET", "RELEASE", "REPORT_ONLY",
+                     "REGROW"]
 META_OPTIONS: tuple[str, ...] = ("FINALIZE", "CONTINUE", "CONFIRM_ROUND", "STOP", "ADJUST_TARGET")   # NEXT_ROUND
 # E 단계 GUIDE_RELEASE 선택. RELEASE = 생장 가이드 발행(Python 판정이 E_CONFIRMED일 때만), REPORT_ONLY = 보고서만
 RELEASE_OPTIONS: tuple[str, ...] = ("RELEASE", "REPORT_ONLY")
+# [결정 E1-b] 연구원 확정(2026-12-14): 판정 보류(HELD) 뒤 같은 구성으로 E 작기를 하나 더 기른다(GUIDE_RELEASE 선택).
+# 허용 조건(HELD, regrow_on_hold RESEARCHER_CHOICE, E 단계가 끝나지 않음, 작기 상한)은 E 검수 훅이 검사한다
+REGROW_OPTION = "REGROW"
+GUIDE_RELEASE_OPTIONS: tuple[str, ...] = (*RELEASE_OPTIONS, REGROW_OPTION)
 
 # D 단계 다음 행동 필드. 기본값이면 저장할 때 빼서 A·B·C 검수 기록의 직렬화(근거 DB에 넣는 승인 사본 포함)를
 # 바이트 단위로 그대로 둔다. 기존 reviews.json은 이 키가 없어도 기본값으로 읽힌다.

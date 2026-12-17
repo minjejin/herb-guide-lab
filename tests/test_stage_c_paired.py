@@ -111,6 +111,18 @@ def test_room_factor_passes_only_when_trays_are_in_different_rooms():
     assert any("서로 다른 방" in t for t in temp.trace)
 
 
+def test_light_levels_in_another_unit_are_not_read_as_ppfd():
+    """누락·늦은 발견 점검(2026-12-17): 단위 힌트(umol m-2 s-1)와 다른 단위(DLI)의 문헌 수준은 쓰지 않는다."""
+    t = _table()
+    dli = EvidenceTable(assessments=t.assessments, bundles=t.bundles, cells=[
+        c.model_copy(update={"level_unit": "mol m-2 d-1"}) if c.factor == "LIGHT_INTENSITY" else c for c in t.cells])
+    ok, _ = select_conditions(_cands(), t, CAT, TEMPLATE_FORM, SP, None, PAIRED, shelf_rooms=SPLIT)
+    conds, rejected = select_conditions(_cands(), dli, CAT, TEMPLATE_FORM, SP, None, PAIRED, shelf_rooms=SPLIT)
+    assert "LIGHT_INTENSITY" in [c.factor_code for c in ok]
+    assert "LIGHT_INTENSITY" not in [c.factor_code for c in conds]
+    assert "단위 힌트와 다른 단위" in _reason(rejected, "LIGHT_INTENSITY")
+
+
 def test_co2_and_humidity_have_no_lab_range_yet():
     """목적 양식 템플릿에는 공기 온도 범위만 있다. 이산화탄소·습도의 연구실 조절 범위는 연구원이 정해 줄 값이라
     추측하지 않는다. 그래서 두 요인은 범위가 없다는 이유로 거부된다(보고서에 남긴다)."""
@@ -162,6 +174,15 @@ def test_judgment_rules_unchanged():
     assert judge(None, sig, 0.4, 0.5)[0] == "NEGATIVE"
     assert judge(None, flat, 0.8, 0.5)[0] == "UNDETERMINED"
     assert judge("시료 부족", sig, 0.8, 0.5)[0] == "UNDETERMINED"
+    # 누락·늦은 발견 점검(2026-12-17): 바람직도를 못 냈으면 NEGATIVE가 아니라 UNDETERMINED다
+    assert judge(None, sig, None, 0.5)[0] == "UNDETERMINED"
+
+
+def test_unit_key_matches_spellings_of_the_same_unit_only():
+    from herb_ai.stage_c.select import unit_key
+    assert unit_key("µmol m⁻² s⁻¹") == unit_key("umol/m2/s") == unit_key("μmol·m-2·s-1 (PPFD)") == "umolm-2s-1"
+    assert unit_key("mol m-2 d-1") == unit_key("mol/m2/day") != unit_key("umol m-2 s-1")
+    assert unit_key(None) is None and unit_key("") is None
 
 
 def _plant(pid, run, shelf, arm, fw):
@@ -189,6 +210,12 @@ def test_pooled_control_composition_is_reported_and_used():
     assert res.fresh_weight_treatment == pytest.approx((12 * 13 * 14) ** (1 / 3))
     assert res.control_sources == sources
     assert not any("보정" in t or "경고" in t for t in res.judgment_trace)
+    # 처리 트레이 GC-MS 시료가 다 빠지면 합친 기준 자료가 많아도 보류한다(2026-12-17 점검)
+    held = analyze_paired_condition("C1", treat, ctl, sources, design,
+                                    EvidenceTable(assessments={}, cells=[], bundles=[]),
+                                    PurposeForm.model_validate(F.FORM), PAIRED, planned_samples=0, lod_sub=0.0,
+                                    planned_treat=3)
+    assert held.judgment == "UNDETERMINED" and any("처리 트레이 GC-MS 시료 0/3" in t for t in held.judgment_trace)
 
 
 # ------------------------------------------------------------------ 두 방(독립 공간)과 감시

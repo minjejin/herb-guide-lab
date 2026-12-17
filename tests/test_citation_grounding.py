@@ -104,3 +104,84 @@ def test_retry_keeps_valid_items_and_unresolved_failures():
     _, answers, _ = extract_publication("k", PAGES, CAT, MockLLMClient({("extract", "k"): [first, retry]}))
     assert [(a.item.level, a.value, a.valid) for a in answers] == [
         ("1", .80, True), ("2", .80, True), ("3", .80, False)]
+
+
+# ------------------------------------------------------------------ 빠진 근거 칸 답(2026-12-17 실제 운영 누락 사례)
+# 한 논문의 처리 수준(V9)·결과(Y1/Y4) 답이 통째로 비어 근거 칸 0개가 조용히 되던 문제. 그 질문만 한 번 다시 묻는다.
+
+def _v9(level, role="TREATMENT", quote="22 °C"):
+    return dict(question_id="V9", value=float(level), unit="°C", quote=f"grown at {quote}", location="p.1",
+                item=dict(factor="TEMPERATURE", level=level, role=role))
+
+
+def _y1(level, role, value, quote):
+    return dict(question_id="Y1", value=value, quote=quote, location="p.2",
+                item=dict(factor="TEMPERATURE", level=level, role=role, outcome="linalool"))
+
+
+S5_TREAT = {"question_id": "S5", "answer": "TREATMENT", "quote": "Plants were grown at 22 °C.", "location": "p.1"}
+PARTIAL = {"question_id": "S8", "answer": "POT_SOIL", "quote": "Plants were grown at 22 °C.", "location": "p.1"}
+
+
+def _payload_of(client_user: str) -> dict:
+    import json as _j
+    s = client_user[client_user.index("<data>") + 6:client_user.rindex("</data>")]
+    return _j.loads(s)
+
+
+class _Spy(MockLLMClient):
+    def structured(self, **kw):
+        self.users = getattr(self, "users", []) + [kw["user"]]
+        return super().structured(**kw)
+
+
+def test_missing_cell_answers_are_asked_again_and_filled():
+    first = {"publication_answers": [S5_TREAT], "experiments": [{"label": "E1", "answers": [PARTIAL]}]}
+    retry = {"publication_answers": [], "experiments": [{"label": "E1", "answers": [
+        _v9("22"), _y1("22", "TREATMENT", .80, "Linalool 0.80")]}]}
+    client = _Spy({("extract", "k"): [first, retry]})
+    recs, ans, provs = extract_publication("k", PAGES, CAT, client)
+    assert len(provs) == 2
+    asked = _payload_of(client.users[1])["retry"]["missing"]["experiments"]
+    assert asked == [{"label": "E1", "question_ids": ["V9", "Y1", "Y2", "Y3", "Y4"]}]
+    got = {(a.question_id, a.valid) for a in ans if a.experiment_id == recs[0].experiment_id}
+    assert ("V9", True) in got and ("Y1", True) in got and ("S8", True) in got
+
+
+def test_complete_or_non_treatment_paper_is_not_asked_again():
+    done = {"publication_answers": [S5_TREAT], "experiments": [{"label": "E1", "answers": [
+        _v9("22"), _y1("22", "TREATMENT", .80, "Linalool 0.80")]}]}
+    client = MockLLMClient({("extract", "k"): [done]})
+    extract_publication("k", PAGES, CAT, client)
+    assert len(client.calls) == 1
+    obs = {"publication_answers": [dict(S5_TREAT, answer="OBSERVATIONAL")],
+           "experiments": [{"label": "E1", "answers": [PARTIAL]}]}
+    client = MockLLMClient({("extract", "k"): [obs]})
+    extract_publication("k", PAGES, CAT, client)
+    assert len(client.calls) == 1                       # 처리 실험이 아니면 근거 칸 답을 요구하지 않는다
+
+
+def test_publication_level_cell_answers_move_to_the_single_experiment_or_are_asked_again():
+    one = {"publication_answers": [S5_TREAT, _v9("22"), _y1("22", "TREATMENT", .80, "Linalool 0.80")],
+           "experiments": [{"label": "E1", "answers": [PARTIAL]}]}
+    client = MockLLMClient({("extract", "k"): [one]})
+    recs, ans, _ = extract_publication("k", PAGES, CAT, client)
+    assert len(client.calls) == 1
+    assert {a.question_id for a in ans if a.experiment_id == recs[0].experiment_id} >= {"V9", "Y1"}
+    two = {"publication_answers": [S5_TREAT, _v9("22")],
+           "experiments": [{"label": "E1", "answers": [PARTIAL]}, {"label": "E2", "answers": [PARTIAL]}]}
+    client = _Spy({("extract", "k"): [two, two]})
+    _, ans, _ = extract_publication("k", PAGES, CAT, client)
+    lm = [a for a in ans if a.question_id == "V9"]
+    assert len(lm) == 1 and not lm[0].valid and lm[0].invalid_reason == "LEVEL_MISMATCH"
+    assert _payload_of(client.users[1])["retry"]["failed"][0]["reason"] == "LEVEL_MISMATCH"
+
+
+def test_treatment_paper_without_experiments_is_asked_again():
+    empty = {"publication_answers": [S5_TREAT], "experiments": []}
+    retry = {"publication_answers": [], "experiments": [{"label": "E1", "answers": [
+        _v9("22"), _y1("22", "TREATMENT", .80, "Linalool 0.80")]}]}
+    client = _Spy({("extract", "k"): [empty, retry]})
+    recs, ans, _ = extract_publication("k", PAGES, CAT, client)
+    assert "no_experiments" in _payload_of(client.users[1])["retry"]
+    assert [r.label for r in recs] == ["E1"] and any(a.question_id == "V9" and a.valid for a in ans)

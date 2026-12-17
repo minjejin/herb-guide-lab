@@ -259,6 +259,75 @@ def _level_value(level: str | None) -> float | None:
         return None
 
 
+# 근거 칸을 만드는 실험 단위 답(build_cells). 묶음마다 질문 하나 이상에 유효한 답이 있어야 칸이 생긴다.
+# 처리 수준(V9)과 결과(Y1 평균 또는 Y4 방향). Y2·Y3은 Y1에 딸린 분산·반복 수다.
+CELL_ANSWER_GROUPS = (("V9",), ("Y1", "Y4"))
+CELL_COMPANIONS = {"Y1": ("Y2", "Y3")}
+CELL_QUESTIONS = frozenset({"V9", "Y1", "Y2", "Y3", "Y4"})
+
+
+def treatment_or_unclear(answers: list[CriterionAnswer], pub_key: str) -> bool:
+    """논문 연구 유형(S5)이 처리 실험이거나 답이 없거나 불명확하면 참(근거 칸이 있어야 하는 논문)."""
+    s5 = [a for a in answers if a.experiment_id == publication_experiment_id(pub_key) and a.question_id == "S5"
+          and a.valid]
+    return not s5 or s5[0].answer in ("TREATMENT", "UNCLEAR")
+
+
+def missing_cell_answers(records: list[ExperimentRecord], answers: list[CriterionAnswer]) -> dict[str, list[str]]:
+    """실험 ID → 유효한 답이 하나도 없는 근거 칸 질문 묶음(CELL_ANSWER_GROUPS)의 질문 ID 목록."""
+    have = {(a.experiment_id, a.question_id) for a in answers if a.valid}
+    out = {}
+    for r in records:
+        miss = [q for g in CELL_ANSWER_GROUPS if not any((r.experiment_id, x) in have for x in g) for q in g]
+        if miss:
+            out[r.experiment_id] = miss
+    return out
+
+
+def cell_gaps(records: list[ExperimentRecord], answers: list[CriterionAnswer], table: "EvidenceTable",
+              included: list[str], catalog: CriteriaCatalog) -> list[dict]:
+    """포함 논문인데 근거 칸이 없는 곳(검수지에 보인다, 2026-12-17 실제 운영 누락 사례). 결정론.
+    - 실험을 하나도 추출하지 못한 처리 실험 논문
+    - 제외되지 않은 실험인데 근거 칸이 0개(빠진 답 또는 대조구 행 없음)
+    - 선별(S6)에서 조작 요인으로 답했는데 그 논문에 그 요인 근거 칸이 없음"""
+    idx = AnswerIndex(answers)
+    out = []
+    by_pub = defaultdict(list)
+    for r in records:
+        by_pub[r.publication_key].append(r)
+    with_cells = defaultdict(set)
+    for c in table.cells:
+        with_cells[c.experiment_id].add(c.factor)
+    for pk in included:
+        if not treatment_or_unclear(answers, pk):
+            continue
+        recs = by_pub.get(pk, [])
+        if not recs:
+            out.append({"publication_key": pk, "experiment_id": None, "kind": "NO_EXPERIMENTS",
+                        "reason": "처리 실험 논문인데 추출한 실험이 없다"})
+            continue
+        miss = missing_cell_answers(recs, answers)
+        for r in recs:
+            if r.experiment_id in table.excluded_experiments or with_cells.get(r.experiment_id):
+                continue
+            if r.experiment_id in miss:
+                why = f"답 없음: {', '.join(miss[r.experiment_id])}"
+            elif not any((a.item and (a.item.role or '').upper() == "CONTROL")
+                         for a in idx.all(r.experiment_id, "Y1")) and not idx.all(r.experiment_id, "Y4"):
+                why = "Y1에 대조구(role CONTROL) 행이 없고 Y4도 없다"
+            else:
+                why = "Y1·Y4 답에 요인(item.factor)·결과(item.outcome)가 빠졌거나 대조구와 짝이 맞지 않는다"
+            out.append({"publication_key": pk, "experiment_id": r.experiment_id, "label": r.label,
+                        "kind": "NO_CELLS", "reason": why})
+        found = set().union(*(with_cells.get(r.experiment_id, set()) for r in recs))
+        for a in idx.all(publication_experiment_id(pk), "S6"):
+            if a.answer and a.answer in catalog.terms.get("factors", []) and a.answer not in found:
+                out.append({"publication_key": pk, "experiment_id": None, "factor": a.answer,
+                            "kind": "SCREENED_FACTOR_WITHOUT_CELLS",
+                            "reason": f"선별(S6)에서 조작 요인 {a.answer}로 답했는데 이 논문에 그 요인 근거 칸이 없다"})
+    return out
+
+
 def build_cells(rec: ExperimentRecord, idx: AnswerIndex, catalog: CriteriaCatalog,
                 start_no: int = 1) -> list[EvidenceCell]:
     eid, pub = rec.experiment_id, rec.publication_key

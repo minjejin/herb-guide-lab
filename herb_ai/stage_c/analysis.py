@@ -136,7 +136,9 @@ def judge(hold: str | None, effects: list[EffectEstimate], Dt, Dc) -> tuple[str,
         judgment = "UNDETERMINED"; trace.append(hold)
     elif not sig:
         judgment = "UNDETERMINED"; trace.append("신뢰구간이 0을 포함하지 않는 핵심 효과가 없음")
-    elif Dt is not None and Dc is not None and Dt > Dc:
+    elif Dt is None or Dc is None:           # 바람직도를 못 냈으면(예: 처리 시료 없음) 판정하지 않는다(2026-12-17 점검)
+        judgment = "UNDETERMINED"; trace.append(f"유의한 효과 {[e.outcome for e in sig]}, 바람직도를 계산할 수 없음")
+    elif Dt > Dc:
         judgment = "POSITIVE"; trace.append(f"유의한 효과 {[e.outcome for e in sig]}, 바람직도 {Dt:.3f} > 대조군 {Dc:.3f}")
     else:
         judgment = "NEGATIVE"; trace.append(f"유의한 효과 {[e.outcome for e in sig]}, 바람직도가 대조군보다 높지 않음")
@@ -145,8 +147,8 @@ def judge(hold: str | None, effects: list[EffectEstimate], Dt, Dc) -> tuple[str,
 
 def analyze_paired_condition(cond_id: str, treat_rows: list[dict], control_rows: list[dict],
                              control_sources: list[str], design: Round1Design, table: EvidenceTable,
-                             form: PurposeForm, inp: Round1Input, planned_samples: int, lod_sub: float
-                             ) -> ConditionResult:
+                             form: PurposeForm, inp: Round1Input, planned_samples: int, lod_sub: float,
+                             planned_treat: int | None = None) -> ConditionResult:
     """PAIRED_SCREEN: 조건의 처리 트레이 식물 대 합친 기준 자료(control_rows)의 두 집단 비교.
     treat_rows·control_rows: {"fw", "rel", "detected", ...}. 기준 자료 출처는 control_sources에 남긴다."""
     cond = next(c for c in design.conditions if c.condition_id == cond_id)
@@ -157,6 +159,11 @@ def analyze_paired_condition(cond_id: str, treat_rows: list[dict], control_rows:
     hold = None
     if sampled_n < MIN_SAMPLE_SHARE * planned_samples:
         hold = f"GC-MS 시료 {sampled_n}/{planned_samples}(< {int(MIN_SAMPLE_SHARE * 100)}%, 예시) → 판단 보류"
+    treat_n = sum(1 for r in treat_rows if r["rel"])
+    if hold is None and planned_treat and treat_n < MIN_SAMPLE_SHARE * planned_treat:
+        # 합친 기준 자료가 많으면 처리 트레이 시료가 다 빠져도 합계 비율로는 걸리지 않는다(2026-12-17 점검)
+        hold = (f"처리 트레이 GC-MS 시료 {treat_n}/{planned_treat}(< {int(MIN_SAMPLE_SHARE * 100)}%, 예시) "
+                "→ 판단 보류")
     for o in list(targets) + ["FRESH_WEIGHT"]:
         d, ci, nt, nc, df = fit_two_group(outcome_values(treat_rows, o, lod_sub),
                                           outcome_values(control_rows, o, lod_sub))

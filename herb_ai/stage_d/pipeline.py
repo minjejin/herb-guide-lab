@@ -241,8 +241,7 @@ class DRunScope(_RelockMixin, RunScope):
         if origin != "IMPORT_MEASUREMENTS" and not self.parent._started_runs_d(k):
             # 납기 조건은 재배를 시작하는 때(설정 내보내기·가상 시설 시작)만 다시 검사한다. 측정 자료 등록은 이미 기른
             # 작기의 자료라, 그 사이 날짜가 지나 납기 조건을 넘었다고 자료를 받지 않으면 기른 작기를 잃는다(재확인 2026-12-12)
-            nr = self.parent._require("NEXT_ROUND", k)
-            problem = self.parent._deadline_problem(k, nr.meta_option)
+            problem = self.parent._round_deadline_problem(k)
             if problem:
                 raise StageError(problem)
         mark = {"started_at": now, "design_review_id": design_rec.review_id, "start_origin": origin}
@@ -614,7 +613,7 @@ class StageD(ComboFlowMixin, StageC):
         arms = {a.arm_id: a for a in design.arms}
         reg = self._reg_map()
         base_sp = self._base_setpoints()
-        space = self._proposal(k).search_space if self._paired() else self._space()
+        space = self._round_space(k)
         shelf_sp, label = {}, []
         for shelf, arm_id in drun.shelf_arms.items():
             arm = arms[arm_id]
@@ -1610,6 +1609,16 @@ class StageD(ComboFlowMixin, StageC):
             raise StageError(f"NEXT_ROUND v{k} 승인 기록의 선택({nr.meta_option}, {nr.meta_target})이 정지 평가와 "
                              f"맞지 않는다: {e}") from None
 
+    def _round_deadline_problem(self, k: int) -> str | None:
+        """k차수 작기를 열 때(설계 승인·첫 작기 시작)의 납기 조건: 그 차수를 연 NEXT_ROUND v(k) 선택으로 다시 검사한다.
+        E 단계가 다시 기르기([결정 E1-b])로 연 E 작기 차수는 NEXT_ROUND가 없어 E 단계가 덮어쓴다."""
+        nr = self._require("NEXT_ROUND", k)
+        return self._deadline_problem(k, nr.meta_option)
+
+    def _round_space(self, k: int):
+        """k차수 작기 계획의 하드 필터 재검사에 쓰는 탐색 공간. E 단계가 다시 기르기로 연 E 작기 차수는 덮어쓴다."""
+        return self._proposal(k).search_space if self._paired() else self._space()
+
     def _deadline_problem(self, k: int, option: str | None) -> str | None:
         """다음 차수의 시료 상한과 오늘 기준 납기 조건을 다시 검사한다(3.5·8.6절)."""
         if self._paired():
@@ -1929,8 +1938,7 @@ class StageD(ComboFlowMixin, StageC):
             if any(edits.get(x) for x in edits):
                 raise StageError("DESIGN에는 수정 항목이 없다. 고칠 것이 있으면 거부하고 NEXT_ROUND를 다시 연다")
             if decision != "REJECTED":
-                nr = self._require("NEXT_ROUND", version - 1)
-                problem = self._deadline_problem(version - 1, nr.meta_option)
+                problem = self._round_deadline_problem(version - 1)
                 if problem:
                     raise StageError(problem)
                 self._precheck_ledger(version - 1)

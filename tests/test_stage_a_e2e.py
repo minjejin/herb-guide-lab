@@ -282,10 +282,44 @@ def test_missing_dispersion_keeps_numeric_effect(stage):
     assert cell["quote_status"] == "VERIFIED"
 
 
+def test_cell_gaps_show_on_the_evidence_sheet(stage):
+    """2026-12-17 실제 운영 누락 사례: 포함 논문의 근거 칸 답(V9·Y1·Y4)이 빠지면 다시 물은 뒤에도 검수지에 드러난다."""
+    s = json.loads(run_to_evidence(stage).read_text(encoding="utf-8"))
+    assert s["summary"]["cell_gaps"] == []                              # 가짜 논문은 답이 다 있다
+    reg = F.registry()
+    key = stage.included()[0]
+    import copy
+    d = copy.deepcopy(reg[("extract", key)])
+    for e in d["experiments"]:
+        e["answers"] = [a for a in e["answers"] if a["question_id"] not in ("V9", "Y1", "Y2", "Y3", "Y4")]
+    reg[("extract", key)] = d
+    stage.client = MockLLMClient(reg)
+    s = json.loads(stage.extract().read_text(encoding="utf-8"))
+    assert stage.client.calls.count(("extract", key)) == 2             # 빠진 답을 한 번 다시 물었다
+    gaps = [g for g in s["summary"]["cell_gaps"] if g["publication_key"] == key]
+    kinds = {g["kind"] for g in gaps}
+    assert "NO_CELLS" in kinds and all("V9" in g["reason"] for g in gaps if g["kind"] == "NO_CELLS")
+    # 선별(S6)에서 조작 요인으로 답한 요인에 근거 칸이 없으면 따로 드러난다(모의 선별은 S6을 내지 않아 직접 만든다)
+    from herb_ai.domain.literature import CriterionAnswer, ExperimentRecord
+    from herb_ai.knowledge.criteria import cell_gaps
+    from herb_ai.stage_a.pipeline import table_from_json
+    ext = _load(stage, "extraction.json")
+    s6 = CriterionAnswer(experiment_id=f"{key}#P", question_id="S6", answer="PHOTOPERIOD", quote="q",
+                         catalog_version=stage.catalog.version)
+    got = cell_gaps([ExperimentRecord.model_validate(r) for r in ext["records"]],
+                    [CriterionAnswer.model_validate(a) for a in ext["answers"]] + [s6],
+                    table_from_json(_load(stage, "evidence_table.json")), stage.included(), stage.catalog)
+    assert {"publication_key": key, "experiment_id": None, "factor": "PHOTOPERIOD",
+            "kind": "SCREENED_FACTOR_WITHOUT_CELLS",
+            "reason": "선별(S6)에서 조작 요인 PHOTOPERIOD로 답했는데 이 논문에 그 요인 근거 칸이 없다"} in got
+
+
 def test_empty_extraction_never_authorizes_deletion(stage):
     stage.client = MockLLMClient()
     _approved_db(stage)
     assert not _load(stage, "evidence_db.json")["answers"]
+    gaps = json.loads(stage.sheet_path("EVIDENCE_TABLE", 1).read_text(encoding="utf-8"))["summary"]["cell_gaps"]
+    assert {g["publication_key"] for g in gaps if g["kind"] == "NO_EXPERIMENTS"} == set(stage.included())
     assert stage.purge_sources() == []
     assert all(stage.corpus.get(k) for k in F.PUBLICATIONS)
 

@@ -41,6 +41,21 @@ def _num(level: str | None) -> float | None:
     return float(m.group(0).replace(",", ".")) if m else None
 
 
+_SUP = str.maketrans({"⁻": "-", "¹": "1", "²": "2", "³": "3", "µ": "u", "μ": "u"})
+
+
+def unit_key(unit: str | None) -> str | None:
+    """단위 비교용 정규형: 괄호 설명·공백·곱 기호를 빼고 위첨자와 /m2·/s·/d를 지수 표기로 바꾼다.
+    shortcut: 같은 양의 다른 단위(예: dS/m와 mS/cm)는 같다고 보지 않는다. 그런 요인은 힌트를 두지 않는다."""
+    if not unit:
+        return None
+    u = re.sub(r"\(.*?\)", "", unit).translate(_SUP).lower()
+    u = re.sub(r"[\s·*.]", "", u)
+    for a, b in (("/m2", "m-2"), ("/s", "s-1"), ("/day", "d-1"), ("/d", "d-1")):
+        u = u.replace(a, b)
+    return u or None
+
+
 def lab_range(form: PurposeForm, setpoint_key: str):
     """목적 양식의 연구실 조절 범위. 범위 이름이 설정값 이름과 같아도 받는다(B 단계 설계 검사와 같은 규칙)."""
     for r in form.lab_control_ranges:
@@ -128,12 +143,29 @@ def select_conditions(candidates: list[FactorCandidate], table: EvidenceTable, c
             rejected.append({"candidate_id": cand.candidate_id, "factor": cand.factor_code,
                              "reason": f"목적 양식에 {fv.setpoint_key}의 연구실 조절 범위가 없음"})
             continue
-        levels = sorted({convert(v, fv.conversion, setpoints) for b in bs for cid in b.cell_ids
-                         for v in [_num(cells[cid].treatment_level)] if v is not None})
+        # 문헌 단위가 1차수 입력의 단위 힌트와 다르면 그 수준은 쓰지 않는다(예: PPFD 자리에 DLI, 2026-12-17 점검)
+        hint = unit_key(fv.literature_unit_hint)
+        used_cells, bad_units, no_unit = [], set(), 0
+        for b in bs:
+            for cid in b.cell_ids:
+                u = unit_key(cells[cid].level_unit)
+                if hint and u and u != hint:
+                    bad_units.add(cells[cid].level_unit)
+                    continue
+                no_unit += hint is not None and u is None
+                used_cells.append(cells[cid])
+        unit_notes = []
+        if bad_units:
+            unit_notes.append(f"문헌 단위 {sorted(bad_units)}가 단위 힌트 {fv.literature_unit_hint}와 달라 그 수준을 뺐다")
+        if no_unit:
+            unit_notes.append(f"단위가 없는 문헌 수준 {no_unit}개는 단위 힌트({fv.literature_unit_hint})로 가정했다")
+        levels = sorted({convert(v, fv.conversion, setpoints) for c in used_cells
+                         for v in [_num(c.treatment_level)] if v is not None})
         control = getattr(setpoints, fv.setpoint_key)
         if not levels:
             rejected.append({"candidate_id": cand.candidate_id, "factor": cand.factor_code,
-                             "reason": "문헌 처리 수준을 수로 읽을 수 없음"})
+                             "reason": "문헌 처리 수준을 수로 읽을 수 없음"
+                             + (f"(단위 힌트와 다른 단위 {sorted(bad_units)} 제외)" if bad_units else "")})
             continue
         raw = median(levels)
         treat = min(max(raw, r.lo), r.hi)
@@ -153,7 +185,7 @@ def select_conditions(candidates: list[FactorCandidate], table: EvidenceTable, c
                 parts.append(f"{base}: {contrib:+.3f}")
         best = min(CERTAINTY_ORDER.index(b.certainty) for b in bs)
         seen.add(cand.factor_code)
-        why += [f"후보 출처 {cand.source}({cand.candidate_id})"] + ([room_note] if room_note else []) + [
+        why += [f"후보 출처 {cand.source}({cand.candidate_id})"] + ([room_note] if room_note else []) + unit_notes + [
                 f"근거 묶음 {', '.join(b.bundle_id for b in bs)}, 연구 그룹 {len(groups)}곳",
                 f"처리 수준 = 문헌 수준 {[round(x, 4) for x in levels]}의 중앙값(연구실 단위, 변환 {fv.conversion})",
                 f"목표 간극 방향 점수 {score:+.3f} ({'; '.join(parts) or '핵심 성분 근거 없음'})",
@@ -172,6 +204,32 @@ def select_conditions(candidates: list[FactorCandidate], table: EvidenceTable, c
             rejected.append({"factor": cond.factor_code, "reason": f"작기 상한 초과(작기 {inp.max_runs}개 = "
                                                                   f"요인 {k}개까지)", "rank_score": cond.rank_score})
     return selected, rejected
+
+
+def round1_template(crop_profile_id: str) -> Round1Input | None:
+    """작물별 1차수 입력 템플릿(`knowledge/templates/round1.<작물>.json`). 없으면 None."""
+    import json
+
+    from herb_ai.knowledge.catalogs import DATA_DIR
+    p = DATA_DIR / "templates" / f"round1.{crop_profile_id}.json"
+    return Round1Input.model_validate(json.loads(p.read_text(encoding="utf-8"))) if p.exists() else None
+
+
+def testable_factors(table: EvidenceTable, catalog: CriteriaCatalog, form: PurposeForm, setpoints: Setpoints,
+                     inp: Round1Input | None, shelf_rooms: dict[str, str] | None, basis: str) -> dict:
+    """C 단계 9번 필터만 미리 돌린다(2026-12-17 실제 운영 사례: 0차수 재배를 마친 뒤 1차수 설계에서야 "시험할 수 있는
+    조건이 없다"로 막힘). 후보는 근거 표 요인 전체, 에이전트1·목표 간극·작기 상한은 쓰지 않는다. 필터는 select_conditions
+    그대로라 C 결과와 같다(1차수 입력·0차수 입력이 이 기준과 같다면). basis: 어떤 입력으로 봤는지(검수지 표시용)."""
+    if inp is None:
+        return {"basis": basis, "checked": False, "testable": [], "not_testable": [],
+                "note": "1차수 입력 템플릿이 없어 미리 보지 못했다"}
+    loose = inp.model_copy(update={"layout": "PAIRED_SCREEN", "max_runs": None})
+    conds, rejected = select_conditions([], table, catalog, form, setpoints, None, loose, shelf_rooms=shelf_rooms)
+    return {"basis": basis, "checked": True, "testable": [c.factor_code for c in conds],
+            "not_testable": [{"factor": r["factor"], "reason": r["reason"]} for r in rejected],
+            "note": ("연구실에서 1차수로 시험할 수 있는 요인이 없다. 이대로면 0차수 재배 뒤 1차수 설계에서 막힌다. 근거 표 "
+                     "검수(answer_edits)로 빠진 근거를 보완하거나 1차수 입력(factor_map)·목적 양식의 연구실 범위를 확인한다")
+            if not conds else "1차수 필터를 통과하는 요인이 있다(근거 표·입력이 바뀌면 다시 본다)"}
 
 
 def crossover_runs(conditions: list[SelectedCondition], shelves: list[str], inp: Round1Input

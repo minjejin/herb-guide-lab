@@ -6,7 +6,8 @@
  "factor_map": [
   {"factor_code": "LIGHT_QUALITY", "setpoint_key": "far_red_ratio", "granularity": "shelf",
    "literature_unit_hint": "umol m-2 s-1 (far-red)", "conversion": "fraction_of_ppfd"},
-  {"factor_code": "LIGHT_INTENSITY", "setpoint_key": "ppfd_umol_m2_s", "granularity": "shelf"},
+  {"factor_code": "LIGHT_INTENSITY", "setpoint_key": "ppfd_umol_m2_s", "granularity": "shelf",
+   "literature_unit_hint": "umol m-2 s-1"},
   {"factor_code": "PHOTOPERIOD", "setpoint_key": "photoperiod_h", "granularity": "shelf"},
   {"factor_code": "EC_NUTRIENT_CONC", "setpoint_key": "ec_ms_cm", "granularity": "shelf"},
   {"factor_code": "TEMPERATURE", "setpoint_key": "air_temp_day_c", "granularity": "room"},

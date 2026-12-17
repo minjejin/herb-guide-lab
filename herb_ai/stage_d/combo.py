@@ -57,6 +57,7 @@ SCORE_CHUNK = 256            # 채점할 때 한 번에 계산하는 후보 수(
 METHOD_NOTE = "새 경로 식물 단위 모형 M_P: 합친 기준 자료 대비"
 # [결정 P2] 연구원 확정(2026-12-14): 다시 기른 결과가 이상하면(깨끗한 MEETS가 아니면) 재실험 여부를 연구원이 매번 정한다
 REGROW_RESULT_ODD = "REGROW_RESULT_ODD"
+BUDGET_CANNOT_QUALIFY = "BUDGET_CANNOT_QUALIFY"   # 남은 작기로는 어떤 처리도 확정 자격에 닿지 못함(CONTINUE에 확인 필요)
 
 
 class ComboError(ValueError):
@@ -1044,7 +1045,8 @@ def default_pair(confirm_rank: list[ComboCandidate], settings: ComboSettings, sh
 # ---------------------------------------------------------------- 8장 정지 규칙
 
 def combo_settings_summary(history: Iterable[AcceptanceEntry], settings: ComboSettings, rounds_meeting_required: int,
-                           *, control_id: str = CONTROL_ID, surprise_acks: Iterable[str] = ()) -> dict[str, dict]:
+                           *, control_id: str = CONTROL_ID, surprise_acks: Iterable[str] = (),
+                           not_finalizable: dict[str, str] | None = None) -> dict[str, dict]:
     """처리마다 확정 자격 재료(명세 8장). history는 **작기별 판정**(동결한 AcceptanceEntry, 차수 = 작기)과 M_P로 다시 판정한
     C 처리 판정이다. 누적 판정은 넣지 않는다(정보용).
 
@@ -1056,12 +1058,17 @@ def combo_settings_summary(history: Iterable[AcceptanceEntry], settings: ComboSe
     - regrow_odd: [결정 P2] 연구원 확정(2026-12-14). 이력의 가장 최근 작기가 그 처리를 예측을 미리 등록하고 다시 기른 작기(REGROW)이고 그 결과가 깨끗한 MEETS가
       아님(BORDERLINE·HELD·FAILS, 또는 확인하지 않은 SURPRISE). 이때 재실험(CONFIRM_ROUND) 여부는 연구원이 매번 정한다.
     - can_confirm: 대조군이 아님, 자격 없음, 그리고 최신 판정 MEETS·BORDERLINE 또는 regrow_odd(CONFIRM_ROUND로 다시 기를
-      수 있음)."""
+      수 있음).
+    - not_finalizable: {처리 ID: 사유}. E 단계가 받을 수 없는 처리(요인 표로 표현할 수 없음, 하드 필터에 걸림 등)는 확정도
+      재실험도 할 수 없다(can_finalize·can_confirm False, blocked_reason에 사유). 확정한 뒤 E 설계에서야 막히는 일을 막는다.
+    - [결정 P2]가 꺼져 있으면 필요 충족 = max(1, rounds_meeting_required − 1): E 판정 1회를 더해 목적 횟수에 닿아야
+      확정할 수 있다(E가 D 충족을 세지 않는 설정은 E 설계 검사가 막는다)."""
     if rounds_meeting_required < 1:
         raise ValueError("rounds_meeting_required는 1 이상이다")
     acked = set(surprise_acks)
     regrow_rule = settings.regrow_before_finalize       # [결정 P2] 연구원 확정(2026-12-14)
-    need = rounds_meeting_required if regrow_rule else 1
+    need = rounds_meeting_required if regrow_rule else max(1, rounds_meeting_required - 1)
+    blocked_by = dict(not_finalizable or {})
     history = list(history)
     latest = max((e.round_no for e in history), default=None)
     by: dict[str, list[AcceptanceEntry]] = {}
@@ -1086,13 +1093,16 @@ def combo_settings_summary(history: Iterable[AcceptanceEntry], settings: ComboSe
         is_ctl = tid == control_id
         regrow_last = any(e.role == "REGROW" and e.preregistered for e in per[last_round])
         regrow_odd = not is_ctl and regrow_last and last_round == latest and (last != "MEETS" or (surprise and tid not in acked))
-        base_ok = not is_ctl and last != "FAILS" and len(qual) >= need
+        why_not = blocked_by.get(tid)
+        base_ok = not is_ctl and not why_not and last != "FAILS" and len(qual) >= need
         eligible = base_ok and (not surprise or tid in acked)
         out[tid] = {"meet_rounds": meet_rounds, "qualifying_rounds": qual, "required": need, "last": last,
                     "last_round": last_round, "rounds": rounds, "surprise": surprise, "surprise_acked": tid in acked,
                     "control": is_ctl, "eligible": eligible, "surprise_pending": base_ok and not eligible,
                     "can_finalize": base_ok, "regrow_odd": regrow_odd,
-                    "can_confirm": (not is_ctl and not eligible and (last in ("MEETS", "BORDERLINE") or regrow_odd))}
+                    "blocked_reason": why_not,
+                    "can_confirm": (not is_ctl and not why_not and not eligible
+                                    and (last in ("MEETS", "BORDERLINE") or regrow_odd))}
     return out
 
 
@@ -1114,7 +1124,8 @@ def _combo_stagnation(history: list[AcceptanceEntry]) -> int:
 def combo_stop_evaluate(history: Iterable[AcceptanceEntry], settings: ComboSettings, rounds_meeting_required: int,
                         spec: StopRuleSpec, candidates: Iterable[ComboCandidate], *, runs_started: int,
                         incumbent_id: str | None, gates: dict | None = None, surprise_acks: Iterable[str] = (),
-                        control_id: str = CONTROL_ID) -> ComboStopEvaluation:
+                        control_id: str = CONTROL_ID,
+                        not_finalizable: dict[str, str] | None = None) -> ComboStopEvaluation:
     """새 경로 정지 규칙(명세 8장). 권고 순서(위에서부터 처음 맞는 것):
     0 BLOCKED(gates["blocked"]: 잠금 누락·처리하지 않은 이상 사건·원장 실패 등) → 권고 없음
     1 ADJUST_TARGET: G0-5 실패(d_floor > aroma_distance_max이고 실측 MEETS 없음) 또는 남은 후보 모두 p_meet < `p_meet_adjust`
@@ -1131,11 +1142,16 @@ def combo_stop_evaluate(history: Iterable[AcceptanceEntry], settings: ComboSetti
     history = list(history)
     gates = dict(gates or {})
     m_req = int(rounds_meeting_required)
-    summ = combo_settings_summary(history, settings, m_req, control_id=control_id, surprise_acks=surprise_acks)
+    summ = combo_settings_summary(history, settings, m_req, control_id=control_id, surprise_acks=surprise_acks,
+                                  not_finalizable=not_finalizable)
     inc = None if incumbent_id in (None, control_id) else incumbent_id
     remaining = [c for c in candidates if not c.filtered_reason and c.p_meet is not None]
     trace = [f"[결정 P2] regrow_before_finalize = {settings.regrow_before_finalize}(연구원 확인 전), "
-             f"필요 충족 작기 {m_req if settings.regrow_before_finalize else 1}"]
+             f"필요 충족 작기 {m_req if settings.regrow_before_finalize else max(1, m_req - 1)}"
+             + ("" if settings.regrow_before_finalize else "(E 판정 1회를 더해 목적 횟수에 닿아야 한다)")]
+    for t, why in sorted((not_finalizable or {}).items()):
+        if t in summ:
+            trace.append(f"{t}: 확정·재실험 불가 — {why}")
     blocked = [str(x) for x in (gates.get("blocked") or [])]
     d_floor, dmax = gates.get("d_floor"), gates.get("aroma_distance_max")
     measured = measured_meets(history)
@@ -1212,6 +1228,18 @@ def combo_stop_evaluate(history: Iterable[AcceptanceEntry], settings: ComboSetti
         requires.append(REGROW_RESULT_ODD)
         trace.append(f"다시 기른 결과가 깨끗한 MEETS가 아닌 처리 {odd}: 재실험(CONFIRM_ROUND) 여부를 연구원이 정한다"
                      f"(flag_acks {REGROW_RESULT_ODD})")
+    if settings.max_runs is not None and budget_ok:
+        # 처리마다 확정까지 더 필요한 충족 작기(서로 다른 작기). 새 조합은 필요 횟수 전부가 남아 있다
+        need = next(iter(summ.values()))["required"] if summ else (m_req if settings.regrow_before_finalize
+                                                                    else max(1, m_req - 1))
+        short = [max(0, s["required"] - len(s["qualifying_rounds"])) for s in summ.values()
+                 if not s["control"] and not s["blocked_reason"] and s["last"] != "FAILS"]
+        closest = min(short + ([need] if remaining else []), default=None)
+        left = settings.max_runs - runs_started
+        if closest is None or closest > left:
+            requires.append(BUDGET_CANNOT_QUALIFY)
+            trace.append(f"남은 D 작기 {left}개로는 어떤 처리도 확정 자격에 닿지 못한다(가장 가까운 처리가 충족 작기 "
+                         f"{closest}개 더 필요). CONTINUE에는 확인(flag_acks {BUDGET_CANNOT_QUALIFY})이 필요하다")
     return ComboStopEvaluation(recommendation=rec, reason_code=code, target_treatment=target, allowed_options=allowed,
                                eligible=eligible, incumbent_id=inc, settings=summ, rules=rules,
                                requires_ack=requires, trace=trace)

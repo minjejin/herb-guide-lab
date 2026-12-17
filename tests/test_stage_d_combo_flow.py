@@ -17,6 +17,7 @@ from herb_ai.llm.mock_client import MockLLMClient
 from herb_ai.stage_a.pipeline import StageError, fill_sheet
 from herb_ai.stage_c import pipeline as c_pipeline
 from herb_ai.stage_d import combo as cb
+from herb_ai.stage_d import combo_flow
 from herb_ai.stage_d.pipeline import StageD
 from tests.fixtures.stage_a import papers as F
 from tests.fixtures.stage_d_forms import REACHABLE_FORM
@@ -309,6 +310,23 @@ def test_revise_after_approval_makes_the_approval_stale(at_v2):
     assert st.approved("NEXT_ROUND", 2) is None                          # 회차를 더하면 승인이 STALE
     with pytest.raises(StageError):
         st.propose_design()
+
+
+def test_agent2_gets_every_earlier_revision_of_the_round(at_v2, monkeypatch):
+    """연구원 메모 누적(2026-12-17): 에이전트2는 직전 회차만이 아니라 이번 차수 앞 회차 전부의 메모·답변을 받는다."""
+    built, st, path = at_v2
+    seen = []
+    real = combo_flow.slots.agent2_combo
+    monkeypatch.setattr(combo_flow.slots, "agent2_combo", lambda ctx, *a, **kw: seen.append(ctx) or real(ctx, *a, **kw))
+    inc = [{"factor_code": f, "reason": "시험"} for f in built["include"]]
+    for note in ("첫째 추가 메모(시험)", "둘째 추가 메모(시험)"):
+        write_discussion(st, 2, {"notes": note, "include_factors": inc})
+        st.next_round(revise=True)
+    n = len(st._combo_revisions(2))
+    hist = seen[-1]["discussion_history"]
+    assert [h["revision"] for h in hist] == list(range(1, n))             # 이번 회차(n)를 뺀 앞 회차 전부
+    assert hist[-1]["notes"] == "첫째 추가 메모(시험)" and seen[-1]["researcher_notes"] == "둘째 추가 메모(시험)"
+    assert seen[-1]["previous_rounds_discussion"] == []                   # 2차수에는 지난 D 차수가 없다
 
 
 def test_tray_assignment_is_resolved_registered_and_used_by_the_design(at_v2):

@@ -17,7 +17,8 @@ C·D 작기의 facility_seed는 프로젝트 안 모든 C·D 작기 설정에서
 승인 사슬이 무효(STALE)이거나 원장 게이트에 걸리면 "중단: …"을 쓰고 종료 코드 1을 돌려준다(정답 변형·선반 시드 거부는 2).
 E 단계 프로젝트(e/e_input.json이 있다)는 `StageE`로 연다. E 확인 재배 작기도 --run K로 돌린다.
 --sensory: E 작기를 수확한 뒤 가상 관능 패널(virtual_farm/sensory.py, 가정값) 점수 CSV를 만들어 관능 자료로 등록한다
-  (먼저 `herb_ai.stage_e.cli sensory-sheet`). 실제 관능평가 결과가 아니다.
+  (먼저 `herb_ai.stage_e.cli sensory-sheet`). 실제 관능평가 결과가 아니다. 다시 기른 E 작기([결정 E1-b])면 그 작기의
+  부호(e/attempt<i>/)로 만든다. 다시 기른 E 작기도 --run K로 기른다.
 """
 from __future__ import annotations
 
@@ -185,10 +186,11 @@ def _sensory(st, pdir: Path, a) -> int:
         print("중단: --sensory는 E 단계 프로젝트(e/e_input.json)에서만 쓴다", file=sys.stderr)
         return 1
     try:
-        run = st._e_run()
+        run = st._e_run()                       # 지금 E 작기(다시 기른 작기 포함, [결정 E1-b])
         if not st.run_scope(run.run_no)._cult().get("harvested"):
             raise StageError(f"E 작기 {run.run_no}를 아직 수확하지 않았다")
-        out = write_panel_csv(pdir, pdir / "e" / "virtual_sensory.csv", a.seed + run.run_no * 101)
+        out = write_panel_csv(pdir, pdir / st._f("e/virtual_sensory.csv"), a.seed + run.run_no * 101,
+                              attempt=st._attempt())
         print(json.dumps(st.import_sensory(out), ensure_ascii=False, indent=1))
     except (StageError, ValueError, OSError) as e:
         print(f"중단: {e}", file=sys.stderr)

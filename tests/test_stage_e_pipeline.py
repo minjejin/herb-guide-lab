@@ -171,9 +171,16 @@ def test_meets_then_test_only_guide_release_and_knowledge_db(st):
     guide = st._read("e/guide/guide.json")
     assert guide["delivery_status"] == "TEST_ONLY" and guide["variants"][0]["supporting_treatment_ids"] == [
         st.handoff_data().finalist_id]
-    assert st._p("e/guide/guide.md").read_text(encoding="utf-8").startswith("> 시험용(TEST_ONLY)")
+    assert st._p("e/guide/guide.md").read_text(encoding="utf-8").startswith("> 농장 제공 불가(완성본 아님, TEST_ONLY)")
     for slot in ("S14", "S15"):
-        assert st._p(f"e/docs/{slot}.md").read_text(encoding="utf-8").startswith("> 시험용(TEST_ONLY)")
+        assert st._p(f"e/docs/{slot}.md").read_text(encoding="utf-8").startswith("> 농장 제공 불가(완성본 아님, TEST_ONLY)")
+    # 연구원 메모 누적: D 토의 기록(회차 메모·에이전트2 답변·차수별 승인 결정)이 인계 파일을 거쳐 S14 부록에 붙는다
+    log = st.handoff_data().validity_inputs["discussion_log"]
+    assert [r["round_no"] for r in log] == list(range(2, len(log) + 2)) and log[-1]["decision"]["meta_option"] == "FINALIZE"
+    assert log[0]["decision"]["meta_option"] == "CONFIRM_ROUND" and len(log[0]["revisions"]) == 2
+    s14 = st._p("e/docs/S14.md").read_text(encoding="utf-8")
+    assert "## 부록: D 단계 토의 기록" in s14 and log[0]["revisions"][1]["notes"] in s14
+    assert "부록: D 단계" not in st._p("e/docs/S15.md").read_text(encoding="utf-8")
     final = st._read("e/final.json")
     assert final["option"] == "RELEASE" and final["test_only"] is True
     v = st.knowledge_verify()
@@ -373,3 +380,15 @@ def test_cli_path(built, tmp_path, capsys):
     assert e_cli.main(["status"] + args) == 0
     e = json.loads(capsys.readouterr().out)["E"]
     assert e["final"]["option"] == "RELEASE"
+
+
+def test_design_refuses_settings_that_can_only_end_report_only(st):
+    """누락·늦은 발견 점검(2026-12-17): 기른 뒤에야 REPORT_ONLY로 끝날 설정은 E 설계에서 거부한다."""
+    with pytest.raises(StageError, match="관행 대조 트레이가 없어"):
+        st.e_design(e_input(st, sensory_role="GATE", e_run_layout="CFM_TWO_TRAYS"))
+    with pytest.raises(StageError, match="sensory_min_panelists"):
+        st.e_design(e_input(st, sensory_role="GATE", sensory_min_panelists=999))
+    if st.form.acceptance.rounds_meeting_required >= 2:
+        with pytest.raises(StageError, match="count_d_runs_toward_required False"):
+            st.e_design(e_input(st, count_d_runs_toward_required=False))
+    st.e_design(e_input(st, sensory_role="INFO", e_run_layout="CFM_TWO_TRAYS"))   # 정보 역할이면 받는다
