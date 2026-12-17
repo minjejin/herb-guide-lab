@@ -380,3 +380,15 @@ def test_cli_path(built, tmp_path, capsys):
     assert e_cli.main(["status"] + args) == 0
     e = json.loads(capsys.readouterr().out)["E"]
     assert e["final"]["option"] == "RELEASE"
+
+
+def test_design_refuses_settings_that_can_only_end_report_only(st):
+    """누락·늦은 발견 점검(2026-12-18): 기른 뒤에야 REPORT_ONLY로 끝날 설정은 E 설계에서 거부한다."""
+    with pytest.raises(StageError, match="관행 대조 트레이가 없어"):
+        st.e_design(e_input(st, sensory_role="GATE", e_run_layout="CFM_TWO_TRAYS"))
+    with pytest.raises(StageError, match="sensory_min_panelists"):
+        st.e_design(e_input(st, sensory_role="GATE", sensory_min_panelists=999))
+    if st.form.acceptance.rounds_meeting_required >= 2:
+        with pytest.raises(StageError, match="count_d_runs_toward_required False"):
+            st.e_design(e_input(st, count_d_runs_toward_required=False))
+    st.e_design(e_input(st, sensory_role="INFO", e_run_layout="CFM_TWO_TRAYS"))   # 정보 역할이면 받는다

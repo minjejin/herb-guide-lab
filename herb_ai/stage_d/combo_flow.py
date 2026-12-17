@@ -644,6 +644,15 @@ class ComboFlowMixin:
             raise StageError(f"정지 규칙 0(BLOCKED): {blocked}")
 
         duration, protocol, phash, tank = self._d_base()
+        # 트레이 한 개의 GC-MS 시료가 판정 최소보다 적으면 모든 작기별 판정이 HELD라 확정할 수 없다(늦은 발견 방지)
+        n_g, min_g = protocol.gcms_plants_per_shelf, inp.min_gcms_samples
+        if n_g < min_g and k == 2:
+            raise StageError(f"트레이당 GC-MS 시료 {n_g}개가 판정 최소 min_gcms_samples {min_g}개(예시)보다 적어 모든 "
+                             "작기별 판정이 HELD가 된다. 0차수 측정 절차서의 gcms_plants_per_shelf를 늘리거나 D 입력의 "
+                             "min_gcms_samples를 사유와 함께 낮춘다")
+        if n_g <= min_g:
+            trace.append(f"트레이당 GC-MS 시료 {n_g}개, 판정 최소 {min_g}개(예시): "
+                         + ("시료가 하나라도 빠지면 그 트레이 판정은 HELD다" if n_g == min_g else "모든 판정이 HELD다"))
         base = self._base_setpoints()
         d_keys = sorted({c.setpoint_key for c in c_design.conditions})
         reg = self._registry()
@@ -797,9 +806,24 @@ class ComboFlowMixin:
                  "rooms_split": rooms_split, "room_keys": sorted(sp.room_keys(form)),
                  "safety_rule_ids": [r.rule_id for r in inp.safety_rules], "safety_rules_changed": safety_changed,
                  "model_problem": model_problem, "is_example": True}
+        # E 단계가 받을 수 없는 처리는 확정·재실험 후보에서 뺀다(확정한 뒤 E 설계에서 막히지 않게)
+        not_fin: dict[str, str] = {}
+        check = self._combo_filter_nodup(space, inp, base, tank) if space is not None else None
+        for t in sorted({e.treatment_id for e in history} - {CONTROL_ID}):
+            if t not in regm:
+                not_fin[t] = "처리 등록부에 없다"
+            elif t not in fit["on_of"]:
+                not_fin[t] = "요인 표의 두 수준 조합으로 표현할 수 없다(E 설계·예측 불가)"
+            elif check is None:
+                not_fin[t] = "탐색 공간이 없다(요인 0개)"
+            else:
+                details: list[str] = []
+                hits = check(regm[t].setpoints, details)
+                if hits:
+                    not_fin[t] = f"하드 필터 {hits}에 걸린다: {details}"
         try:
             ev = cb.combo_stop_evaluate(history, inp.combo, m_req, inp.stop, scored, runs_started=runs_started,
-                                        incumbent_id=inc, gates=gates)
+                                        incumbent_id=inc, gates=gates, not_finalizable=not_fin)
         except (ValueError, AssertionError) as e:
             raise StageError(f"정지 규칙을 평가할 수 없다: {e}") from None
         budget = self._combo_budget(inp, runs_started)
@@ -1040,7 +1064,9 @@ class ComboFlowMixin:
         new_prop = ComboRoundProposal.model_validate({
             **prop.model_dump(), "approved_assignment": _dump(filled), "approved_arms": _dump(arms),
             "treatments_hash": content_hash(_dump(treatments)),
-            "trace": prop.trace + [f"트레이 배정 반영({reviewer}, {option}): {text}"]})
+            "trace": prop.trace + [f"트레이 배정 반영({reviewer}, {option}): {text}"] + (
+                ["INCUMBENT 트레이는 비교용이라 확정 자격(충족 작기)에 세지 않는다. 세려면 예측을 미리 등록한 REGROW로 둔다"]
+                if any(a.role == "INCUMBENT" for a in arms) else [])})
         self._write(TREATMENTS, reg)
         self._write(_rp(k, "next_round"), new_prop)
         return self._current_artifact_hash("NEXT_ROUND", k)
@@ -1469,6 +1495,8 @@ class ComboFlowMixin:
         draft = []
         on = cb.factors_on(regm[fid].setpoints, prop.factors, base)
         ma = fit["ma"]
+        pred_problem = ("예측 모형 M_A가 없다" if ma is None else
+                        "확정 처리를 요인 표의 두 수준 조합으로 표현할 수 없다" if on is None else None)
         duration, protocol, phash, _ = self._d_base()
         if ma is not None and on is not None:
             first_shelf = self._combo_shelves()[0]
@@ -1476,15 +1504,22 @@ class ComboFlowMixin:
             plants = {o: (fw_n if o == FRESH_WEIGHT else protocol.gcms_plants_per_shelf) for o in self._outcomes()}
             try:
                 pp = cb.predict_combo(ma, sorted(on), form, inp, plants=plants, seed_key=k)
-            except cb.ComboError:
-                pp = {}
+            except cb.ComboError as e:
+                pp, pred_problem = {}, f"예측 모형 M_A로 예측하지 못했다: {e}"
             for metric, v in pp.items():
                 draft.append({"treatment_id": fid, "metric": metric, **v,
                               "model_version": prop.additive.get("model_version"),
                               "note": "E 단계에서 등록·채점하는 초안(합친 기준 자료 대비, M_A + 트레이 하나 식물 수 잡음, 예시)"})
         dims = prop.search_space.dimensions if prop.search_space else []
-        tested = {d.setpoint_key: [min(regm[t].setpoints[d.setpoint_key] for t in measured),
-                                   max(regm[t].setpoints[d.setpoint_key] for t in measured)] for d in dims}
+        tested = {}
+        for d in dims:
+            vals = [regm[t].setpoints[d.setpoint_key] for t in measured
+                    if t in regm and d.setpoint_key in regm[t].setpoints]
+            if not vals:
+                raise StageError(f"잰 처리의 처리 등록부 설정값에 탐색 공간 키 {d.setpoint_key}가 없어 시험 범위를 쓸 수 없다")
+            tested[d.setpoint_key] = [min(vals), max(vals)]
+        if CONTROL_ID not in regm:
+            raise StageError("관행 대조가 처리 등록부에 없다")
         settings = prop.stop_eval.settings.get(fid, {})
         chain = [self._require("INTERPRETATION", 1).review_id] + [
             self._require("INTERPRETATION", j).review_id for j in range(2, k)]
@@ -1511,6 +1546,7 @@ class ComboFlowMixin:
                              "override_of_recommendation": choice["override_of_recommendation"],
                              "recommended_e_design": "E 설계에서 정함",
                              "discussion_log": self._combo_discussion_log(2, k),
+                             "prediction_problem": pred_problem,
                              "acceptance_module": "herb_ai.stage_d.acceptance", "is_example": True},
             stop_eval_hash=content_hash(prop.stop_eval), interpretation_chain=chain, limitations=COMBO_LIMITATIONS)
         self._write("d/handoff_e.json", h)

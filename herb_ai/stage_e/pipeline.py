@@ -280,6 +280,28 @@ class StageE(StageD):
         if p.guide_release_approvers != 1:                   # [결정 E5] 연구원 확정(2026-12-14)
             raise StageError("GUIDE_RELEASE 승인자 수는 1만 구현했다")
 
+    def _e_report_only_risks(self, e_inp: StageEInput, h, protocol) -> list[str]:
+        """기르기 전에 알 수 있는, E 결과를 확정할 수 없게 만드는 설정(작기를 다 기른 뒤에야 막히지 않게)."""
+        p, acc = e_inp.provisional, self.form.acceptance
+        out = []
+        d_meets = len(h.validity_inputs.get("meet_rounds") or [])
+        reach = vd.meets_count(True, d_meets, p)
+        if reach < acc.rounds_meeting_required:
+            out.append(f"E가 MEETS여도 충족 횟수 {reach}회 < 목적 양식 rounds_meeting_required "
+                       f"{acc.rounds_meeting_required}회(D 충족 {d_meets}회, count_d_runs_toward_required "
+                       f"{p.count_d_runs_toward_required}, [결정 E3-a])")
+        if sn.sensory_gate(p.sensory_role, acc.sensory_required):
+            if p.e_run_layout != "CFM_PLUS_CTL":
+                out.append(f"관능이 관문인데 e_run_layout {p.e_run_layout}에는 관행 대조 트레이가 없어 관능 비교를 할 수 없다")
+            if len(e_inp.panel) < p.sensory_min_panelists:
+                out.append(f"관능이 관문인데 등록한 패널원 {len(e_inp.panel)}명 < sensory_min_panelists "
+                           f"{p.sensory_min_panelists}명(예시)")
+            free = self.plan.layout.plants_per_shelf - protocol.gcms_plants_per_shelf
+            if free < e_inp.sensory.plants_per_sample:
+                out.append(f"관능이 관문인데 선반마다 GC-MS 시료가 아닌 식물 {free}개 < 관능 시료 plants_per_sample "
+                           f"{e_inp.sensory.plants_per_sample}개")
+        return out
+
     def _guard_final(self, what: str) -> None:
         if self._p(FINAL).exists():
             raise StageError(f"GUIDE_RELEASE를 승인해 E 단계가 끝났다. {what}를 다시 하지 않는다")
@@ -349,6 +371,10 @@ class StageE(StageD):
         space = self._proposal(k).search_space
         base = self._base_setpoints()
         duration, protocol, phash, tank = self._d_base()
+        problems = self._e_report_only_risks(e_inp, h, protocol)
+        if problems:
+            raise StageError("이 설정으로는 E 결과가 기른 뒤에도 보고서 전용(REPORT_ONLY)으로만 끝난다. e/e_input.json 또는 "
+                             f"목적 양식을 고친다: {problems}")
         for a in arms:
             self._combo_check_point(a.setpoints, space, d_inp, base, tank, a.arm_id)
         shelves = self._combo_shelves()

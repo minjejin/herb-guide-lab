@@ -223,7 +223,9 @@ class StageC(StageB):
             self._log_prov([prov])
         self._write("round1_judgments.json", {"records": _dump(recs), "validation": check,
                                               "provenance": _dump(prov) if prov else None,
-                                              "status": "VALIDATED" if recs else "NO_DRAFT"})
+                                              "status": ("NO_DRAFT" if not recs else "PARTIAL"
+                                                         if check.get("removed") or check.get("missing")
+                                                         else "VALIDATED")})
         return self._sheet("INTERPRETATION", 1, None, {
             "report": _dump(report), "judgments": self._read("round1_judgments.json"),
             "note": "판정(POSITIVE/NEGATIVE/UNDETERMINED)은 Python이 계산했다. 에이전트3 기록은 설명 초안이다"})
@@ -240,6 +242,7 @@ class StageC(StageB):
                                [GcmsRow.model_validate(x) for x in bsnap["rows"]["g"]], bsnap["bundle"], None, 0)
         treat: dict[str, list[dict]] = {c.condition_id: [] for c in design.conditions}
         planned = {c.condition_id: len(r0.gcms_samples) for c in design.conditions}   # 0차수 시료는 모두 기준
+        planned_treat = {c.condition_id: 0 for c in design.conditions}
         for idx, run in enumerate(design.runs):
             scope = self.run_scope(run.run_no)
             try:
@@ -260,13 +263,16 @@ class StageC(StageB):
             for cond in design.conditions:
                 used = {sh for sh, arm in run.shelf_arms.items() if arm in (cond.condition_id, CONTROL_ARM)}
                 planned[cond.condition_id] += sum(1 for pid in plan.gcms_samples if shelf_of[pid] in used)
+                planned_treat[cond.condition_id] += sum(
+                    1 for pid in plan.gcms_samples if run.shelf_arms.get(shelf_of[pid]) == cond.condition_id)
         counts: dict[tuple[int, str], int] = {}
         for row in ctl:
             counts[(row["run"], row["shelf"])] = counts.get((row["run"], row["shelf"]), 0) + 1
         sources = [(f"0차수 {sh} 대조 식물 {n}개" if run_no == 0 else f"작기 {run_no} {sh} 대조 식물 {n}개")
                    for (run_no, sh), n in sorted(counts.items())]
         results = [analyze_paired_condition(c.condition_id, treat[c.condition_id], ctl, sources, design, table,
-                                            self.form, inp, planned[c.condition_id], lod_sub)
+                                            self.form, inp, planned[c.condition_id], lod_sub,
+                                            planned_treat=planned_treat[c.condition_id])
                    for c in design.conditions]
         warnings = ["시료가 모자라 판단을 보류한 조건이 있다"] if any(r.hold_reason for r in results) else []
         method = ["효과: 식물 단위 log, 처리 트레이 대 합친 기준 자료(0차수 두 트레이와 C의 모든 대조 트레이), "

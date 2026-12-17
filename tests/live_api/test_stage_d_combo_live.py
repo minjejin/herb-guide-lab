@@ -125,7 +125,7 @@ def test_stage_d_combo_agents_live(tmp_path):
         assert (c["input_tokens"] or 0) > 0 and (c["output_tokens"] or 0) > 0, c
     # 에이전트2: 호출은 성공했고(H10 아님), 남은 쌍의 트레이는 Python 해석을 통과한 것만 남았다. 메모가 있으면 답한다
     for ch in checks:
-        assert ch["slot_id"] == "S18" and ch.get("error") is None and ch["status"] in ("VALIDATED", "NO_DRAFT"), ch
+        assert ch["slot_id"] == "S18" and ch.get("error") is None and ch["status"] in ("VALIDATED", "PARTIAL", "NO_DRAFT"), ch
     assert prop["agent2_check"]["source_key"] == "round2:agent2:r02"
     # 쌍 트레이의 후보 ID·설정값은 Python 순위표와 같다. 쓸 수 있는 쌍(트레이 배정을 통과)이 하나 이상이고, 쓸 수 없는
     # 쌍은 선택마다 거부 사유가 있다. 쓸 수 있는 비율은 결과 파일(agent2.resolvable)에 남긴다

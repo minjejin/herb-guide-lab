@@ -99,7 +99,8 @@ def draft_judgments(report, bundle_ids: set[str], client):
     if draft is None:
         return [], {"error": err, "removed": []}, prov
     kept, removed = check_judgments(draft, {c["condition_id"]: c["python_judgment"] for c in conds}, ids, numbers)
-    return [JudgmentRecord(**k.model_dump()) for k in kept], {"error": None, "removed": removed}, prov
+    missing = sorted({c["condition_id"] for c in conds} - {k.condition_id for k in kept})
+    return [JudgmentRecord(**k.model_dump()) for k in kept], {"error": None, "removed": removed, "missing": missing}, prov
 
 
 # ---------------------------------------------------------------- D 단계(n차수, 설계 7.2절, 슬롯 S11)
@@ -164,7 +165,8 @@ def draft_round_judgments(report, allowed_ids: set[str], numbers: dict[str, floa
                                feedback_to_agent2=k.feedback_to_agent2, statement=k.statement,
                                cited_numbers=list(k.cited_numbers or []))
            for k in kept]
-    return out, {"error": None, "removed": removed, "n_records": len(draft.records)}, prov
+    missing = sorted(set(python) - {k.arm_id for k in kept})
+    return out, {"error": None, "removed": removed, "n_records": len(draft.records), "missing": missing}, prov
 
 
 # ---------------------------------------------------------------- E 단계 결과 문서(슬롯 S14·S15)

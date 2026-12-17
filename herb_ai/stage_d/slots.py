@@ -34,11 +34,15 @@ register_expectations = register_round_expectations
 
 
 def _status(check: dict, n_kept: int) -> dict:
-    """호출 결과 상태: VALIDATED 또는 NO_DRAFT(사유: H10:…, ALL_REMOVED, EMPTY_DRAFT)."""
+    """호출 결과 상태: VALIDATED, PARTIAL(일부 제거 또는 기록 대상 일부 빠짐) 또는 NO_DRAFT(사유: H10:…, ALL_REMOVED,
+    EMPTY_DRAFT). 일부만 남은 초안이 검증을 다 통과한 것처럼 보이지 않게 PARTIAL로 따로 둔다."""
     if check.get("error"):
         return {**check, "status": "NO_DRAFT", "reason": check["error"]}
     if n_kept == 0:
         return {**check, "status": "NO_DRAFT", "reason": "ALL_REMOVED" if check.get("removed") else "EMPTY_DRAFT"}
+    if check.get("removed") or check.get("missing"):
+        return {**check, "status": "PARTIAL",
+                "reason": f"검증에서 뺀 항목 {len(check.get('removed') or [])}개, 기록 없는 대상 {check.get('missing') or []}"}
     return {**check, "status": "VALIDATED", "reason": None}
 
 
@@ -51,7 +55,7 @@ def agent2_round(context: dict, slots: dict, allowed_ids: Iterable[str], key_out
     max_mods·max_pct는 `d_input.max_modifications`와 예상 크기 상한(예시 300 %)을 넘긴다.
     돌려주는 값: (list[RoundModification], list[RoundExpectation](status=None, 등록 전 초안), check, Provenance | None).
     check = {"error", "removed": [(ref, 사유 코드)], "rejected", "n_modifications", "n_expected",
-             "status": "VALIDATED" | "NO_DRAFT", "reason", "slot_id": "S18", "source_key"}."""
+             "status": "VALIDATED" | "PARTIAL" | "NO_DRAFT", "reason", "slot_id": "S18", "source_key"}."""
     source_key = f"round{round_no}:agent2"
     mods, exps, check, prov = propose_round_modifications(
         context, slots, set(allowed_ids), set(key_outcomes), point_check, client, source_key,
@@ -64,7 +68,7 @@ def agent2_combo(context: dict, candidates: dict, factor_codes: list[str], resol
                  pair_problem: Callable, allowed_ids: Iterable[str], key_outcomes: Iterable[str], client, round_no: int,
                  revision: int, *, max_pairs: int = 3, max_pct: float = 300):
     """새 경로 에이전트2 조합 쌍 초안(명세 6장). 출처 키 `round{k}:agent2:r{회차}`(토의 회차마다 따로 기록한다).
-    돌려주는 값: (pairs, expectations, reply, check, Provenance | None). check에 status(VALIDATED | NO_DRAFT)·reason·
+    돌려주는 값: (pairs, expectations, reply, check, Provenance | None). check에 status(VALIDATED | PARTIAL | NO_DRAFT)·reason·
     slot_id·source_key를 더한다. 쌍이 없어도 답변이 있으면 VALIDATED다."""
     source_key = f"round{round_no}:agent2:r{revision:02d}"
     pairs, exps, reply, check, prov = propose_combo_pairs(

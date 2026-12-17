@@ -334,7 +334,7 @@ def test_interpretation_v2_and_ledger_scoring(flow):
     assert len(rep.ledger_scoring) == len(RoundDesign.model_validate(obs["s3d"]["summary"]["design"]).predictions)
     assert [c.comparison_id for c in rep.comparison] == ["CMP-D:R2:TRT003:TRT002", "CMP-D:R2:TRT002:TRT001"]
     j = obs["si2"]["summary"]["judgments"]
-    assert j["status"] in ("VALIDATED", "NO_DRAFT") and j["validation"]["slot_id"] == "S11"
+    assert j["status"] in ("VALIDATED", "PARTIAL", "NO_DRAFT") and j["validation"]["slot_id"] == "S11"
     for r in j["records"]:                                           # 에이전트3 초안은 Python 값을 그대로 옮긴다
         assert r["acceptance_status"] == next(a.acceptance for a in rep.arms if a.arm_id == r["arm_id"])
     assert obs["si2"]["summary"]["numbers"]
