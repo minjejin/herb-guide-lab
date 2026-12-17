@@ -174,6 +174,32 @@ def select_conditions(candidates: list[FactorCandidate], table: EvidenceTable, c
     return selected, rejected
 
 
+def round1_template(crop_profile_id: str) -> Round1Input | None:
+    """작물별 1차수 입력 템플릿(`knowledge/templates/round1.<작물>.json`). 없으면 None."""
+    import json
+
+    from herb_ai.knowledge.catalogs import DATA_DIR
+    p = DATA_DIR / "templates" / f"round1.{crop_profile_id}.json"
+    return Round1Input.model_validate(json.loads(p.read_text(encoding="utf-8"))) if p.exists() else None
+
+
+def testable_factors(table: EvidenceTable, catalog: CriteriaCatalog, form: PurposeForm, setpoints: Setpoints,
+                     inp: Round1Input | None, shelf_rooms: dict[str, str] | None, basis: str) -> dict:
+    """C 단계 9번 필터만 미리 돌린다(2026-12-18 실제 운영 사례: 0차수 재배를 마친 뒤 1차수 설계에서야 "시험할 수 있는
+    조건이 없다"로 막힘). 후보는 근거 표 요인 전체, 에이전트1·목표 간극·작기 상한은 쓰지 않는다. 필터는 select_conditions
+    그대로라 C 결과와 같다(1차수 입력·0차수 입력이 이 기준과 같다면). basis: 어떤 입력으로 봤는지(검수지 표시용)."""
+    if inp is None:
+        return {"basis": basis, "checked": False, "testable": [], "not_testable": [],
+                "note": "1차수 입력 템플릿이 없어 미리 보지 못했다"}
+    loose = inp.model_copy(update={"layout": "PAIRED_SCREEN", "max_runs": None})
+    conds, rejected = select_conditions([], table, catalog, form, setpoints, None, loose, shelf_rooms=shelf_rooms)
+    return {"basis": basis, "checked": True, "testable": [c.factor_code for c in conds],
+            "not_testable": [{"factor": r["factor"], "reason": r["reason"]} for r in rejected],
+            "note": ("연구실에서 1차수로 시험할 수 있는 요인이 없다. 이대로면 0차수 재배 뒤 1차수 설계에서 막힌다. 근거 표 "
+                     "검수(answer_edits)로 빠진 근거를 보완하거나 1차수 입력(factor_map)·목적 양식의 연구실 범위를 확인한다")
+            if not conds else "1차수 필터를 통과하는 요인이 있다(근거 표·입력이 바뀌면 다시 본다)"}
+
+
 def crossover_runs(conditions: list[SelectedCondition], shelves: list[str], inp: Round1Input
                    ) -> list[CrossoverRun]:
     if len(shelves) != 2:

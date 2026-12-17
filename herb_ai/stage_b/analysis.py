@@ -83,6 +83,26 @@ def completeness(plan: Round0Plan, harvest: list[HarvestRow], gcms: list[GcmsRow
     }
 
 
+def target_row_gaps(plan: Round0Plan, gcms: list[GcmsRow], mapping: dict[str, str], excluded: set[str],
+                    targets: list[str]) -> list[dict]:
+    """목표 성분마다, GC-MS 자료가 있는 시료 식물이 있는 선반에서 그 성분 행이 하나도 없는 곳(2026-12-18 점검).
+    행이 없으면 분석에서 미검출(대체값)로 처리된다. 실제 미검출인지, 이름 매핑이 빠졌는지 연구원이 잠금 검수에서 확인한다."""
+    shelf_of = {p.plant_id: p.shelf_id for p in plan.plants}
+    rows = [r for r in gcms if r.plant_id not in excluded and r.sample_id not in excluded]
+    with_data = {r.plant_id for r in rows if r.plant_id in shelf_of}
+    have: dict[str, set[str]] = defaultdict(set)
+    for r in rows:
+        if r.compound_raw in mapping:
+            have[mapping[r.compound_raw]].add(r.plant_id)
+    out = []
+    for sh in sorted({shelf_of[p] for p in with_data}):
+        plants = [p for p in with_data if shelf_of[p] == sh]
+        for t in targets:
+            if not any(p in have[t] for p in plants):
+                out.append({"compound_id": t, "shelf_id": sh, "plants_with_gcms": len(plants)})
+    return out
+
+
 def _anova(groups: dict[str, list[float]]) -> tuple[float | None, float | None, dict[str, float]]:
     """일원 무작위 효과. (σ²_식물, σ²_선반, 선반 효과)."""
     gs = {k: v for k, v in groups.items() if v}

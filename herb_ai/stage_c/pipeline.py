@@ -159,7 +159,10 @@ class StageC(StageB):
         conds, not_tested = select_conditions(cands, table, self.catalog, self.form, r0.setpoints, feas, inp,
                                               shelf_rooms=shelf_rooms)
         if not conds:
-            raise StageError(f"시험할 수 있는 조건이 없다: {not_tested}")
+            # 사유를 명령줄 오류 문구로만 남기지 않는다(검수·관제 화면에서 볼 수 있게 파일·감사 기록에 남긴다)
+            self._write("round1_not_tested.json", {"not_tested": not_tested, "candidate_check": cand_check})
+            self.audit.append("ROUND1_NO_CONDITION", "DETERMINISTIC", not_tested=not_tested)
+            raise StageError(f"시험할 수 있는 조건이 없다(round1_not_tested.json): {not_tested}")
         runs = (paired_screen_runs(conds, shelves, inp) if inp.layout == "PAIRED_SCREEN"
                 else crossover_runs(conds, shelves, inp))
         days = inp.duration_days or r0.duration_days

@@ -26,9 +26,9 @@ from herb_ai.domain.literature import (
 from herb_ai.domain.purpose import PurposeForm
 from herb_ai.domain.review import GUIDE_RELEASE_OPTIONS, META_OPTIONS, ReviewRecord
 from herb_ai.feasibility.assess import assess_stage1, assess_stage2, build_cultivar_baseline
-from herb_ai.knowledge.catalogs import load_catalog, load_crop_profile
+from herb_ai.knowledge.catalogs import DATA_DIR, load_catalog, load_crop_profile
 from herb_ai.knowledge.corpus import Corpus
-from herb_ai.knowledge.criteria import EvidenceTable, build_evidence_table, screen_decision
+from herb_ai.knowledge.criteria import EvidenceTable, build_evidence_table, cell_gaps, screen_decision
 from herb_ai.knowledge.groups import assign_groups
 from herb_ai.llm.grounding import check_answer
 from herb_ai.llm.schemas import AnswerOut, complete_draft
@@ -477,6 +477,8 @@ class StageA:
             "excluded_experiments": table.excluded_experiments,
             "bundles": _dump(table.bundles), "cells": _dump(table.cells),
             "group_merge_candidates": ambiguous, "duplicate_suspects_E3": e3,
+            # 포함 논문인데 근거 칸이 없는 곳(빠진 답 등). 있으면 answer_edits로 보완하거나 사유를 남기고 승인한다
+            "cell_gaps": cell_gaps(recs, answers + self._screening()[0], table, self.included(), cat),
             "retraction_status": {k: pubs[k].retraction_status for k in self.included()},
             "answers": self._answer_view(answers, pubs)}
         return self._sheet("EVIDENCE_TABLE", 1, None, summary,
@@ -531,15 +533,36 @@ class StageA:
         form, cat = self.form, self.catalog
         table = table_from_json(db["evidence_table"])
         recs, ans = self._chemotype_data()
+        lab = self._lab_testable(table)
         results = []
         for i, cv in enumerate(form.candidate_cultivars):
             base = build_cultivar_baseline(cv, recs, ans, cat, self.crop)
-            results.append(assess_stage2(f"FEA2-{i + 1:03d}", form, base, table, cat))
+            results.append(assess_stage2(f"FEA2-{i + 1:03d}", form, base, table, cat,
+                                         lab_factors=set(lab["testable"]) if lab["checked"] else None))
         self._write("feasibility_2.json", results)
-        self.audit.append("FEASIBILITY_2", "DETERMINISTIC", verdicts={r.cultivar: r.verdict for r in results})
+        self.audit.append("FEASIBILITY_2", "DETERMINISTIC", verdicts={r.cultivar: r.verdict for r in results},
+                          lab_testable=lab["testable"])
         return self._sheet("TARGET", 2, None, {
             "purpose_form": _dump(form), "feasibility_1": self._read("feasibility_1.json"),
-            "feasibility_2": _dump(results)})
+            "feasibility_2": _dump(results), "lab_testable_factors": lab})
+
+    def _lab_testable(self, table: EvidenceTable, r0=None) -> dict:
+        """1차수에 시험할 수 있는 요인 미리 보기(C 9번 필터). r0(0차수 입력)가 없으면 0차수·1차수 템플릿 기준."""
+        from herb_ai.domain.round0 import Round0Input
+        from herb_ai.stage_c.select import round1_template, testable_factors
+        crop = self.form.crop_profile_id
+        basis = "1차수 입력 템플릿"
+        if r0 is None:
+            tpl = DATA_DIR / "templates" / f"round0.{crop}.json"
+            if not tpl.exists():
+                return {"basis": "없음", "checked": False, "testable": [], "not_testable": [],
+                        "note": "0차수 입력 템플릿이 없어 미리 보지 못했다"}
+            r0 = Round0Input.model_validate(json.loads(tpl.read_text(encoding="utf-8")))
+            basis += "·0차수 입력 템플릿"
+        else:
+            basis += "·제출한 0차수 입력"
+        rooms = {s.shelf_id: s.room_id for s in r0.layout.shelves}
+        return testable_factors(table, self.catalog, self.form, r0.setpoints, round1_template(crop), rooms, basis)
 
     def purge_sources(self) -> list[str]:
         """원문 삭제(사용자 결정). 근거 DB 저장 뒤에만 한다. 링크·해시·인용은 근거 DB에 남는다."""
