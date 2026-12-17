@@ -130,7 +130,13 @@
   `rounds_meeting_required`(목적 양식, 기본 2) 번 이상, 그 가운데 첫 충족 뒤의 충족은 예측을 미리 등록한 REGROW 트레이여야 함,
   원장 SURPRISE가 없거나 연구원이 확인함.
 - **[결정 P2] `combo.regrow_before_finalize = true`.** 위 규칙 그대로(확정 전 한 번 더 기름; 횟수는 목적 양식
-  `rounds_meeting_required`가 정한다). `false`면 MEETS 한 번으로 FINALIZE를 권고하고 재현 확인은 E에 맡긴다.
+  `rounds_meeting_required`가 정한다). `false`면 재현 확인을 E에 맡긴다. 이때 필요 충족은
+  max(1, `rounds_meeting_required` − 1)이다(E 판정 1회를 더해 목적 횟수에 닿아야 E에서 확정할 수 있다, 2026-12-17 점검).
+- **확정할 수 없는 처리(2026-12-17 점검).** 요인 표의 두 수준 조합으로 표현할 수 없거나 하드 필터에 걸리는 처리는 E 단계가
+  받을 수 없으므로 확정·재실험 옵션이 없다(`settings[처리].blocked_reason`). 트레이당 GC-MS 시료가 `min_gcms_samples`보다
+  적으면 모든 작기별 판정이 HELD라 2차수 NEXT_ROUND에서 거부한다. 작기 상한이 있고 남은 작기로 어떤 처리도 확정 자격에
+  닿지 못하면 `BUDGET_CANNOT_QUALIFY` 확인을 요구한다(CONTINUE를 고르려면 `flag_acks`에 사유). INCUMBENT 트레이는 비교용이라
+  충족 작기로 세지 않는다(세려면 예측을 미리 등록한 REGROW).
 - **[결정 P2] 다시 기른 결과가 이상할 때(연구원 답 "매번 연구원이 정함").** 이력의 가장 최근 작기가 그 처리를 예측을
   미리 등록하고 다시 기른 작기(REGROW)이고, 결과가 깨끗한 MEETS가 아니면(BORDERLINE·HELD·FAILS, 또는 확인하지 않은 SURPRISE)
   `regrow_odd`다. 그 처리는 CONFIRM_ROUND(같은 조합 재실험)를 고를 수 있고, 정지 평가가 `REGROW_RESULT_ODD` 확인을 요구한다.

@@ -92,6 +92,14 @@ P01,QW7M,6,2,2026-12-20
 E 작기 판정 MEETS, 기준 자료 정상(보류 없음, 동결 해시와 같음), 관능 관문 통과(관문일 때), 승인 사슬 유효, 내보낸 설정 파일의
 확정 조합 설정값이 인계 값과 같음, 충족 작기 수 ≥ 목적 양식 `rounds_meeting_required`(E3-a).
 
+`e-design`은 기른 뒤 보고서 전용(REPORT_ONLY)으로만 끝날 설정을 미리 거부한다(2026-12-17).
+- E가 MEETS여도 충족 작기 수가 목적 횟수에 못 미치는 경우(`count_d_runs_toward_required`와 D 충족 수)
+- 관능이 관문인데 다음 가운데 하나에 해당하는 경우
+  - 관행 대조 트레이가 없다(CFM_TWO_TRAYS).
+  - 패널원이 `sensory_min_panelists`보다 적다.
+  - 선반마다 GC-MS가 아닌 식물이 관능 시료 식물 수보다 적다.
+- 오류 문장의 항목을 `e/e_input.json`이나 목적 양식에서 고친다.
+
 GUIDE_RELEASE 검수지의 `allowed_options`가 고를 수 있는 값이다. 검수지에 쓰는 것:
 - `meta_option`: E_CONFIRMED면 `RELEASE` 또는 `REPORT_ONLY`(이때 사유 `reason` 필수), 아니면 `REPORT_ONLY`만.
   E 작기 판정이 보류이고 다시 기르기가 열려 있으면 `REGROW`(사유 필수)도 고를 수 있다(위 절).

@@ -32,6 +32,12 @@ LLM 모드는 `--mode AUTO|MOCK|CLAUDE`(기본 AUTO: API 키와 `anthropic` 패�
 
 `status`로 어디까지 왔는지 본다. 앞 단계 승인이 없으면 다음 명령은 멈춘다.
 
+근거 표 검수지(EVIDENCE_TABLE)의 `summary.cell_gaps`를 먼저 본다(2026-12-17).
+- 포함 논문인데 근거 칸이 하나도 없는 곳이 여기에 나온다. 종류는 실험 없음, 빠진 답, 대조구 행 없음, 선별에서 조작했다고 답한 요인에 칸 없음이다.
+- `extract`는 빠진 칸 답을 한 번 더 묻지만, 그래도 비면 이 목록에 남는다.
+- 보완하려면 `edits.answer_edits`에 답을 쓴다. 근거가 정말 없으면 사유를 남기고 승인한다.
+- 비워 둔 채 넘어가면 1차수(C)에서 시험할 요인이 없을 수 있다.
+
 화학형 문헌 자동 검색(`search-chemotype`)은 목적 양식의 품종명과 카탈로그의 `search_terms.chemotype` 검색어로 세 DB를 찾고, Python 규칙(예시값)으로 순위를 매긴다. 목록은 `reviews/CHEMOTYPE_candidates.csv`에 남는다. `pick-chemotype --top N`은 공개 PDF를 받은 문헌만 순위대로 N편 등록한다. 적합성은 에이전트1 답과 TARGET v1 검수에서 확인한다. 유료 논문 원문은 `add-source`로 넣는다.
 
 ## 변경과 재검수

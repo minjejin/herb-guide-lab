@@ -15,6 +15,17 @@ A 단계가 끝나 TARGET 버전 2가 승인된 프로젝트에서 시작한다.
 | 7 잠금 | `lock-data` | `review-apply --kind DATA_LOCK` (미등록 성분명 매핑, 제외할 시료·식물) |
 | 7~8 분석 | `analyze` (기준 데이터 → 3차 판정 → 에이전트3 해석문 초안) | `review-apply --kind TARGET --version 3` (`cultivar_decision`: CONFIRM / ADJUST_TARGET / STOP) |
 
+누락·늦은 발견을 막는 검사(2026-12-17):
+- `submit-round0`은 C 1차수 필터를 미리 돌린다.
+  - 연구실에서 1차수로 시험할 수 있는 요인이 0개면 계획을 만들지 않는다. 요인별 사유를 보여 준다.
+  - 근거 표 검수(`answer_edits`)나 1차수 입력·목적 양식 범위를 먼저 고친다.
+  - 통과 요인이 있으면 DESIGN·TARGET 검수지의 `lab_testable_factors`에 목록과 사유가 있다.
+  - 실현 가능성 판정은 그 요인의 근거만 쓴다.
+- `lock-data` 검수지의 `target_row_gaps`는 목표 성분 행이 하나도 없는 선반이다. 그 성분은 미검출로 처리된다.
+  - 실제 미검출이면 `reason`에 적고 승인한다.
+  - 이름 매핑이 빠졌으면 `edits.compound_mappings`로 고친다.
+  - 둘 다 없으면 승인되지 않는다.
+
 `status`로 어디까지 왔는지 본다.
 
 ## 재배 중 검수와 데이터 재잠금

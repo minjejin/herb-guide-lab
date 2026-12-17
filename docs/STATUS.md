@@ -3,7 +3,7 @@
 상태 단계: NOT_STARTED → IMPLEMENTED → MOCK_TESTED → REAL_TESTED. 코드를 썼다는 것만으로 완료라고 하지 않는다.
 기준 문서: 단계안 `docs/decisions/lab_workflow_stages.md` 3장 A(준비 1~4번)와 5장(실현 가능성 1·2차), 명세와 다른 점은 그 문서 8.1.
 
-마지막 갱신: 2026-12-17 (브랜치 `claude/discussion-memory`, 연구원 메모 누적: 모의 모드만)
+마지막 갱신: 2026-12-17 (브랜치 `claude/pipeline-gap-audit`, 누락·늦은 발견 점검과 수정: 모의 모드만)
 
 ## 범위
 
@@ -82,6 +82,7 @@
 | 가상 재배 시설 정답 변형 V0~V3, 성분별 잡음, 시설 시드 고정 | `virtual_farm/` | MOCK_TESTED | 가정값. 변형을 고르지 않으면 C 출력은 그대로 |
 | 운영 특성 시뮬레이션 도구 | `tools/oc_stage_d.py` | MOCK_TESTED | 결과는 검토 기록 5.2절 |
 | 단계 시작점 만들기(시연용 B·C·D 시작 프로젝트) | `tools/make_stage_start.py`, `docs/windows_anaconda_guide.md` | MOCK_TESTED | 가짜 논문·모의 연구원·가상 시설. `--until D` 기본은 C 짝 배치 → D 새 경로, `--d-layout crossover`는 옛 경로. Windows에서는 미실행. [기록](reviews/2026-12-13-windows-guide.md) |
+| 4~17 누락·늦은 발견 점검(2026-12-17): 추출 빠진 칸 다시 묻기·근거 표 `cell_gaps`, 0차수 전 1차수 시험 가능 요인 미리 보기와 거부, 목표 성분 행 누락 잠금 검사, C 처리 시료 보류·단위 확인, D 확정 불가 처리·시료 부족·작기 부족 확인, E 보고서 전용 설정 사전 거부, 에이전트 초안 PARTIAL | `knowledge/criteria.py`, `agents/agent1_research.py`, `stage_a`·`stage_b`·`stage_c`·`stage_d`·`stage_e` 파이프라인, `feasibility/assess.py` | MOCK_TESTED | 실제 API로 다시 묻기가 빈 답을 채우는지 미시험. 팀원 프로젝트에서 미실행. 기록만 한 낮은 지적은 기록 2절. [기록](reviews/2026-12-17-누락-늦은발견-점검.md) |
 | 13~15 연구원 메모 누적(2026-12-17): 에이전트2가 이번 차수 앞 회차 전부와 지난 차수 회차·승인 결정을 받고, 인계 파일 `discussion_log` → E S14 부록 | `stage_d/combo_flow.py`, `llm/prompts.py`(규칙 8-1), `stage_e/pipeline.py` | MOCK_TESTED | 모의 에이전트2만. 늘어난 입력으로 실제 Claude API는 시험하지 않았다. 메모 길이 상한 없음. [기록](reviews/2026-12-17-연구원-메모-누적.md) |
 | 13~15 새 경로 PAIRED_COMBO(C 짝 배치일 때): NEXT_ROUND 토의 회차(`next-round --revise`)·트레이 배정(`edits.tray_assignment`)·고정 배치 DESIGN·M_P 판정·M_A 예측·인계 | `stage_d/combo_flow.py`, `stage_d/combo.py`, `stage_d/pipeline.py`, `stage_d/cli.py` | MOCK_TESTED | 가상 시설 정답 변형 V4·가짜 논문만. [결정 P1~P4] 연구원 확정(2026-12-14). [기록](reviews/2026-12-13-d-paired-combo-flow.md), [반박 검수 수정 기록](reviews/2026-12-14-d-paired-combo-fix.md) |
 | 13 새 경로 에이전트2 조합 쌍 초안·메모 답(S18 `propose_combo_pairs`) → Python 검증 | `agents/agent2_decision.py`, `llm/grounding.py`, `stage_d/slots.py` | REAL_TESTED(가상 시설 데이터) | 실제 API 2026-12-14 2회: 1회째 쌍 1개가 "현 최적 다시 재배"를 설정값으로 적어 DUPLICATE로 걸림(설계 빈틈, [수정 기록](reviews/2026-12-14-d-paired-combo-fix.md)) → 수정 뒤 재시험 통과(쓸 수 있는 쌍 2/2), 에이전트3 판정 기록 VALIDATED |
