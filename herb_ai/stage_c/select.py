@@ -143,7 +143,7 @@ def select_conditions(candidates: list[FactorCandidate], table: EvidenceTable, c
             rejected.append({"candidate_id": cand.candidate_id, "factor": cand.factor_code,
                              "reason": f"목적 양식에 {fv.setpoint_key}의 연구실 조절 범위가 없음"})
             continue
-        # 문헌 단위가 1차수 입력의 단위 힌트와 다르면 그 수준은 쓰지 않는다(예: PPFD 자리에 DLI, 2026-12-18 점검)
+        # 문헌 단위가 1차수 입력의 단위 힌트와 다르면 그 수준은 쓰지 않는다(예: PPFD 자리에 DLI, 2026-12-17 점검)
         hint = unit_key(fv.literature_unit_hint)
         used_cells, bad_units, no_unit = [], set(), 0
         for b in bs:
@@ -217,7 +217,7 @@ def round1_template(crop_profile_id: str) -> Round1Input | None:
 
 def testable_factors(table: EvidenceTable, catalog: CriteriaCatalog, form: PurposeForm, setpoints: Setpoints,
                      inp: Round1Input | None, shelf_rooms: dict[str, str] | None, basis: str) -> dict:
-    """C 단계 9번 필터만 미리 돌린다(2026-12-18 실제 운영 사례: 0차수 재배를 마친 뒤 1차수 설계에서야 "시험할 수 있는
+    """C 단계 9번 필터만 미리 돌린다(2026-12-17 실제 운영 사례: 0차수 재배를 마친 뒤 1차수 설계에서야 "시험할 수 있는
     조건이 없다"로 막힘). 후보는 근거 표 요인 전체, 에이전트1·목표 간극·작기 상한은 쓰지 않는다. 필터는 select_conditions
     그대로라 C 결과와 같다(1차수 입력·0차수 입력이 이 기준과 같다면). basis: 어떤 입력으로 봤는지(검수지 표시용)."""
     if inp is None:

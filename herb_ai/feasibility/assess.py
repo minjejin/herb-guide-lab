@@ -161,7 +161,7 @@ def movable_shifts(compounds: list[str], chemotype: str, table: EvidenceTable, c
                    trace: list[str], lab_factors: set[str] | None = None
                    ) -> dict[str, tuple[float, float, list[str]]]:
     """성분별 (최대 음 이동, 최대 양 이동, 근거 묶음 ID) - log 공간, 할인 가중치 적용, 상한 적용.
-    lab_factors가 있으면 그 요인(연구실에서 1차수로 시험할 수 있는 요인)의 묶음만 쓴다(2026-12-18: 조절할 수 없는
+    lab_factors가 있으면 그 요인(연구실에서 1차수로 시험할 수 있는 요인)의 묶음만 쓴다(2026-12-17: 조절할 수 없는
     요인의 근거로 '도달 가능'이 나오던 문제)."""
     f = catalog.rules.feasibility
     usable = set(f.usable_certainty)

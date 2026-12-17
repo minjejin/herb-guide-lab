@@ -136,6 +136,17 @@ def test_stage2_reachable_partial_insufficient():
     assert r.verdict == "INSUFFICIENT_EVIDENCE"
 
 
+def test_stage2_uses_only_factors_the_lab_can_test():
+    """누락·늦은 발견 점검(2026-12-17): lab_factors를 주면 연구실이 1차수로 시험할 수 없는 요인의 묶음은 이동 폭에 넣지 않는다."""
+    form = _form(target_aroma={"target_type": "COMPONENT_SPEC", "compounds": [
+        {"compound_id": "linalool", "target_pct": 60}, {"compound_id": "eugenol", "target_pct": 10}]})
+    base = _base({"linalool": 50.0, "eugenol": 12.0})
+    t = _table([_bundle("B1", "linalool@DW", 0.3, factor="UV"), _bundle("B2", "eugenol@DW", -0.3, factor="UV")])
+    assert assess_stage2("F2", form, base, t, CAT).verdict == "REACHABLE"
+    r = assess_stage2("F2", form, base, t, CAT, lab_factors={"LIGHT_INTENSITY"})
+    assert r.verdict != "REACHABLE" and any("UV" in x for x in r.rule_trace)
+
+
 def test_stage2_cap_and_difficult():
     form = _form(target_aroma={"target_type": "COMPONENT_SPEC", "compounds": [
         {"compound_id": "linalool", "target_pct": 90}, {"compound_id": "eugenol", "target_pct": 1}]})

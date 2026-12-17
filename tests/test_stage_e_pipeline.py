@@ -383,7 +383,7 @@ def test_cli_path(built, tmp_path, capsys):
 
 
 def test_design_refuses_settings_that_can_only_end_report_only(st):
-    """누락·늦은 발견 점검(2026-12-18): 기른 뒤에야 REPORT_ONLY로 끝날 설정은 E 설계에서 거부한다."""
+    """누락·늦은 발견 점검(2026-12-17): 기른 뒤에야 REPORT_ONLY로 끝날 설정은 E 설계에서 거부한다."""
     with pytest.raises(StageError, match="관행 대조 트레이가 없어"):
         st.e_design(e_input(st, sensory_role="GATE", e_run_layout="CFM_TWO_TRAYS"))
     with pytest.raises(StageError, match="sensory_min_panelists"):

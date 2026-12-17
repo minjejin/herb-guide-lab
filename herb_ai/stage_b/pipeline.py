@@ -95,7 +95,7 @@ class StageB(StageA):
         if self.run_dir == "":                 # 0차수(C 작기 범위는 이미 1차수 설계를 통과했다)
             lab = self._lab_testable(table_from_json(self._approved_db()["evidence_table"]), inp)
             if lab["checked"] and not lab["testable"]:
-                # 2026-12-18 실제 운영 사례: 0차수 재배·잠금·3차 판정을 마친 뒤 1차수 설계에서야 막혔다
+                # 2026-12-17 실제 운영 사례: 0차수 재배·잠금·3차 판정을 마친 뒤 1차수 설계에서야 막혔다
                 self.audit.append("ROUND0_PLAN_REFUSED", "DETERMINISTIC", not_testable=lab["not_testable"])
                 raise StageError("0차수 계획을 만들지 않는다: 1차수로 시험할 수 있는 요인이 없어 0차수 재배 뒤 1차수 "
                                  f"설계에서 막힌다. 요인별 사유: {lab['not_testable']}. {lab['note']}")
@@ -429,7 +429,8 @@ class StageB(StageA):
             if sheet["decision"] == "APPROVED" and not comp["mapped_samples"]:
                 raise StageError("분석 가능한 시료가 없다. 성분명 매핑과 제외 대상을 확인한다")
             gaps = self._read(self._r("data/lock_bundle.json")).get("target_row_gaps") or []
-            if (sheet["decision"] in ("APPROVED", "APPROVED_WITH_EDITS") and gaps and not sheet.get("edits")
+            if (sheet["decision"] in ("APPROVED", "APPROVED_WITH_EDITS") and gaps
+                    and not any((sheet.get("edits") or {}).values())
                     and not (sheet.get("reason") or "").strip()):
                 raise StageError(f"목표 성분 행이 하나도 없는 선반이 있다: {gaps}. 실제 미검출이면 reason에 적고 승인하고, "
                                  "이름 매핑이 빠졌으면 edits.compound_mappings로 고친다")

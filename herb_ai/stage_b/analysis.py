@@ -85,7 +85,7 @@ def completeness(plan: Round0Plan, harvest: list[HarvestRow], gcms: list[GcmsRow
 
 def target_row_gaps(plan: Round0Plan, gcms: list[GcmsRow], mapping: dict[str, str], excluded: set[str],
                     targets: list[str]) -> list[dict]:
-    """목표 성분마다, GC-MS 자료가 있는 시료 식물이 있는 선반에서 그 성분 행이 하나도 없는 곳(2026-12-18 점검).
+    """목표 성분마다, GC-MS 자료가 있는 시료 식물이 있는 선반에서 그 성분 행이 하나도 없는 곳(2026-12-17 점검).
     행이 없으면 분석에서 미검출(대체값)로 처리된다. 실제 미검출인지, 이름 매핑이 빠졌는지 연구원이 잠금 검수에서 확인한다."""
     shelf_of = {p.plant_id: p.shelf_id for p in plan.plants}
     rows = [r for r in gcms if r.plant_id not in excluded and r.sample_id not in excluded]

@@ -112,7 +112,7 @@ def test_room_factor_passes_only_when_trays_are_in_different_rooms():
 
 
 def test_light_levels_in_another_unit_are_not_read_as_ppfd():
-    """누락·늦은 발견 점검(2026-12-18): 단위 힌트(umol m-2 s-1)와 다른 단위(DLI)의 문헌 수준은 쓰지 않는다."""
+    """누락·늦은 발견 점검(2026-12-17): 단위 힌트(umol m-2 s-1)와 다른 단위(DLI)의 문헌 수준은 쓰지 않는다."""
     t = _table()
     dli = EvidenceTable(assessments=t.assessments, bundles=t.bundles, cells=[
         c.model_copy(update={"level_unit": "mol m-2 d-1"}) if c.factor == "LIGHT_INTENSITY" else c for c in t.cells])
@@ -174,7 +174,7 @@ def test_judgment_rules_unchanged():
     assert judge(None, sig, 0.4, 0.5)[0] == "NEGATIVE"
     assert judge(None, flat, 0.8, 0.5)[0] == "UNDETERMINED"
     assert judge("시료 부족", sig, 0.8, 0.5)[0] == "UNDETERMINED"
-    # 누락·늦은 발견 점검(2026-12-18): 바람직도를 못 냈으면 NEGATIVE가 아니라 UNDETERMINED다
+    # 누락·늦은 발견 점검(2026-12-17): 바람직도를 못 냈으면 NEGATIVE가 아니라 UNDETERMINED다
     assert judge(None, sig, None, 0.5)[0] == "UNDETERMINED"
 
 
@@ -210,7 +210,7 @@ def test_pooled_control_composition_is_reported_and_used():
     assert res.fresh_weight_treatment == pytest.approx((12 * 13 * 14) ** (1 / 3))
     assert res.control_sources == sources
     assert not any("보정" in t or "경고" in t for t in res.judgment_trace)
-    # 처리 트레이 GC-MS 시료가 다 빠지면 합친 기준 자료가 많아도 보류한다(2026-12-18 점검)
+    # 처리 트레이 GC-MS 시료가 다 빠지면 합친 기준 자료가 많아도 보류한다(2026-12-17 점검)
     held = analyze_paired_condition("C1", treat, ctl, sources, design,
                                     EvidenceTable(assessments={}, cells=[], bundles=[]),
                                     PurposeForm.model_validate(F.FORM), PAIRED, planned_samples=0, lod_sub=0.0,

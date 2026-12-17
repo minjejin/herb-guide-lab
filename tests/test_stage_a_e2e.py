@@ -283,7 +283,7 @@ def test_missing_dispersion_keeps_numeric_effect(stage):
 
 
 def test_cell_gaps_show_on_the_evidence_sheet(stage):
-    """2026-12-18 실제 운영 누락 사례: 포함 논문의 근거 칸 답(V9·Y1·Y4)이 빠지면 다시 물은 뒤에도 검수지에 드러난다."""
+    """2026-12-17 실제 운영 누락 사례: 포함 논문의 근거 칸 답(V9·Y1·Y4)이 빠지면 다시 물은 뒤에도 검수지에 드러난다."""
     s = json.loads(run_to_evidence(stage).read_text(encoding="utf-8"))
     assert s["summary"]["cell_gaps"] == []                              # 가짜 논문은 답이 다 있다
     reg = F.registry()

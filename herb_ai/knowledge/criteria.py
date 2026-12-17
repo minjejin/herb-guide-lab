@@ -286,7 +286,7 @@ def missing_cell_answers(records: list[ExperimentRecord], answers: list[Criterio
 
 def cell_gaps(records: list[ExperimentRecord], answers: list[CriterionAnswer], table: "EvidenceTable",
               included: list[str], catalog: CriteriaCatalog) -> list[dict]:
-    """포함 논문인데 근거 칸이 없는 곳(검수지에 보인다, 2026-12-18 실제 운영 누락 사례). 결정론.
+    """포함 논문인데 근거 칸이 없는 곳(검수지에 보인다, 2026-12-17 실제 운영 누락 사례). 결정론.
     - 실험을 하나도 추출하지 못한 처리 실험 논문
     - 제외되지 않은 실험인데 근거 칸이 0개(빠진 답 또는 대조구 행 없음)
     - 선별(S6)에서 조작 요인으로 답했는데 그 논문에 그 요인 근거 칸이 없음"""

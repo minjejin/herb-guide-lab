@@ -68,7 +68,7 @@ def extract_publication(pub_key: str, pages: list[str], catalog: CriteriaCatalog
     records, answers = _check_draft(draft, pub_key, pages, catalog, phase, rule_version)
 
     failed = [a for a in answers if not a.valid and _retryable(a.invalid_reason)]
-    # 빠진 답(2026-12-18 실제 운영 누락 사례): 처리 실험 논문인데 실험이 없거나, 실험에 근거 칸 질문(처리 수준, 결과)의
+    # 빠진 답(2026-12-17 실제 운영 누락 사례): 처리 실험 논문인데 실험이 없거나, 실험에 근거 칸 질문(처리 수준, 결과)의
     # 유효한 답이 없으면 그 질문만 한 번 다시 묻는다. 무효 답으로 이미 다시 묻는 질문은 빼고 묻는다.
     check_cells = phase == "EXTRACT" and treatment_or_unclear(answers, pub_key)
     no_experiments = check_cells and not records
